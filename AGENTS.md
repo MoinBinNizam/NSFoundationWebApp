@@ -94,3 +94,13 @@ This file defines mandatory project-wide rules for AI agents and developers work
    - Verify modified frontend pages/modals at runtime (click every new/edited button, open detail/confirmation modals, test search/filters, and check both Bangla `bn` and English `en` modes, Dark & Light themes, and mobile `<640px` + desktop layouts) so runtime errors (such as `Intl.DateTimeFormat` crashes or broken handlers) are caught before finishing.
 4. **Git Commit & Push (Mandatory After Every Task)**:
    - After verification passes, stage the changed files (never `.env`, `.mongodb-data/`, `node_modules/`, `dist/`, or `storage/receipts/`), commit with a brief Conventional Commit message (`feat(scope): ...`, `fix(scope): ...`), and push to the remote branch. Report the commit hash and brief commit message in the final summary.
+
+---
+
+## 7. Pre-Production Module-by-Module Audit Rule
+Before any production deployment, every module and sub-section (from Dashboard through Final Distribution, including Governing Body & Exit Settlements) must pass all 5 pillars:
+1. **Input Validation & Security**: Client-side + server-side validation on all forms/endpoints, `Types.ObjectId.isValid` checks, `sanitizeRequest` active, numeric bounds (`> 0` / `>= 0` / `0–100%`), and enum checks.
+2. **Design Structure & Responsiveness**: Uses `.glass-card`, `.btn-*`, `.form-input`, `.table-container`, and mobile `<640px` bottom-sheet modal rules without horizontal overflow.
+3. **Bilingual Localization**: All UI strings wrapped in `t('...')` with Bangla translations in `frontend/src/i18n/translations.ts` (zero `TS1117` duplicates) and `৳` currency formatting.
+4. **Theme Parity**: Verified in both Dark (`#0B0F19`) and Light (`html:not(.dark)`) modes with readable contrast.
+5. **Destructive Action Safety**: Delete/void/purge flows require explicit confirmation (never single-click).

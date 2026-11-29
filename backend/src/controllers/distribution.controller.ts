@@ -3,17 +3,19 @@ import { AuthRequest } from '../middlewares/auth.js';
 import { DistributionService } from '../services/distribution.service.js';
 import { createError } from '../middlewares/error.js';
 import { getOperationalEndYear } from '../services/settings.service.js';
+import { assertIntegerRange, assertNonNegativeNumber, assertValidObjectId } from '../utils/validation.js';
 
 export class DistributionController {
   static async preview(req: AuthRequest, res: Response, next: NextFunction) {
     try {
       const { year, customProfitAmount, retainedAmount, basis } = req.query;
+      const parsedYear = assertIntegerRange(year, 2024, 2100, 'Distribution year');
       const operationalEndYear = (await getOperationalEndYear()).value;
-      if (Number(year) > operationalEndYear) return next(createError(`The operational end year is currently approved through ${operationalEndYear}.`, 400));
+      if (parsedYear > operationalEndYear) return next(createError(`The operational end year is currently approved through ${operationalEndYear}.`, 400));
       const preview = await DistributionService.calculatePreview({
-        year: Number(year),
-        customProfitAmount: customProfitAmount ? Number(customProfitAmount) : undefined,
-        retainedAmount: retainedAmount ? Number(retainedAmount) : undefined,
+        year: parsedYear,
+        customProfitAmount: customProfitAmount !== undefined && customProfitAmount !== '' ? assertNonNegativeNumber(customProfitAmount, 'Custom profit amount') : undefined,
+        retainedAmount: retainedAmount !== undefined && retainedAmount !== '' ? assertNonNegativeNumber(retainedAmount, 'Retained amount') : undefined,
         basis: basis as any,
       });
       res.json({ success: true, data: preview });
@@ -25,6 +27,9 @@ export class DistributionController {
   static async createBatch(req: AuthRequest, res: Response, next: NextFunction) {
     try {
       if (!req.user) return next(createError('Authentication required.', 401));
+      assertIntegerRange(req.body.year, 2024, 2100, 'Distribution year');
+      if (req.body.retainedAmount !== undefined) assertNonNegativeNumber(req.body.retainedAmount, 'Retained amount');
+      if (req.body.customProfitAmount !== undefined) assertNonNegativeNumber(req.body.customProfitAmount, 'Custom profit amount');
       const batch = await DistributionService.createBatch(req.body, req.user);
       res.status(201).json({ success: true, data: batch });
     } catch (error) {
@@ -35,6 +40,7 @@ export class DistributionController {
   static async reviewBatch(req: AuthRequest, res: Response, next: NextFunction) {
     try {
       if (!req.user) return next(createError('Authentication required.', 401));
+      assertValidObjectId(req.params.id, 'distribution batch ID');
       const batch = await DistributionService.reviewBatch(req.params.id, req.user);
       res.json({ success: true, data: batch });
     } catch (error) {
@@ -45,6 +51,7 @@ export class DistributionController {
   static async approveBatch(req: AuthRequest, res: Response, next: NextFunction) {
     try {
       if (!req.user) return next(createError('Authentication required.', 401));
+      assertValidObjectId(req.params.id, 'distribution batch ID');
       const batch = await DistributionService.approveBatch(req.params.id, req.user);
       res.json({ success: true, data: batch });
     } catch (error) {
@@ -55,10 +62,12 @@ export class DistributionController {
   static async executePayment(req: AuthRequest, res: Response, next: NextFunction) {
     try {
       if (!req.user) return next(createError('Authentication required.', 401));
+      assertValidObjectId(req.params.id, 'distribution batch ID');
       const { custodyAccountId } = req.body;
       if (!custodyAccountId) {
         return next(createError('Custody account ID is required for payout.', 400));
       }
+      assertValidObjectId(custodyAccountId, 'custody account ID');
       const result = await DistributionService.executePayment(
         req.params.id,
         custodyAccountId,

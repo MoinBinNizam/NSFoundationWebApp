@@ -542,6 +542,11 @@ export const SettingsPage: React.FC = () => {
     event.preventDefault();
     setError(null);
     setNotice(null);
+    const parsedShare = Number(shareAmount);
+    if (!Number.isFinite(parsedShare) || parsedShare <= 0) {
+      setError(t("Share amount must be greater than 0."));
+      return;
+    }
     setSaving(true);
     try {
       await apiRequest("/settings/share-amount", {
@@ -561,6 +566,11 @@ export const SettingsPage: React.FC = () => {
 
   const saveEndYear = async (event: React.FormEvent) => {
     event.preventDefault();
+    const parsedYear = Number(operationalEndYear);
+    if (!Number.isInteger(parsedYear) || parsedYear < 2028 || parsedYear > 2100) {
+      setError(t("Operational end year must be an integer between 2028 and 2100."));
+      return;
+    }
     setSaving(true);
     setError(null);
     try {
@@ -712,6 +722,20 @@ export const SettingsPage: React.FC = () => {
   const saveRule = async (event: React.FormEvent) => {
     event.preventDefault();
     setError(null);
+    const parsedRate = Number(ruleForm.ratePerShare);
+    const parsedGrace = Number(ruleForm.graceDayOfMonth);
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(ruleForm.effectiveFrom)) {
+      setError(t("Effective from month must be in YYYY-MM format."));
+      return;
+    }
+    if (!Number.isFinite(parsedRate) || parsedRate < 0) {
+      setError(t("Penalty rate per share must be 0 or greater."));
+      return;
+    }
+    if (!Number.isInteger(parsedGrace) || parsedGrace < 1 || parsedGrace > 28) {
+      setError(t("Grace day of month must be an integer between 1 and 28."));
+      return;
+    }
     setSaving(true);
     try {
       await apiRequest(editingRuleId ? `/settings/penalty-rules/${editingRuleId}` : "/settings/penalty-rules", {
@@ -736,6 +760,14 @@ export const SettingsPage: React.FC = () => {
   const saveWaiver = async (event: React.FormEvent) => {
     event.preventDefault();
     setError(null);
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(waiverForm.month)) {
+      setError(t("Waiver month must be in YYYY-MM format."));
+      return;
+    }
+    if (waiverForm.reason.trim().length < 3) {
+      setError(t("Please provide a valid waiver reason (at least 3 characters)."));
+      return;
+    }
     setSaving(true);
     try {
       const currentWaiver = waivers.find((w) => w._id === editingWaiverId);

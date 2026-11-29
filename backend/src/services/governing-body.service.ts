@@ -4,6 +4,7 @@ import { User } from '../models/User.js';
 import { AuditLog } from '../models/AuditLog.js';
 import { IUser, MemberDesignation, UserRole, AccountantType } from '../types/models.js';
 import { createError } from '../middlewares/error.js';
+import { assertIntegerRange, assertValidObjectId } from '../utils/validation.js';
 import { HydratedDocument, Types } from 'mongoose';
 
 export interface CreateGoverningBodyInput {
@@ -201,14 +202,15 @@ export async function addGoverningBodyMember(
   actingUser: HydratedDocument<IUser>,
   meta?: { ip?: string; userAgent?: string }
 ): Promise<IGoverningBodyMember> {
-  if (!input.memberId) {
-    throw createError('A registered member must be selected.', 400);
-  }
-  if (!input.role) {
+  assertValidObjectId(input.memberId, 'member ID');
+  if (!input.role?.trim()) {
     throw createError('Executive role designation is required.', 400);
   }
-  if (!input.titleEn || !input.titleBn) {
+  if (!input.titleEn?.trim() || !input.titleBn?.trim()) {
     throw createError('Both English and Bengali role titles are required.', 400);
+  }
+  if (input.order !== undefined) {
+    assertIntegerRange(input.order, 1, 1000, 'Display order');
   }
 
   const member = await Member.findById(input.memberId);
@@ -265,6 +267,15 @@ export async function updateGoverningBodyMember(
   actingUser: HydratedDocument<IUser>,
   meta?: { ip?: string; userAgent?: string }
 ): Promise<IGoverningBodyMember> {
+  assertValidObjectId(id, 'governing body role ID');
+  if (input.memberId) assertValidObjectId(input.memberId, 'member ID');
+  if (input.order !== undefined) assertIntegerRange(input.order, 1, 1000, 'Display order');
+  if (input.titleEn !== undefined && !input.titleEn.trim()) {
+    throw createError('English role title cannot be empty.', 400);
+  }
+  if (input.titleBn !== undefined && !input.titleBn.trim()) {
+    throw createError('Bengali role title cannot be empty.', 400);
+  }
   const existing = await GoverningBodyMember.findById(id);
   if (!existing) {
     throw createError('Governing body executive role not found.', 404);
@@ -330,6 +341,7 @@ export async function deleteGoverningBodyMember(
   actingUser: HydratedDocument<IUser>,
   meta?: { ip?: string; userAgent?: string }
 ): Promise<{ success: boolean; message: string }> {
+  assertValidObjectId(id, 'governing body role ID');
   const existing = await GoverningBodyMember.findById(id);
   if (!existing) {
     throw createError('Governing body executive role not found.', 404);

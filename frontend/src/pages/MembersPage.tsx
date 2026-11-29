@@ -256,6 +256,7 @@ export const MembersPage: React.FC = () => {
   const [deletingBoardMember, setDeletingBoardMember] = useState<GoverningBodyItem | null>(null);
   const [submittingBoard, setSubmittingBoard] = useState<boolean>(false);
   const [boardNotice, setBoardNotice] = useState<string | null>(null);
+  const [boardError, setBoardError] = useState<string | null>(null);
 
   // Form states for Add / Edit board member
   const [boardFormMemberId, setBoardFormMemberId] = useState('');
@@ -497,9 +498,18 @@ export const MembersPage: React.FC = () => {
   const handleSaveAddBoard = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!boardFormMemberId) {
-      alert(t('Please select a member.'));
+      setBoardError(t('Please select a member.'));
       return;
     }
+    if (!boardFormTitleEn.trim() || !boardFormTitleBn.trim()) {
+      setBoardError(t('Both English and Bengali role titles are required.'));
+      return;
+    }
+    if (!Number.isInteger(Number(boardFormOrder)) || Number(boardFormOrder) < 1) {
+      setBoardError(t('Display order must be a positive integer.'));
+      return;
+    }
+    setBoardError(null);
     setSubmittingBoard(true);
     try {
       await apiRequest('/members/governing-body', {
@@ -532,9 +542,18 @@ export const MembersPage: React.FC = () => {
     e.preventDefault();
     if (!editingBoardMember) return;
     if (!boardFormMemberId) {
-      alert(t('Please select a member.'));
+      setBoardError(t('Please select a member.'));
       return;
     }
+    if (!boardFormTitleEn.trim() || !boardFormTitleBn.trim()) {
+      setBoardError(t('Both English and Bengali role titles are required.'));
+      return;
+    }
+    if (!Number.isInteger(Number(boardFormOrder)) || Number(boardFormOrder) < 1) {
+      setBoardError(t('Display order must be a positive integer.'));
+      return;
+    }
+    setBoardError(null);
     setSubmittingBoard(true);
     try {
       await apiRequest(`/members/governing-body/${editingBoardMember._id}`, {
@@ -3836,6 +3855,7 @@ export const MembersPage: React.FC = () => {
             </div>
 
             <form onSubmit={handleSaveAddBoard} className="space-y-4">
+              {boardError && <div className="alert alert-error text-xs">{boardError}</div>}
               {/* Member Selection from Current Members Registry */}
               <div>
                 <label className="block text-xs font-bold text-gray-300 uppercase tracking-wider mb-1.5">
@@ -4079,6 +4099,7 @@ export const MembersPage: React.FC = () => {
             </div>
 
             <form onSubmit={handleSaveEditBoard} className="space-y-4">
+              {boardError && <div className="alert alert-error text-xs">{boardError}</div>}
               {/* Member Selection (allows re-assigning or keeping same) */}
               <div>
                 <label className="block text-xs font-bold text-gray-300 uppercase tracking-wider mb-1.5">

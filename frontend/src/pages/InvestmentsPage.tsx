@@ -543,8 +543,14 @@ export const InvestmentsPage: React.FC = () => {
   // Handle Create Project
   const handleCreateProject = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!createForm.name || !createForm.targetPrincipal || !createForm.startDate) {
-      setErrorMessage('Please fill in project name, target principal, and start date');
+    const parsedPrincipal = Number(createForm.targetPrincipal);
+    const parsedRoi = Number(createForm.expectedAnnualRoiPercent || 0);
+    if (!createForm.name.trim() || !Number.isFinite(parsedPrincipal) || parsedPrincipal <= 0 || !createForm.startDate) {
+      setErrorMessage(t('Please provide a project name, a positive target principal, and a start date'));
+      return;
+    }
+    if (!Number.isFinite(parsedRoi) || parsedRoi < 0 || parsedRoi > 1000) {
+      setErrorMessage(t('Expected annual ROI must be between 0% and 1000%'));
       return;
     }
 

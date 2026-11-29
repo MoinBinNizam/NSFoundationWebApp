@@ -289,6 +289,11 @@ export const SharesPage: React.FC<{ initialTab?: 'positions' | 'dues' | 'annual'
   const handleAdjustSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
+    const nextShares = Number(adjustData.shareCount);
+    if (!adjustData.memberId || !Number.isInteger(nextShares) || nextShares < 0 || !adjustData.effectiveMonth || !adjustData.notes.trim()) {
+      setFormError(t('Member, non-negative integer share count, effective month, and reason are required.'));
+      return;
+    }
     setSubmitting(true);
 
     try {
@@ -316,6 +321,15 @@ export const SharesPage: React.FC<{ initialTab?: 'positions' | 'dues' | 'annual'
   const handleTransferSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
+    const sharesCount = Number(transferData.shareCount);
+    if (!transferData.fromMemberId || !transferData.toMemberId || !Number.isInteger(sharesCount) || sharesCount <= 0 || !transferData.notes.trim()) {
+      setFormError(t('Source member, destination member, positive integer shares, and reason are required.'));
+      return;
+    }
+    if (transferData.fromMemberId === transferData.toMemberId) {
+      setFormError(t('Source and destination members cannot be the same.'));
+      return;
+    }
     setSubmitting(true);
 
     try {
@@ -340,6 +354,11 @@ export const SharesPage: React.FC<{ initialTab?: 'positions' | 'dues' | 'annual'
   const handleReconcileSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
+    const yr = Number(reconcileData.year);
+    if (!reconcileData.memberId || !Number.isInteger(yr) || yr < 2024 || yr > 2100) {
+      setFormError(t('Please select a valid member and year (2024–2100).'));
+      return;
+    }
     setSubmitting(true);
 
     try {

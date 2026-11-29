@@ -230,6 +230,20 @@ export const DistributionPage: React.FC = () => {
 
   // Create Batch
   const handleCreateBatch = async () => {
+    const parsedRetained = retainedAmount ? Number(retainedAmount) : 0;
+    const parsedCustomProfit = customProfit ? Number(customProfit) : undefined;
+    if (!Number.isInteger(targetYear) || targetYear < 2024 || targetYear > 2100) {
+      setAlertMsg({ type: 'error', text: t('Distribution year must be between 2024 and 2100.') });
+      return;
+    }
+    if (!Number.isFinite(parsedRetained) || parsedRetained < 0) {
+      setAlertMsg({ type: 'error', text: t('Retained amount must be a valid non-negative number.') });
+      return;
+    }
+    if (parsedCustomProfit !== undefined && (!Number.isFinite(parsedCustomProfit) || parsedCustomProfit < 0)) {
+      setAlertMsg({ type: 'error', text: t('Custom profit amount must be a valid non-negative number.') });
+      return;
+    }
     try {
       setSubmittingBatch(true);
       const payload = {
