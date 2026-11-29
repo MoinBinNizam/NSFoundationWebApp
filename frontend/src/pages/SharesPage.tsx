@@ -613,7 +613,7 @@ export const SharesPage: React.FC<{ initialTab?: 'positions' | 'dues' | 'annual'
                       </td>
                       <td>
                         <span className="font-bold text-white text-sm">
-                          ৳ {m.monthlyObligation.toLocaleString()}
+                          {taka(m.monthlyObligation)}
                         </span>
                         <span className="text-xs text-gray-500"> {t('/month')}</span>
                       </td>
@@ -624,13 +624,13 @@ export const SharesPage: React.FC<{ initialTab?: 'positions' | 'dues' | 'annual'
                       </td>
                       <td>
                         {ya ? (
-                          ya.isSettled ? (
+                          ya.isSettled || (ya.shortfall || 0) <= 0 ? (
                             <span className="badge badge-active text-[10px]">
                               <CheckCircle2 size={12} /> {t('Settled')}
                             </span>
                           ) : (
                             <span className="badge badge-inactive text-[10px]">
-                              <AlertTriangle size={12} /> {t('Shortfall')}: ৳ {ya.shortfall.toLocaleString()}
+                              <AlertTriangle size={12} /> {t('Shortfall')}: {taka(ya.shortfall)}
                             </span>
                           )
                         ) : (
@@ -822,7 +822,7 @@ export const SharesPage: React.FC<{ initialTab?: 'positions' | 'dues' | 'annual'
                 <AlertCircle size={15} className="text-rose-400" />
               </div>
               <p className="text-lg font-bold text-rose-300 tracking-tight">
-                ৳{computedSummary.totalShortfall.toLocaleString()}
+                {taka(computedSummary.totalShortfall)}
               </p>
               <p className="text-[11px] text-gray-400 mt-0.5">
                 {computedSummary.settledMembers}/{computedSummary.totalMembers} {t('Settled')}
@@ -943,22 +943,22 @@ export const SharesPage: React.FC<{ initialTab?: 'positions' | 'dues' | 'annual'
                       </td>
                       <td>
                         <span className="text-white text-sm font-bold">
-                          ৳{((ya.totalPaid !== undefined ? ya.totalPaid : ya.totalPrincipalPaid) || 0).toLocaleString()}
+                          {taka((ya.totalPaid !== undefined ? ya.totalPaid : ya.totalPrincipalPaid) || 0)}
                         </span>
                       </td>
                       <td>
                         <span className={`text-sm font-bold ${ya.shortfall > 0 ? 'text-rose-400' : 'text-gray-500'}`}>
-                          ৳{ya.shortfall.toLocaleString()}
+                          {taka(ya.shortfall)}
                         </span>
                       </td>
                       <td>
-                        {ya.isSettled ? (
+                        {ya.isSettled || (ya.shortfall || 0) <= 0 ? (
                           <span className="badge badge-active text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full inline-flex items-center gap-1">
                             <CheckCircle2 size={11} /> {t('Settled')}
                           </span>
                         ) : (
                           <span className="badge badge-inactive text-[10px] bg-rose-500/20 text-rose-300 border border-rose-500/30 px-2 py-0.5 rounded-full inline-flex items-center gap-1">
-                            <AlertTriangle size={11} /> {t('Shortfall')} (৳{ya.shortfall.toLocaleString()})
+                            <AlertTriangle size={11} /> {t('Shortfall')} ({taka(ya.shortfall)})
                           </span>
                         )}
                       </td>
@@ -1003,16 +1003,16 @@ export const SharesPage: React.FC<{ initialTab?: 'positions' | 'dues' | 'annual'
                       ৳{computedSummary.totalPenaltyPaid.toLocaleString()}
                     </td>
                     <td className="text-cyan-400">
-                      ৳{computedSummary.totalCashoutPaid.toLocaleString()}
+                      {taka(computedSummary.totalCashoutPaid)}
                     </td>
                     <td className="text-purple-400">
-                      ৳{computedSummary.totalAdvance.toLocaleString()}
+                      {taka(computedSummary.totalAdvance)}
                     </td>
                     <td className="text-white font-extrabold">
-                      ৳{computedSummary.totalPaid.toLocaleString()}
+                      {taka(computedSummary.totalPaid)}
                     </td>
                     <td className="text-rose-400">
-                      ৳{computedSummary.totalShortfall.toLocaleString()}
+                      {taka(computedSummary.totalShortfall)}
                     </td>
                     <td>
                       <span className="text-[11px] font-semibold text-gray-300">
