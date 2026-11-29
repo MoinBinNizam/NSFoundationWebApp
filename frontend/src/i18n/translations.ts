@@ -2180,6 +2180,7 @@ export const bangla: Record<string, string> = {
   'recorded events across wallets, returns, and reinvestments': 'টি নথিভুক্ত ঘটনা (ওয়ালেট, ফেরত ও পুনর্বিনিয়োগ)',
   'Wallet / Source': 'ওয়ালেট / উৎস',
   'Total Amount': 'মোট টাকা',
+  'Profit / Loss': 'মুনাফা / ক্ষতি',
   'Pooled Wallet Proceeds': 'সম্মিলিত ওয়ালেট তহবিল',
   'Remaining Principal': 'অবশিষ্ট মূলধন',
   'External partner wallet': 'অংশীদার এক্সটার্নাল ওয়ালেট',
