@@ -6,9 +6,21 @@ import { CustodyService } from './custody.service.js';
 
 const actor = (user: IUser) => (user as IUser & { _id: Types.ObjectId })._id;
 const round = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100;
+const VALID_EXIT_PAYMENT_METHODS = ['BKASH', 'NAGAD', 'BANK', 'CASH'] as const;
+const assertValidId = (id: string, label = 'record ID') => {
+  if (!id || !Types.ObjectId.isValid(id)) {
+    throw createError(`Invalid ${label}.`, 400);
+  }
+};
+const assertValidYear = (year: number) => {
+  if (!Number.isInteger(year) || year < 2000 || year > 2100) {
+    throw createError('Year must be an integer between 2000 and 2100.', 400);
+  }
+};
 
 export class GovernanceService {
   static async annualSummary(year: number) {
+    assertValidYear(year);
     const start = new Date(year, 0, 1); const end = new Date(year, 11, 31, 23, 59, 59, 999);
     const [payments, expenses, returns, ledgers, members] = await Promise.all([
       Payment.aggregate([
@@ -28,8 +40,9 @@ export class GovernanceService {
     const custody = await CustodyService.getCustodySummary(); const payment = payments[0] || {}; const expense = expenses[0] || {}; const investmentReturn = returns[0] || {}; const ledger = ledgers[0] || {};
     return { year, members, collections: round(payment.collections || 0), principal: round(payment.principal || 0), penalties: round(payment.penalties || 0), cashoutCharges: round(payment.cashout || 0), expenses: round(expense.expenses || 0), investmentReturns: round(investmentReturn.returns || 0), realizedProfit: round(investmentReturn.profit || 0), realizedLoss: round(investmentReturn.loss || 0), outstandingDues: round(ledger.dues || 0), advances: round(ledger.advance || 0), custodyBalance: round(custody.totalLiquidFunds) };
   }
-  static async createAnnualClosing(year: number, notes: string | undefined, user: IUser) { if (await AnnualClosing.exists({ year })) throw createError('An annual closing already exists for this year.', 409); const summary = await this.annualSummary(year); const closing = await AnnualClosing.create({ year, summary, preparedBy: actor(user), notes, status: AnnualClosingStatus.DRAFT }); await this.audit(user, 'CREATE_ANNUAL_CLOSING', 'AnnualClosing', closing._id, `Created annual closing draft for ${year}.`); return closing; }
+  static async createAnnualClosing(year: number, notes: string | undefined, user: IUser) { assertValidYear(year); if (await AnnualClosing.exists({ year })) throw createError('An annual closing already exists for this year.', 409); const summary = await this.annualSummary(year); const closing = await AnnualClosing.create({ year, summary, preparedBy: actor(user), notes, status: AnnualClosingStatus.DRAFT }); await this.audit(user, 'CREATE_ANNUAL_CLOSING', 'AnnualClosing', closing._id, `Created annual closing draft for ${year}.`); return closing; }
   static async transitionAnnualClosing(id: string, action: 'review' | 'approve' | 'lock' | 'unlock', user: IUser) {
+    assertValidId(id, 'annual closing ID');
     const closing = await AnnualClosing.findById(id);
     if (!closing) throw createError('Annual closing not found.', 404);
 
@@ -73,9 +86,9 @@ export class GovernanceService {
   static async listAnnualClosings() { return AnnualClosing.find().sort({ year: -1 }).populate('preparedBy reviewedBy approvedBy lockedBy', 'name email').lean(); }
 
   static async listPolicies() { return Policy.find().sort({ serialNumber: 1 }).lean(); }
-  static async createPolicy(input: { serialNumber: number; title: string; category: string; content: string }, user: IUser) { const policy = await Policy.create({ ...input, createdBy: actor(user), updatedBy: actor(user), currentVersion: 1, isActive: true }); await PolicyVersion.create({ policyId: policy._id, versionNumber: 1, content: policy.content, changeReason: 'Initial version', modifiedBy: actor(user) }); await this.audit(user, 'CREATE_POLICY', 'Policy', policy._id, `Created policy ${policy.serialNumber}.`); return policy; }
-  static async amendPolicy(id: string, input: { title?: string; category?: string; content: string; changeReason: string }, user: IUser) { if (!input.changeReason?.trim()) throw createError('A policy amendment reason is required.', 400); const policy = await Policy.findById(id); if (!policy) throw createError('Policy not found.', 404); policy.title = input.title || policy.title; policy.category = input.category || policy.category; policy.content = input.content; policy.currentVersion += 1; policy.updatedBy = actor(user); await policy.save(); await PolicyVersion.create({ policyId: policy._id, versionNumber: policy.currentVersion, content: input.content, changeReason: input.changeReason, modifiedBy: actor(user) }); await this.audit(user, 'AMEND_POLICY', 'Policy', policy._id, input.changeReason); return policy; }
-  static async policyVersions(id: string) { return PolicyVersion.find({ policyId: id }).sort({ versionNumber: -1 }).populate('modifiedBy', 'name email').lean(); }
+  static async createPolicy(input: { serialNumber: number; title: string; category: string; content: string }, user: IUser) { if (!Number.isInteger(input.serialNumber) || input.serialNumber < 1) throw createError('Policy serialNumber must be a positive integer.', 400); const policy = await Policy.create({ ...input, createdBy: actor(user), updatedBy: actor(user), currentVersion: 1, isActive: true }); await PolicyVersion.create({ policyId: policy._id, versionNumber: 1, content: policy.content, changeReason: 'Initial version', modifiedBy: actor(user) }); await this.audit(user, 'CREATE_POLICY', 'Policy', policy._id, `Created policy ${policy.serialNumber}.`); return policy; }
+  static async amendPolicy(id: string, input: { title?: string; category?: string; content: string; changeReason: string }, user: IUser) { assertValidId(id, 'policy ID'); if (!input.changeReason?.trim()) throw createError('A policy amendment reason is required.', 400); const policy = await Policy.findById(id); if (!policy) throw createError('Policy not found.', 404); policy.title = input.title || policy.title; policy.category = input.category || policy.category; policy.content = input.content; policy.currentVersion += 1; policy.updatedBy = actor(user); await policy.save(); await PolicyVersion.create({ policyId: policy._id, versionNumber: policy.currentVersion, content: input.content, changeReason: input.changeReason, modifiedBy: actor(user) }); await this.audit(user, 'AMEND_POLICY', 'Policy', policy._id, input.changeReason); return policy; }
+  static async policyVersions(id: string) { assertValidId(id, 'policy ID'); return PolicyVersion.find({ policyId: id }).sort({ versionNumber: -1 }).populate('modifiedBy', 'name email').lean(); }
 
   static async getPolicyDocument() {
     const config = await SystemConfig.findOne({ key: 'FOUNDATION_FULL_POLICY' }).lean();
@@ -242,6 +255,7 @@ export class GovernanceService {
   }
 
   static async approveExit(id: string, user: IUser) {
+    assertValidId(id, 'exit settlement ID');
     if (user.role !== UserRole.SUPER_ADMIN && user.role !== UserRole.ADMIN) {
       throw createError('Only Admin or Super Admin can approve an exit settlement.', 403);
     }
@@ -258,6 +272,8 @@ export class GovernanceService {
   }
 
   static async payExitInstallment(id: string, index: number, custodyAccountId: string, user: IUser) {
+    assertValidId(id, 'exit settlement ID');
+    assertValidId(custodyAccountId, 'custody account ID');
     if (user.role !== UserRole.SUPER_ADMIN && user.role !== UserRole.ADMIN) {
       throw createError('Only Admin or Super Admin can release exit installments.', 403);
     }
@@ -304,6 +320,8 @@ export class GovernanceService {
   }
 
   static async settleExitInFull(id: string, custodyAccountId: string, user: IUser) {
+    assertValidId(id, 'exit settlement ID');
+    assertValidId(custodyAccountId, 'custody account ID');
     if (user.role !== UserRole.SUPER_ADMIN && user.role !== UserRole.ADMIN) {
       throw createError('Only Admin or Super Admin can settle exit payments.', 403);
     }
@@ -369,6 +387,7 @@ export class GovernanceService {
   }
 
   static async getExit(id: string) {
+    assertValidId(id, 'exit settlement ID');
     const settlement = await MemberExitSettlement.findById(id)
       .populate('memberId', 'memberId name phone status currentShares')
       .populate('approvedBy', 'name email')
@@ -402,29 +421,41 @@ export class GovernanceService {
     },
     user: IUser
   ) {
+    assertValidId(id, 'exit settlement ID');
+    if (input.custodyAccountId) assertValidId(input.custodyAccountId, 'custody account ID');
     if (user.role !== UserRole.SUPER_ADMIN && user.role !== UserRole.ADMIN) {
       throw createError('Only Admin or Super Admin can edit exit settlements.', 403);
     }
     const settlement = await MemberExitSettlement.findById(id);
     if (!settlement) throw createError('Exit settlement not found.', 404);
 
-    if (input.eligibleAmount !== undefined && Number(input.eligibleAmount) >= 0) {
-      settlement.eligibleAmount = Number(input.eligibleAmount);
+    if (input.eligibleAmount !== undefined) {
+      const val = Number(input.eligibleAmount);
+      if (!Number.isFinite(val) || val <= 0) throw createError('Eligible amount must be greater than 0.', 400);
+      settlement.eligibleAmount = val;
     }
-    if (input.deductionRate !== undefined && Number(input.deductionRate) >= 0) {
-      settlement.deductionRate = Number(input.deductionRate);
+    if (input.deductionRate !== undefined) {
+      const rate = Number(input.deductionRate);
+      if (!Number.isFinite(rate) || rate < 0 || rate > 100) throw createError('Deduction rate must be between 0% and 100%.', 400);
+      settlement.deductionRate = rate;
     }
 
-    if (input.deductionAmount !== undefined && Number(input.deductionAmount) >= 0) {
-      settlement.deductionAmount = Number(input.deductionAmount);
+    if (input.deductionAmount !== undefined && Number.isFinite(Number(input.deductionAmount)) && Number(input.deductionAmount) >= 0) {
+      settlement.deductionAmount = round(Number(input.deductionAmount));
     } else if (input.eligibleAmount !== undefined || input.deductionRate !== undefined) {
       settlement.deductionAmount = settlement.deductionRate === 0 ? 0 : round(settlement.eligibleAmount * (settlement.deductionRate / 100));
     }
 
-    if (input.netAmount !== undefined && Number(input.netAmount) >= 0) {
-      settlement.netAmount = Number(input.netAmount);
+    if (input.netAmount !== undefined && Number.isFinite(Number(input.netAmount)) && Number(input.netAmount) >= 0) {
+      settlement.netAmount = round(Number(input.netAmount));
     } else if (input.eligibleAmount !== undefined || input.deductionAmount !== undefined) {
       settlement.netAmount = round(settlement.eligibleAmount - settlement.deductionAmount);
+    }
+    if (settlement.netAmount < 0 || settlement.deductionAmount < 0 || settlement.netAmount > settlement.eligibleAmount) {
+      throw createError('Net refund and deduction amounts cannot exceed the eligible principal.', 400);
+    }
+    if (input.paymentMethod && !VALID_EXIT_PAYMENT_METHODS.includes(input.paymentMethod as any)) {
+      throw createError('Invalid payment method.', 400);
     }
 
     settlement.installmentAmount = round(settlement.netAmount / 4);
@@ -473,12 +504,15 @@ export class GovernanceService {
       }
     }
 
-    // Update installments
+    // Update installments (preserving exact total across all 4 installments)
     const quarter = round(settlement.netAmount / 4);
     for (let i = 0; i < settlement.installments.length; i++) {
-      settlement.installments[i].amount = quarter;
+      const instAmount = i === settlement.installments.length - 1
+        ? round(settlement.netAmount - quarter * (settlement.installments.length - 1))
+        : quarter;
+      settlement.installments[i].amount = instAmount;
       if (settlement.status === MemberExitStatus.SETTLED) {
-        settlement.installments[i].paidAmount = quarter;
+        settlement.installments[i].paidAmount = instAmount;
         if (!settlement.installments[i].paidAt) {
           settlement.installments[i].paidAt = new Date();
         }
@@ -499,6 +533,7 @@ export class GovernanceService {
   }
 
   static async deleteExit(id: string, user: IUser) {
+    assertValidId(id, 'exit settlement ID');
     if (user.role !== UserRole.SUPER_ADMIN && user.role !== UserRole.ADMIN) {
       throw createError('Only Admin or Super Admin can delete exit settlements.', 403);
     }
