@@ -609,7 +609,7 @@ export const MigrationPage: React.FC = () => {
                 </span>
               </div>
               <div>
-                <div className="text-xl font-black text-white">
+                <div className="summary-card-value text-white">
                   {overview?.members?.count || 0} / {overview?.members?.expectedCount || 35}
                 </div>
                 <div className="text-[11px] text-gray-400 mt-0.5">
@@ -640,7 +640,7 @@ export const MigrationPage: React.FC = () => {
                 </span>
               </div>
               <div>
-                <div className="text-xl font-black text-white">
+                <div className="summary-card-value text-white">
                   ৳ {Number(overview?.year2024.totalAmount || 0).toLocaleString('en-IN')}
                 </div>
                 <div className="text-[11px] text-gray-400 mt-0.5">
@@ -672,7 +672,7 @@ export const MigrationPage: React.FC = () => {
                 </span>
               </div>
               <div>
-                <div className="text-xl font-black text-white">
+                <div className="summary-card-value text-white">
                   ৳ {Number(overview?.year2025.totalAmount || 0).toLocaleString('en-IN')}
                 </div>
                 <div className="text-[11px] text-gray-400 mt-0.5">
@@ -704,7 +704,7 @@ export const MigrationPage: React.FC = () => {
                 </span>
               </div>
               <div>
-                <div className="text-xl font-black text-white">
+                <div className="summary-card-value text-white">
                   ৳ {Number(overview?.expenses.totalAmount || 0).toLocaleString('en-IN')}
                 </div>
                 <div className="text-[11px] text-gray-400 mt-0.5">
@@ -736,7 +736,7 @@ export const MigrationPage: React.FC = () => {
                 </span>
               </div>
               <div>
-                <div className="text-xl font-black text-white">
+                <div className="summary-card-value text-white">
                   ৳ {Number(overview?.investments.totalFunded || 0).toLocaleString('en-IN')}
                 </div>
                 <div className="text-[11px] text-gray-400 mt-0.5">

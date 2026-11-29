@@ -1594,7 +1594,7 @@ export const MembersPage: React.FC = () => {
                   <Users size={18} />
                 </div>
               </div>
-              <p className="text-2xl sm:text-3xl font-extrabold text-white mt-3 tracking-tight">{stats.total}</p>
+              <p className="summary-card-value text-white mt-3 tracking-tight">{stats.total}</p>
               <div className="flex items-center justify-between text-[11px] text-gray-400 mt-3 pt-2.5 border-t border-white/5">
                 <span>{t('Society registry')}</span>
                 <span className="text-blue-400 font-semibold">{t('100% recorded')}</span>
@@ -1609,7 +1609,7 @@ export const MembersPage: React.FC = () => {
                   <Users size={18} />
                 </div>
               </div>
-              <p className="text-2xl sm:text-3xl font-extrabold text-white mt-3 tracking-tight">
+              <p className="summary-card-value text-white mt-3 tracking-tight">
                 {formatNumber(stats.totalShares)}
               </p>
               <div className="flex items-center justify-between text-[11px] text-gray-400 mt-3 pt-2.5 border-t border-white/5">
@@ -1626,7 +1626,7 @@ export const MembersPage: React.FC = () => {
                   <UserCheck size={18} />
                 </div>
               </div>
-              <p className="text-2xl sm:text-3xl font-extrabold text-white mt-3 tracking-tight">{stats.active}</p>
+              <p className="summary-card-value text-white mt-3 tracking-tight">{stats.active}</p>
               <div className="flex items-center justify-between text-[11px] text-gray-400 mt-3 pt-2.5 border-t border-white/5">
                 <span>{t('Eligible for dividends')}</span>
                 <span className="text-emerald-400 font-semibold">
@@ -1643,7 +1643,7 @@ export const MembersPage: React.FC = () => {
                   <UserMinus size={18} />
                 </div>
               </div>
-              <p className="text-2xl sm:text-3xl font-extrabold text-white mt-3 tracking-tight">{stats.inactive}</p>
+              <p className="summary-card-value text-white mt-3 tracking-tight">{stats.inactive}</p>
               <div className="flex items-center justify-between text-[11px] text-gray-400 mt-3 pt-2.5 border-t border-white/5">
                 <span>{t('Temporarily dormant')}</span>
                 <span className="text-amber-400 font-semibold">
@@ -1664,7 +1664,7 @@ export const MembersPage: React.FC = () => {
                   <UserX size={18} />
                 </div>
               </div>
-              <p className="text-2xl sm:text-3xl font-extrabold text-white mt-3 tracking-tight">{stats.dropped}</p>
+              <p className="summary-card-value text-white mt-3 tracking-tight">{stats.dropped}</p>
               <div className="flex items-center justify-between text-[11px] text-gray-400 mt-3 pt-2.5 border-t border-white/5">
                 <span className="text-rose-400 font-semibold flex items-center gap-1">
                   <span>{isBn ? 'রিফান্ড সেটেলমেন্ট দেখুন' : 'View Settlements'}</span>

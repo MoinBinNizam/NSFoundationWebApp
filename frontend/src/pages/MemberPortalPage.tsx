@@ -577,7 +577,7 @@ export const MemberPortalPage: React.FC = () => {
               </span>
               <CheckCircle2 size={16} className="text-emerald-400" />
             </div>
-            <p className="text-2xl font-black text-white mt-2">{money(summaryTotalPayments)}</p>
+            <p className="summary-card-value text-white mt-2">{money(summaryTotalPayments)}</p>
             <p className="text-[11px] text-emerald-300/80 mt-1">সর্বমোট পরিশোধিত চাঁদা ও জমাকৃত অর্থ</p>
           </div>
 
@@ -588,7 +588,7 @@ export const MemberPortalPage: React.FC = () => {
               </span>
               <AlertCircle size={16} className="text-rose-400" />
             </div>
-            <p className="text-2xl font-black text-white mt-2">{money(summaryTotalDues)}</p>
+            <p className="summary-card-value text-white mt-2">{money(summaryTotalDues)}</p>
             <p className="text-[11px] text-rose-300/80 mt-1">
               {summaryCashoutDue > 0 ? 'মূল বকেয়া + জরিমানা + ক্যাশআউট' : 'মূল বকেয়া + জরিমানা + অন্যান্য'}
             </p>
@@ -601,7 +601,7 @@ export const MemberPortalPage: React.FC = () => {
               </span>
               <Clock size={16} className="text-blue-400" />
             </div>
-            <p className="text-2xl font-black text-white mt-2">{money(summaryTotalPenaltyPaid)}</p>
+            <p className="summary-card-value text-white mt-2">{money(summaryTotalPenaltyPaid)}</p>
             <p className="text-[11px] text-blue-300/80 mt-1">দেরির কারণে ইতিমধ্যে প্রদত্ত জরিমানা</p>
           </div>
 
@@ -612,7 +612,7 @@ export const MemberPortalPage: React.FC = () => {
               </span>
               <AlertCircle size={16} className="text-amber-400" />
             </div>
-            <p className="text-2xl font-black text-white mt-2">{money(summaryTotalPenaltyDue)}</p>
+            <p className="summary-card-value text-white mt-2">{money(summaryTotalPenaltyDue)}</p>
             <p className="text-[11px] text-amber-300/80 mt-1">অনাদায়ী বিলম্ব জরিমানার পরিমাণ</p>
           </div>
 
@@ -624,7 +624,7 @@ export const MemberPortalPage: React.FC = () => {
                 </span>
                 <AlertCircle size={16} className="text-fuchsia-400" />
               </div>
-              <p className="text-2xl font-black text-white mt-2">{money(summaryCashoutDue)}</p>
+              <p className="summary-card-value text-white mt-2">{money(summaryCashoutDue)}</p>
               <p className="text-[11px] text-fuchsia-300/80 mt-1">অপরিশোধিত গেটওয়ে ক্যাশআউট ফি</p>
             </div>
           )}

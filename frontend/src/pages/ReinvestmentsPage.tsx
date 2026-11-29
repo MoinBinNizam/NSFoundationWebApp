@@ -226,7 +226,7 @@ export const ReinvestmentsPage: React.FC = () => {
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       {statCards.map(({ label, value, icon: Icon, color, count }) => <div key={label} className="rounded-2xl border border-white/10 bg-[#111827] p-5 shadow-lg">
         <div className="flex items-start justify-between"><p className="text-xs font-medium text-gray-400">{t(label)}</p><Icon size={20} className={color} /></div>
-        <p className="mt-3 text-2xl font-bold text-white">{count ? (value ?? 0) : money(Number(value))}</p>
+        <p className="mt-3 summary-card-value text-white">{count ? (value ?? 0) : money(Number(value))}</p>
       </div>)}
     </div>
 
@@ -237,7 +237,7 @@ export const ReinvestmentsPage: React.FC = () => {
     {tab === 'wallets' && <div className="grid gap-4 lg:grid-cols-2">
       {loading ? <div className="col-span-full py-12 text-center text-sm text-gray-400">Loading wallets…</div> : wallets.length === 0 ? <div className="col-span-full rounded-xl border border-dashed border-white/15 p-10 text-center text-sm text-gray-400">No external wallet accounts exist yet. Record a project return to an external wallet, or create one from Accountant Custody.</div> : wallets.map((wallet) => <div key={wallet._id} className="rounded-2xl border border-white/10 bg-[#111827] p-5">
         <div className="flex items-start justify-between gap-3"><div><p className="font-semibold text-white">{wallet.name}</p><p className="mt-1 text-xs text-gray-500">{wallet.accountNumber || 'External partner wallet'} · segregated custody</p></div><div className="rounded-lg bg-violet-500/10 p-2 text-violet-300"><WalletCards size={20} /></div></div>
-        <p className="mt-5 text-3xl font-bold text-white">{money(wallet.derivedBalance)}</p><p className="mt-1 text-xs text-gray-500">Live balance: ledger inflows less outflows</p>
+        <p className="mt-5 summary-card-value text-white">{money(wallet.derivedBalance)}</p><p className="mt-1 text-xs text-gray-500">Live balance: ledger inflows less outflows</p>
         <div className="mt-5 grid grid-cols-3 gap-2 border-y border-white/10 py-4 text-center"><div><p className="text-[10px] uppercase text-gray-500">Proceeds</p><p className="mt-1 text-sm font-semibold text-emerald-300">{money(wallet.totalProceedsReceived)}</p></div><div><p className="text-[10px] uppercase text-gray-500">Reinvested</p><p className="mt-1 text-sm font-semibold text-blue-300">{money(wallet.totalReinvested)}</p></div><div><p className="text-[10px] uppercase text-gray-500">Liquidated</p><p className="mt-1 text-sm font-semibold text-amber-300">{money(wallet.totalLiquidated)}</p></div></div>
         <div className="mt-4 flex flex-wrap gap-2.5 pt-1">
           <button onClick={() => openLedger(wallet)} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-600/70 bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-100 shadow-sm transition-colors hover:border-slate-500 hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-400/40"><Eye size={14} />Ledger</button>

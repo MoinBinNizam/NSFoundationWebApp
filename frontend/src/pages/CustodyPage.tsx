@@ -633,7 +633,7 @@ export const CustodyPage: React.FC = () => {
               </div>
             </div>
             <div className="mt-2 flex items-baseline gap-2">
-              <span className="text-2xl font-bold text-white tracking-tight">
+              <span className="summary-card-value text-white tracking-tight">
                 BDT {(summary.totalLiquidFunds || 0).toLocaleString()}
               </span>
             </div>
@@ -654,7 +654,7 @@ export const CustodyPage: React.FC = () => {
               </div>
             </div>
             <div className="mt-2">
-              <span className="text-2xl font-bold text-purple-300 tracking-tight">
+              <span className="summary-card-value text-purple-300 tracking-tight">
                 BDT {(summary.totalMoinCustody || 0).toLocaleString()}
               </span>
             </div>
@@ -674,7 +674,7 @@ export const CustodyPage: React.FC = () => {
               </div>
             </div>
             <div className="mt-2">
-              <span className="text-2xl font-bold text-blue-300 tracking-tight">
+              <span className="summary-card-value text-blue-300 tracking-tight">
                 BDT {(summary.totalSamratCustody || 0).toLocaleString()}
               </span>
             </div>

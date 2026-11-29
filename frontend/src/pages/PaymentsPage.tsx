@@ -1633,7 +1633,7 @@ export const PaymentsPage: React.FC = () => {
                 <span>{t('Total In')}</span>
                 <DollarSign size={18} className="text-blue-400" />
               </div>
-              <p className="text-2xl sm:text-3xl font-extrabold text-white mt-2">
+              <p className="summary-card-value text-white mt-2">
                 ৳ {(stats?.totals.totalReceived || 0).toLocaleString()}
               </p>
               <span className="text-[11px] text-gray-500 mt-1 block">
@@ -1646,7 +1646,7 @@ export const PaymentsPage: React.FC = () => {
                 <span>{timeframe === 'monthly' ? t('Monthly Principal') : t('Principal Collected')}</span>
                 <Layers size={18} className="text-emerald-400" />
               </div>
-              <p className="text-2xl sm:text-3xl font-extrabold text-emerald-400 mt-2">
+              <p className="summary-card-value text-emerald-400 mt-2">
                 ৳ {(stats?.totals.totalPrincipal || 0).toLocaleString()}
               </p>
               <span className="text-[11px] text-gray-500 mt-1 block">
@@ -1659,7 +1659,7 @@ export const PaymentsPage: React.FC = () => {
                 <span>{t('Penalties Collected')}</span>
                 <AlertTriangle size={18} className="text-rose-400" />
               </div>
-              <p className="text-2xl sm:text-3xl font-extrabold text-rose-400 mt-2">
+              <p className="summary-card-value text-rose-400 mt-2">
                 ৳ {(stats?.totals.totalPenalty || 0).toLocaleString()}
               </p>
               <span className="text-[11px] text-gray-500 mt-1 block">{language === 'bn' ? 'বিলম্ব জরিমানা আদায়' : 'Late payment fines'}</span>
@@ -1670,7 +1670,7 @@ export const PaymentsPage: React.FC = () => {
                 <span>{t('Advance Prepayments')}</span>
                 <Sparkles size={18} className="text-purple-400" />
               </div>
-              <p className="text-2xl sm:text-3xl font-extrabold text-purple-400 mt-2">
+              <p className="summary-card-value text-purple-400 mt-2">
                 ৳ {(stats?.totals.totalAdvance || 0).toLocaleString()}
               </p>
               <span className="text-[11px] text-gray-500 mt-1 block">{language === 'bn' ? 'ভবিষ্যৎ মাসের অগ্রিম চাঁদা' : 'Prepaid future months'}</span>
@@ -1681,7 +1681,7 @@ export const PaymentsPage: React.FC = () => {
                 <span>{t('Cashout Paid')}</span>
                 <CreditCard size={18} className="text-amber-400" />
               </div>
-              <p className="text-2xl sm:text-3xl font-extrabold text-amber-400 mt-2">
+              <p className="summary-card-value text-amber-400 mt-2">
                 ৳ {(stats?.totals.totalCashoutCharge || 0).toLocaleString()}
               </p>
               <span className="text-[11px] text-gray-500 mt-1 block">
@@ -1696,20 +1696,20 @@ export const PaymentsPage: React.FC = () => {
                 <h2 className="text-sm font-bold text-white uppercase tracking-wider">{t('Total Outstanding Dues')}</h2>
                 <p className="mt-1 text-xs text-gray-400">{t('Live organization-wide balance: unpaid principal, penalties, and gateway cash-out charges.')}</p>
               </div>
-              <p className="text-xl font-extrabold text-amber-300">৳ {(stats?.dueSummary.total || 0).toLocaleString()}</p>
+              <p className="summary-card-value text-amber-300">৳ {(stats?.dueSummary.total || 0).toLocaleString()}</p>
             </div>
             <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div className="rounded-xl border border-blue-400/20 bg-blue-500/10 p-3">
                 <p className="text-xs font-semibold text-blue-200">{t('Principal Due')}</p>
-                <p className="mt-1 text-lg font-extrabold text-white">৳ {(stats?.dueSummary.principal || 0).toLocaleString()}</p>
+                <p className="mt-1 summary-card-value text-white">৳ {(stats?.dueSummary.principal || 0).toLocaleString()}</p>
               </div>
               <div className="rounded-xl border border-rose-400/20 bg-rose-500/10 p-3">
                 <p className="text-xs font-semibold text-rose-200">{t('Penalty Due')}</p>
-                <p className="mt-1 text-lg font-extrabold text-white">৳ {(stats?.dueSummary.penalty || 0).toLocaleString()}</p>
+                <p className="mt-1 summary-card-value text-white">৳ {(stats?.dueSummary.penalty || 0).toLocaleString()}</p>
               </div>
               <div className="rounded-xl border border-amber-400/20 bg-amber-500/10 p-3">
                 <p className="text-xs font-semibold text-amber-200">{t('Cash-out Charges Due')}</p>
-                <p className="mt-1 text-lg font-extrabold text-white">৳ {(stats?.dueSummary.cashout || 0).toLocaleString()}</p>
+                <p className="mt-1 summary-card-value text-white">৳ {(stats?.dueSummary.cashout || 0).toLocaleString()}</p>
                 <p className="mt-1 text-[11px] text-amber-100/70">
                   {stats?.dueSummary.cashoutMemberCount || 0} {language === 'bn' ? 'জন সদস্য প্রভাবিত' : 'affected members'}
                 </p>

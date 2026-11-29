@@ -1045,7 +1045,7 @@ export const DocumentsPage: React.FC = () => {
                     </span>
                     <WalletCards size={16} className="text-emerald-400" />
                   </div>
-                  <p className="text-2xl font-black text-white">
+                  <p className="summary-card-value text-white">
                     {money(annualData.collections)}
                   </p>
                   <p className="text-[10px] text-emerald-300/80">
@@ -1063,7 +1063,7 @@ export const DocumentsPage: React.FC = () => {
                     </span>
                     <ShieldCheck size={16} className="text-sky-400" />
                   </div>
-                  <p className="text-2xl font-black text-white">
+                  <p className="summary-card-value text-white">
                     {money(annualData.custodyBalance)}
                   </p>
                   <p className="text-[10px] text-sky-300/80">
@@ -1079,7 +1079,7 @@ export const DocumentsPage: React.FC = () => {
                     </span>
                     <TrendingUp size={16} className="text-indigo-400" />
                   </div>
-                  <p className="text-2xl font-black text-white">
+                  <p className="summary-card-value text-white">
                     {money(annualData.investmentReturns)}
                   </p>
                   <p className="text-[10px] text-indigo-300/80">
@@ -1095,7 +1095,7 @@ export const DocumentsPage: React.FC = () => {
                     </span>
                     <AlertCircle size={16} className="text-amber-400" />
                   </div>
-                  <p className="text-2xl font-black text-white">
+                  <p className="summary-card-value text-white">
                     {money(annualData.outstandingDues)}
                   </p>
                   <p className="text-[10px] text-amber-300/80">
@@ -1368,7 +1368,7 @@ export const DocumentsPage: React.FC = () => {
                     </span>
                     <ShieldCheck size={16} className="text-rose-400" />
                   </div>
-                  <p className="text-2xl font-black text-white">
+                  <p className="summary-card-value text-white">
                     {auditData.totalEvents} Events
                   </p>
                   <p className="text-[10px] text-rose-300/80">
@@ -1384,7 +1384,7 @@ export const DocumentsPage: React.FC = () => {
                     </span>
                     <CheckCircle2 size={16} className="text-emerald-400" />
                   </div>
-                  <p className="text-2xl font-black text-white">
+                  <p className="summary-card-value text-white">
                     100% PASSED
                   </p>
                   <p className="text-[10px] text-emerald-300/80">
@@ -1400,7 +1400,7 @@ export const DocumentsPage: React.FC = () => {
                     </span>
                     <Layers size={16} className="text-sky-400" />
                   </div>
-                  <p className="text-2xl font-black text-white">
+                  <p className="summary-card-value text-white">
                     {auditData.activePoliciesCount} Rules
                   </p>
                   <p className="text-[10px] text-sky-300/80">
@@ -1416,7 +1416,7 @@ export const DocumentsPage: React.FC = () => {
                     </span>
                     <Shield size={16} className="text-teal-400" />
                   </div>
-                  <p className="text-2xl font-black text-white">
+                  <p className="summary-card-value text-white">
                     IMMUTABLE
                   </p>
                   <p className="text-[10px] text-teal-300/80">

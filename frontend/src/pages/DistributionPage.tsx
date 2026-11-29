@@ -616,7 +616,7 @@ export const DistributionPage: React.FC = () => {
                       <DollarSign size={18} />
                     </div>
                   </div>
-                  <p className="text-2xl sm:text-3xl font-extrabold text-white mt-3 tracking-tight">
+                  <p className="summary-card-value text-white mt-3 tracking-tight">
                     {money(preview.distributableAmount)}
                   </p>
                   <div className="flex items-center justify-between text-[11px] text-gray-400 mt-3 pt-2.5 border-t border-white/5">
@@ -633,7 +633,7 @@ export const DistributionPage: React.FC = () => {
                       <Sparkles size={18} />
                     </div>
                   </div>
-                  <p className="text-2xl sm:text-3xl font-extrabold text-emerald-400 mt-3 tracking-tight">
+                  <p className="summary-card-value text-emerald-400 mt-3 tracking-tight">
                     {money(preview.totalPrincipalReturned)}
                   </p>
                   <div className="flex items-center justify-between text-[11px] text-gray-400 mt-3 pt-2.5 border-t border-white/5">
@@ -650,7 +650,7 @@ export const DistributionPage: React.FC = () => {
                       <ShieldCheck size={18} />
                     </div>
                   </div>
-                  <p className="text-2xl sm:text-3xl font-extrabold text-amber-400 mt-3 tracking-tight">
+                  <p className="summary-card-value text-amber-400 mt-3 tracking-tight">
                     {money(preview.retainedAmount)}
                   </p>
                   <div className="flex items-center justify-between text-[11px] text-gray-400 mt-3 pt-2.5 border-t border-white/5">
@@ -667,7 +667,7 @@ export const DistributionPage: React.FC = () => {
                       <Receipt size={18} />
                     </div>
                   </div>
-                  <p className="text-2xl sm:text-3xl font-extrabold text-purple-400 mt-3 tracking-tight">
+                  <p className="summary-card-value text-purple-400 mt-3 tracking-tight">
                     {money(preview.amountPerShare)}
                   </p>
                   <div className="flex items-center justify-between text-[11px] text-gray-400 mt-3 pt-2.5 border-t border-white/5">

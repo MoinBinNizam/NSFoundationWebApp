@@ -548,7 +548,7 @@ export const DashboardPage: React.FC = () => {
                       <span>{t('Total Society Net Worth')}</span>
                       <PieChart size={16} className="text-indigo-400" />
                     </div>
-                    <p className="text-lg sm:text-xl font-extrabold text-white mt-2 tracking-tight">
+                    <p className="summary-card-value text-white mt-2 tracking-tight">
                       {money(dashboard?.totalNetWorth ?? ((dashboard?.metrics.custody || 0) + (dashboard?.metrics.investments?.totalCapitalInvested || 0) + (dashboard?.metrics.investments?.netRealizedProfit || 0) + (dashboard?.metrics.dues.total || 0)))}
                     </p>
                   </div>
@@ -565,7 +565,7 @@ export const DashboardPage: React.FC = () => {
                       <span>{t('Total Liquid Custody')}</span>
                       <Landmark size={16} className="text-blue-400" />
                     </div>
-                    <p className="text-lg sm:text-xl font-extrabold text-blue-300 mt-2 tracking-tight">
+                    <p className="summary-card-value text-blue-300 mt-2 tracking-tight">
                       {money(dashboard?.custodyByChannel?.totalLiquid ?? dashboard?.metrics.custody)}
                     </p>
                   </div>
@@ -582,7 +582,7 @@ export const DashboardPage: React.FC = () => {
                       <span>{t('Total Investments & Returns')}</span>
                       <TrendingUp size={16} className="text-emerald-400" />
                     </div>
-                    <p className="text-lg sm:text-xl font-extrabold text-emerald-300 mt-2 tracking-tight">
+                    <p className="summary-card-value text-emerald-300 mt-2 tracking-tight">
                       {money(((dashboard?.metrics.investments?.totalCapitalInvested || 0) + (dashboard?.metrics.investments?.netRealizedProfit || 0)))}
                     </p>
                   </div>
@@ -599,7 +599,7 @@ export const DashboardPage: React.FC = () => {
                       <span>{t('Total Outstanding Dues')}</span>
                       <DollarSign size={16} className="text-amber-400" />
                     </div>
-                    <p className="text-lg sm:text-xl font-extrabold text-amber-300 mt-2 tracking-tight">
+                    <p className="summary-card-value text-amber-300 mt-2 tracking-tight">
                       {money(dashboard?.metrics.dues.total)}
                     </p>
                   </div>
@@ -719,7 +719,7 @@ export const DashboardPage: React.FC = () => {
                     <ReceiptText size={18} />
                   </div>
                 </div>
-                <p className="text-2xl sm:text-3xl font-extrabold text-white mt-3 tracking-tight">
+                <p className="summary-card-value text-white mt-3 tracking-tight">
                   {money(dashboard?.metrics.collection.total)}
                 </p>
                 <div className="flex items-center justify-between text-[11px] text-gray-400 mt-3 pt-2.5 border-t border-white/5">
@@ -744,7 +744,7 @@ export const DashboardPage: React.FC = () => {
                     <TrendingUp size={18} />
                   </div>
                 </div>
-                <p className="text-2xl sm:text-3xl font-extrabold text-teal-300 mt-3 tracking-tight">
+                <p className="summary-card-value text-teal-300 mt-3 tracking-tight">
                   {money(
                     dashboard?.metrics.investments
                       ? (dashboard.metrics.investments.totalProfitRealized ?? dashboard.metrics.investments.netRealizedProfit ?? 0)
@@ -778,7 +778,7 @@ export const DashboardPage: React.FC = () => {
                     <WalletCards size={18} />
                   </div>
                 </div>
-                <p className="text-2xl sm:text-3xl font-extrabold text-white mt-3 tracking-tight">
+                <p className="summary-card-value text-white mt-3 tracking-tight">
                   {money(dashboard?.metrics.expenses.total)}
                 </p>
                 <div className="flex items-center justify-between text-[11px] text-gray-400 mt-3 pt-2.5 border-t border-white/5">
@@ -800,7 +800,7 @@ export const DashboardPage: React.FC = () => {
                     <Landmark size={18} />
                   </div>
                 </div>
-                <p className="text-2xl sm:text-3xl font-extrabold text-white mt-3 tracking-tight">
+                <p className="summary-card-value text-white mt-3 tracking-tight">
                   {money(dashboard?.metrics.custody)}
                 </p>
                 <div className="flex items-center justify-between text-[11px] text-gray-400 mt-3 pt-2.5 border-t border-white/5">
@@ -822,7 +822,7 @@ export const DashboardPage: React.FC = () => {
                     <Users size={18} />
                   </div>
                 </div>
-                <p className="text-2xl sm:text-3xl font-extrabold text-white mt-3 tracking-tight">
+                <p className="summary-card-value text-white mt-3 tracking-tight">
                   {dashboard?.roleScope === 'ORGANIZATION'
                       ? `${dashboard?.metrics.activeMembers || 0}`
                       : isPrimary
@@ -851,7 +851,7 @@ export const DashboardPage: React.FC = () => {
                     <DollarSign size={18} />
                   </div>
                 </div>
-                <p className="text-2xl sm:text-3xl font-extrabold text-white mt-3 tracking-tight">
+                <p className="summary-card-value text-white mt-3 tracking-tight">
                   {money(dashboard?.metrics.dues.total)}
                 </p>
                 <div className="mt-3 grid grid-cols-3 gap-1.5 border-t border-white/5 pt-2.5 text-[10px] text-gray-400">
@@ -874,7 +874,7 @@ export const DashboardPage: React.FC = () => {
                     <Clock size={18} />
                   </div>
                 </div>
-                <p className="text-2xl sm:text-3xl font-extrabold text-white mt-3 tracking-tight">
+                <p className="summary-card-value text-white mt-3 tracking-tight">
                   {money(dashboard?.metrics.collection.penalty)}
                 </p>
                 <div className="flex items-center justify-between text-[11px] text-gray-400 mt-3 pt-2.5 border-t border-white/5">

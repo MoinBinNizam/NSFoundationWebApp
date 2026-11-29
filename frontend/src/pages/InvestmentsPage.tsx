@@ -1089,7 +1089,7 @@ export const InvestmentsPage: React.FC = () => {
               </div>
             </div>
             <div className="mt-2 flex items-baseline gap-2">
-              <span className="text-2xl font-bold text-white tracking-tight">
+              <span className="summary-card-value text-white tracking-tight">
                 BDT {(stats.totalCapitalInvested || 0).toLocaleString()}
               </span>
             </div>
@@ -1110,7 +1110,7 @@ export const InvestmentsPage: React.FC = () => {
               </div>
             </div>
             <div className="mt-2">
-              <span className="text-2xl font-bold text-blue-300 tracking-tight">
+              <span className="summary-card-value text-blue-300 tracking-tight">
                 BDT {(stats.activeDeployedCapital || 0).toLocaleString()}
               </span>
             </div>
@@ -1130,7 +1130,7 @@ export const InvestmentsPage: React.FC = () => {
               </div>
             </div>
             <div className="mt-2">
-              <span className="text-2xl font-bold text-purple-300 tracking-tight">
+              <span className="summary-card-value text-purple-300 tracking-tight">
                 BDT {(stats.totalPrincipalReturned || 0).toLocaleString()}
               </span>
             </div>
@@ -1157,7 +1157,7 @@ export const InvestmentsPage: React.FC = () => {
             </div>
             <div className="mt-2">
               <span
-                className={`text-2xl font-bold tracking-tight ${
+                className={`summary-card-value tracking-tight ${
                   stats.netRealizedProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'
                 }`}
               >

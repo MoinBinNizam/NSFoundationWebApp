@@ -346,27 +346,27 @@ export const DuesPage: React.FC = () => {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3 sm:gap-4">
         <div className="glass-card p-4 min-w-0 overflow-hidden border border-rose-500/30 bg-rose-500/5">
           <p className="text-xs font-bold text-rose-300 uppercase tracking-wider">{t('Total Due')}</p>
-          <p className="mt-2 text-lg sm:text-xl font-extrabold tabular-nums leading-tight break-words text-rose-200">{money(Number(data?.summary.total || 0))}</p>
+          <p className="mt-2 summary-card-value text-rose-200">{money(Number(data?.summary.total || 0))}</p>
           <p className="text-[11px] text-gray-400 mt-1">{t('Principal Due + Late Penalty + Charges')}</p>
         </div>
         <div className="glass-card p-4 min-w-0 overflow-hidden border border-blue-500/20 bg-blue-500/5">
           <p className="text-xs font-bold text-blue-300 uppercase tracking-wider">{t('Principal due')}</p>
-          <p className="mt-2 text-lg sm:text-xl font-extrabold tabular-nums leading-tight break-words text-blue-200">{money(Number(data?.summary.principal || 0))}</p>
+          <p className="mt-2 summary-card-value text-blue-200">{money(Number(data?.summary.principal || 0))}</p>
           <p className="text-[11px] text-gray-400 mt-1">{t('Total uncollected share principal')}</p>
         </div>
         <div className="glass-card p-4 min-w-0 overflow-hidden border border-emerald-500/20 bg-emerald-500/5">
           <p className="text-xs font-bold text-emerald-300 uppercase tracking-wider">{t('Total Obligation')}</p>
-          <p className="mt-2 text-lg sm:text-xl font-extrabold tabular-nums leading-tight break-words text-emerald-200">{money(Number(data?.summary.totalObligation || 0))}</p>
+          <p className="mt-2 summary-card-value text-emerald-200">{money(Number(data?.summary.totalObligation || 0))}</p>
           <p className="text-[11px] text-gray-400 mt-1">{t('Total assessed share contributions to date')}</p>
         </div>
         <div className="glass-card p-4 min-w-0 overflow-hidden border border-teal-500/20 bg-teal-500/5">
           <p className="text-xs font-bold text-teal-300 uppercase tracking-wider">{t('Principal Paid')}</p>
-          <p className="mt-2 text-lg sm:text-xl font-extrabold tabular-nums leading-tight break-words text-teal-200">{money(Number(data?.summary.totalPrincipalPaid || 0))}</p>
+          <p className="mt-2 summary-card-value text-teal-200">{money(Number(data?.summary.totalPrincipalPaid || 0))}</p>
           <p className="text-[11px] text-gray-400 mt-1">{t('Total share principal deposited by members')}</p>
         </div>
         <div className="glass-card p-4 min-w-0 overflow-hidden border border-amber-500/20 bg-amber-500/5">
           <p className="text-xs font-bold text-amber-300 uppercase tracking-wider">{t('Penalty & Charges')}</p>
-          <p className="mt-2 text-lg sm:text-xl font-extrabold tabular-nums leading-tight break-words text-amber-200">
+          <p className="mt-2 summary-card-value text-amber-200">
             {money(Number(data?.summary.penalty || 0) + Number(data?.summary.cashout || 0))}
           </p>
           <p className="text-[11px] text-gray-400 mt-1">

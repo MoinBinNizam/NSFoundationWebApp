@@ -242,6 +242,34 @@ textarea:focus-visible {
     border-color: rgba(255, 255, 255, 0.14);
   }
 
+  /* Global Summary Card KPI Value (Consistent across all modules & viewports) */
+  .summary-card-value {
+    font-size: 1.0625rem; /* 17px mobile */
+    line-height: 1.25;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  @media (min-width: 640px) {
+    .summary-card-value {
+      font-size: 1.125rem; /* 18px tablet */
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .summary-card-value {
+      font-size: 1.1875rem; /* 19px laptop */
+    }
+  }
+
+  @media (min-width: 1280px) {
+    .summary-card-value {
+      font-size: 1.25rem; /* 20px wide desktop */
+    }
+  }
+
   /* Buttons */
   .btn {
     display: inline-flex;

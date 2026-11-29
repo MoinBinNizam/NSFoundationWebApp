@@ -457,7 +457,7 @@ export const SharesPage: React.FC<{ initialTab?: 'positions' | 'dues' | 'annual'
               <PieChart size={20} />
             </div>
           </div>
-          <p className="text-3xl font-extrabold text-white mt-3">{stats.totalActiveShares}</p>
+          <p className="summary-card-value text-white mt-3">{stats.totalActiveShares}</p>
           <span className="text-xs text-gray-500 mt-1 block">
             {t('Active share distribution pool')}
           </span>
@@ -472,7 +472,7 @@ export const SharesPage: React.FC<{ initialTab?: 'positions' | 'dues' | 'annual'
               <Coins size={20} />
             </div>
           </div>
-          <p className="text-3xl font-extrabold text-emerald-400 mt-3">
+          <p className="summary-card-value text-emerald-400 mt-3">
             {taka(stats.monthlyObligationPool)}
           </p>
           <span className="text-xs text-gray-500 mt-1 block">
@@ -489,7 +489,7 @@ export const SharesPage: React.FC<{ initialTab?: 'positions' | 'dues' | 'annual'
               <CalendarCheck size={20} />
             </div>
           </div>
-          <p className="text-3xl font-extrabold text-indigo-300 mt-3">
+          <p className="summary-card-value text-indigo-300 mt-3">
             {stats.total2024Reconciled}
           </p>
           <span className="text-xs text-gray-500 mt-1 block">
@@ -506,7 +506,7 @@ export const SharesPage: React.FC<{ initialTab?: 'positions' | 'dues' | 'annual'
               <Repeat size={20} />
             </div>
           </div>
-          <p className="text-3xl font-extrabold text-amber-400 mt-3">{stats.totalTransfers}</p>
+          <p className="summary-card-value text-amber-400 mt-3">{stats.totalTransfers}</p>
           <span className="text-xs text-gray-500 mt-1 block">
             {t('Post-2024 secondary movements')}
           </span>
