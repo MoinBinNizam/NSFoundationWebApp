@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import request from 'supertest';
 import mongoose from 'mongoose';
 import jwt from 'jsonwebtoken';
@@ -98,5 +98,18 @@ describe('Authentication & RBAC Security Boundaries Integration Tests', () => {
 
     // Sanitizer removes $ operators from input keys, so $gt is stripped or rejected
     expect(res.status).toBe(400);
+  });
+
+  afterAll(async () => {
+    await User.deleteMany({
+      email: {
+        $in: [
+          'super.rbac@nsfoundation.org',
+          'samrat.rbac@nsfoundation.org',
+          'samrat.fresh@nsfoundation.org',
+          'member.rbac@nsfoundation.org',
+        ],
+      },
+    });
   });
 });

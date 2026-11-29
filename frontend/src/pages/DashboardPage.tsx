@@ -548,7 +548,7 @@ export const DashboardPage: React.FC = () => {
                       <span>{t('Total Society Net Worth')}</span>
                       <PieChart size={16} className="text-indigo-400" />
                     </div>
-                    <p className="text-2xl sm:text-3xl font-black text-white mt-2 tracking-tight">
+                    <p className="text-lg sm:text-xl font-extrabold text-white mt-2 tracking-tight">
                       {money(dashboard?.totalNetWorth ?? ((dashboard?.metrics.custody || 0) + (dashboard?.metrics.investments?.totalCapitalInvested || 0) + (dashboard?.metrics.investments?.netRealizedProfit || 0) + (dashboard?.metrics.dues.total || 0)))}
                     </p>
                   </div>
@@ -565,7 +565,7 @@ export const DashboardPage: React.FC = () => {
                       <span>{t('Total Liquid Custody')}</span>
                       <Landmark size={16} className="text-blue-400" />
                     </div>
-                    <p className="text-2xl sm:text-3xl font-black text-blue-300 mt-2 tracking-tight">
+                    <p className="text-lg sm:text-xl font-extrabold text-blue-300 mt-2 tracking-tight">
                       {money(dashboard?.custodyByChannel?.totalLiquid ?? dashboard?.metrics.custody)}
                     </p>
                   </div>
@@ -582,7 +582,7 @@ export const DashboardPage: React.FC = () => {
                       <span>{t('Total Investments & Returns')}</span>
                       <TrendingUp size={16} className="text-emerald-400" />
                     </div>
-                    <p className="text-2xl sm:text-3xl font-black text-emerald-300 mt-2 tracking-tight">
+                    <p className="text-lg sm:text-xl font-extrabold text-emerald-300 mt-2 tracking-tight">
                       {money(((dashboard?.metrics.investments?.totalCapitalInvested || 0) + (dashboard?.metrics.investments?.netRealizedProfit || 0)))}
                     </p>
                   </div>
@@ -599,7 +599,7 @@ export const DashboardPage: React.FC = () => {
                       <span>{t('Total Outstanding Dues')}</span>
                       <DollarSign size={16} className="text-amber-400" />
                     </div>
-                    <p className="text-2xl sm:text-3xl font-black text-amber-300 mt-2 tracking-tight">
+                    <p className="text-lg sm:text-xl font-extrabold text-amber-300 mt-2 tracking-tight">
                       {money(dashboard?.metrics.dues.total)}
                     </p>
                   </div>
@@ -1210,7 +1210,7 @@ export const DashboardPage: React.FC = () => {
 
                 <div className="space-y-3 pt-1">
                   {dashboard?.roleScope === 'ORGANIZATION' && accountantCustody.length > 0 && (
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-3">
                       {accountantCustody.map((accountant) => (
                         <div key={accountant.name} className="rounded-xl border border-violet-500/20 bg-violet-500/[0.06] p-3.5">
                           <div className="flex items-center justify-between gap-3">

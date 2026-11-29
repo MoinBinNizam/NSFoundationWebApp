@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import request from 'supertest';
 import mongoose from 'mongoose';
 import app from '../app.js';
@@ -10,6 +10,9 @@ import { AuditLog } from '../models/AuditLog.js';
 import { MonthlyLedger } from '../models/MonthlyLedger.js';
 import { MemberYearAccount } from '../models/MemberYearAccount.js';
 import { Payment } from '../models/Payment.js';
+import { PaymentAllocation } from '../models/PaymentAllocation.js';
+import { Member } from '../models/Member.js';
+import { User } from '../models/User.js';
 
 describe('Share Rules & Post-2024 Lock Enforcement Integration Tests', () => {
   const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://localhost:27017/ns-foundation';
@@ -222,5 +225,21 @@ describe('Share Rules & Post-2024 Lock Enforcement Integration Tests', () => {
     expect(yearAcc?.shortfall).toBe(0);
     expect(yearAcc?.excessAdvance).toBe(2000);
     expect(yearAcc?.isSettled).toBe(true);
+  });
+
+  afterAll(async () => {
+    const testMembers = await Member.find({ memberId: { $regex: '^NS-SHARE-' } }).select('_id');
+    const memberIds = testMembers.map((m) => m._id);
+    if (memberIds.length > 0) {
+      await Promise.all([
+        MonthlyLedger.deleteMany({ memberId: { $in: memberIds } }),
+        MemberYearAccount.deleteMany({ memberId: { $in: memberIds } }),
+        ShareHistory.deleteMany({ memberId: { $in: memberIds } }),
+        PaymentAllocation.deleteMany({ memberId: { $in: memberIds } }),
+        Payment.deleteMany({ memberId: { $in: memberIds } }),
+        Member.deleteMany({ _id: { $in: memberIds } }),
+      ]);
+    }
+    await User.deleteMany({ email: 'admin.shares@nsfoundation.org' });
   });
 });

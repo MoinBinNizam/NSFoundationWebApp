@@ -1142,8 +1142,8 @@ export class PaymentService {
       CustodyService.getCustodyAccounts({ isActive: true }).catch(() => []),
     ]);
 
-    // Strictly filter out any board members who hold other executive designations
-    const designatedAccountants = (allStaff || []).filter((staff: any) => {
+    // Strictly filter out any board members and deduplicate to the two official accountants
+    const filteredAccountants = (allStaff || []).filter((staff: any) => {
       const desig = staff.designation;
       if (
         desig === MemberDesignation.DIRECTOR ||
@@ -1156,10 +1156,21 @@ export class PaymentService {
       }
       const staffNameLower = String(staff.name || '').toLowerCase();
       const emailLower = String(staff.email || '').toLowerCase();
+      if (emailLower.includes('.rbac@') || emailLower.includes('.fresh@') || emailLower.includes('.test@') || staffNameLower === 'test user') {
+        return false;
+      }
       const isMoin = staffNameLower.includes('moin') || emailLower.includes('admin@nsfoundation') || staff.accountantType === AccountantType.PRIMARY || desig === MemberDesignation.ACCOUNTANT;
       const isSamrat = staffNameLower.includes('samrat') || emailLower.includes('assistant@nsfoundation') || staff.accountantType === AccountantType.ASSISTANT || desig === MemberDesignation.ASSISTANT_ACCOUNTANT;
       return isMoin || isSamrat;
     });
+
+    const primaryStaff =
+      filteredAccountants.find((s: any) => String(s.email || '').toLowerCase() === 'admin@nsfoundation.org') ||
+      filteredAccountants.find((s: any) => s.accountantType === AccountantType.PRIMARY || String(s.name || '').toLowerCase().includes('moin'));
+    const assistantStaff =
+      filteredAccountants.find((s: any) => String(s.email || '').toLowerCase() === 'assistant@nsfoundation.org') ||
+      filteredAccountants.find((s: any) => s.accountantType === AccountantType.ASSISTANT || String(s.name || '').toLowerCase().includes('samrat'));
+    const designatedAccountants = [primaryStaff, assistantStaff].filter(Boolean);
 
     const samratStaff = designatedAccountants.find((s: any) => {
       const nameLower = String(s.name || '').toLowerCase();
