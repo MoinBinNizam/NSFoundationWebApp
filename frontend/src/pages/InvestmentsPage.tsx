@@ -1724,7 +1724,7 @@ export const InvestmentsPage: React.FC = () => {
                       >
                         {/* SL No */}
                         <td className="py-3 px-3 text-center font-mono text-gray-400">
-                          {idx + 1}
+                          {projects.length - idx}
                         </td>
 
                         {/* Project Name & Invoices */}
