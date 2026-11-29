@@ -1119,20 +1119,19 @@ export const CustodyPage: React.FC = () => {
           </div>
 
           {/* Movements Table */}
-          <div className="bg-[#111827] border border-white/10 rounded-xl overflow-hidden shadow-sm">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-sm">
-                <thead>
-                  <tr className="border-b border-gray-800 bg-gray-900/70 text-gray-400 text-xs font-medium uppercase tracking-wider">
-                    <th className="py-3 px-4">Date & Time</th>
-                    <th className="py-3 px-4">Account</th>
-                    <th className="py-3 px-4">Type</th>
-                    <th className="py-3 px-4">Amount</th>
-                    <th className="py-3 px-4">Source Event</th>
-                    <th className="py-3 px-4">Description</th>
-                    <th className="py-3 px-4">Performed By</th>
-                  </tr>
-                </thead>
+          <div className="table-container glass-card">
+            <table className="data-table min-w-[880px]">
+              <thead>
+                <tr>
+                  <th>Date & Time</th>
+                  <th>Account</th>
+                  <th>Type</th>
+                  <th>Amount</th>
+                  <th>Source Event</th>
+                  <th>Description</th>
+                  <th>Performed By</th>
+                </tr>
+              </thead>
                 <tbody className="divide-y divide-gray-800/60">
                   {tableLoading ? (
                     <tr>
@@ -1227,7 +1226,6 @@ export const CustodyPage: React.FC = () => {
                 </div>
               </div>
             )}
-          </div>
         </div>
       )}
 
@@ -1262,21 +1260,20 @@ export const CustodyPage: React.FC = () => {
           </div>
 
           {/* Transfers Table */}
-          <div className="bg-[#111827] border border-white/10 rounded-xl overflow-hidden shadow-sm">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-sm">
-                <thead>
-                  <tr className="border-b border-gray-800 bg-gray-900/70 text-gray-400 text-xs font-medium uppercase tracking-wider">
-                    <th className="py-3 px-4">Voucher Number</th>
-                    <th className="py-3 px-4">Date</th>
-                    <th className="py-3 px-4">Source Account</th>
-                    <th className="py-3 px-4">Destination Account</th>
-                    <th className="py-3 px-4">Amount</th>
-                    <th className="py-3 px-4">Purpose</th>
-                    <th className="py-3 px-4">Authorized By</th>
-                    <th className="py-3 px-4 text-right">Action</th>
-                  </tr>
-                </thead>
+          <div className="table-container glass-card">
+            <table className="data-table min-w-[960px]">
+              <thead>
+                <tr>
+                  <th>Voucher Number</th>
+                  <th>Date</th>
+                  <th>Source Account</th>
+                  <th>Destination Account</th>
+                  <th>Amount</th>
+                  <th>Purpose</th>
+                  <th>Authorized By</th>
+                  <th className="text-right">Action</th>
+                </tr>
+              </thead>
                 <tbody className="divide-y divide-gray-800/60">
                   {tableLoading ? (
                     <tr>
@@ -1371,7 +1368,6 @@ export const CustodyPage: React.FC = () => {
                 </div>
               </div>
             )}
-          </div>
         </div>
       )}
 

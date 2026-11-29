@@ -1422,9 +1422,9 @@ export const DashboardPage: React.FC = () => {
                 <table className="data-table">
                   <thead>
                     <tr>
-                      <th className="w-16 text-center whitespace-nowrap font-bold">{t('SL NO')}</th>
+                      <th className="w-16 text-center font-bold">{t('SL NO')}</th>
                       {columns.map((column) => (
-                        <th key={column} className="whitespace-nowrap">
+                        <th key={column}>
                           <button
                             onClick={() => {
                               setSortBy(column);

@@ -100,6 +100,14 @@ export const DocumentsPage: React.FC = () => {
   // Selected member summary & preview
   const [memberSummary, setMemberSummary] = useState<MemberSummaryData | null>(null);
   const [loadingSummary, setLoadingSummary] = useState<boolean>(false);
+  const memberPreviewRef = useRef<HTMLDivElement | null>(null);
+
+  const handleViewMemberStatement = (memberId: string) => {
+    setSelectedMemberId(memberId);
+    requestAnimationFrame(() => {
+      memberPreviewRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  };
 
   // Accountant Signature
   const [accountantSignature, setAccountantSignature] = useState<string | null>(null);
@@ -596,6 +604,7 @@ export const DocumentsPage: React.FC = () => {
           </div>
 
           {/* Member Statement Preview Card */}
+          <div ref={memberPreviewRef} className="scroll-mt-20">
           {loadingSummary ? (
             <div className="glass-card p-10 text-center animate-pulse space-y-3">
               <Loader2 size={32} className="animate-spin text-blue-400 mx-auto" />
@@ -832,6 +841,7 @@ export const DocumentsPage: React.FC = () => {
               })()}
             </div>
           ) : null}
+          </div>
 
           {/* Member Statement Directory Table with 1-Click Downloads */}
           <div className="glass-card p-5 space-y-4">
@@ -886,7 +896,7 @@ export const DocumentsPage: React.FC = () => {
                           className={`hover:bg-white/[0.03] transition-colors cursor-pointer ${
                             isSelected ? 'bg-blue-600/10 border-l-4 border-l-blue-500' : ''
                           }`}
-                          onClick={() => setSelectedMemberId(m._id)}
+                          onClick={() => handleViewMemberStatement(m._id)}
                         >
                           <td>
                             <span className="font-mono font-bold text-xs text-blue-300 bg-blue-500/10 px-2 py-1 rounded border border-blue-500/20">
@@ -907,7 +917,7 @@ export const DocumentsPage: React.FC = () => {
                             <div className="flex items-center justify-end gap-2" onClick={(e) => e.stopPropagation()}>
                               <button
                                 type="button"
-                                onClick={() => setSelectedMemberId(m._id)}
+                                onClick={() => handleViewMemberStatement(m._id)}
                                 className="btn btn-secondary btn-sm text-xs py-1 px-2.5"
                                 title={t('View Statement')}
                               >

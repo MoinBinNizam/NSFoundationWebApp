@@ -96,7 +96,9 @@ Defined in `frontend/src/components/Layout.tsx` and `frontend/src/index.css`:
    - Minimum touch target height: `44px` for `.btn` and `.form-input`/`.form-select`; `38px` for `.btn-sm`.
    - Inputs use `font-size: 16px` on mobile to prevent iOS Safari auto-zoom.
    - Header buttons must never wrap or overflow off-screen (`shrink-0`, compact widths on mobile).
-   - Tables must sit inside `.table-container` (`overflow-x: auto`, `-webkit-overflow-scrolling: touch`) with `min-w-[...]` on `.data-table`.
+   - **Ideal List Table Standard (Modeled on `Dues Schedule & Member Obligation`)**:
+     - Every list/directory table must sit inside `.table-container` (with `.glass-card`) and use `.data-table` with an appropriate `min-w-[...]`.
+     - Column headers (`<th>`) use `.data-table th` global padding (`14px 18px`), `white-space: normal`, `line-height: 1.35`, and `vertical-align: bottom` so multi-word column titles wrap cleanly onto multi-line headers instead of stretching columns with `whitespace-nowrap`.
 
 ---
 

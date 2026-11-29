@@ -1722,15 +1722,15 @@ export const MembersPage: React.FC = () => {
             <table className="data-table member-list-table">
               <thead>
                 <tr>
-                  <th className="w-16 text-center whitespace-nowrap font-bold">{t('SL NO')}</th>
-                  <th className="whitespace-nowrap font-bold">{t('Member ID')}</th>
-                  <th className="whitespace-nowrap font-bold">{t('Full Name')}</th>
-                  <th className="whitespace-nowrap font-bold">{t('Contact Info')}</th>
-                  <th className="whitespace-nowrap font-bold">{t('Shares')}</th>
-                  <th className="whitespace-nowrap font-bold">{t('Monthly Payable')}</th>
-                  <th className="whitespace-nowrap font-bold">{t('Status')}</th>
-                  <th className="whitespace-nowrap font-bold">{t('Join Date')}</th>
-                  <th className="text-right whitespace-nowrap font-bold">{t('Actions')}</th>
+                  <th className="w-16 text-center font-bold">{t('SL NO')}</th>
+                  <th className="font-bold">{t('Member ID')}</th>
+                  <th className="font-bold">{t('Full Name')}</th>
+                  <th className="font-bold">{t('Contact Info')}</th>
+                  <th className="font-bold">{t('Shares')}</th>
+                  <th className="font-bold">{t('Monthly Payable')}</th>
+                  <th className="font-bold">{t('Status')}</th>
+                  <th className="font-bold">{t('Join Date')}</th>
+                  <th className="text-right font-bold">{t('Actions')}</th>
                 </tr>
               </thead>
               <tbody>
