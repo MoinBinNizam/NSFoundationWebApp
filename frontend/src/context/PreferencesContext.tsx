@@ -194,13 +194,18 @@ export const PreferencesProvider: React.FC<{ children: React.ReactNode }> = ({ c
       formatDate: (
         date: string | number | Date,
         options: Intl.DateTimeFormatOptions = {}
-      ) =>
-        new Intl.DateTimeFormat(locale, {
-          year: 'numeric',
-          month: 'short',
-          day: 'numeric',
-          ...options,
-        }).format(new Date(date)),
+      ) => {
+        const hasStyle = Boolean(options.dateStyle || options.timeStyle);
+        const finalOptions: Intl.DateTimeFormatOptions = hasStyle
+          ? options
+          : {
+              year: 'numeric',
+              month: 'short',
+              day: 'numeric',
+              ...options,
+            };
+        return new Intl.DateTimeFormat(locale, finalOptions).format(new Date(date));
+      },
     }),
     [theme, language, banglaFont, englishFont, fontSize, locale, numericLocale]
   );

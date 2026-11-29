@@ -97,6 +97,25 @@ export interface MonthlyPulse {
   growthPercent: number | null;
 }
 
+export interface ProfitLossPeriodItem {
+  month: string;
+  investmentProfit: number;
+  investmentLoss: number;
+  expenses: number;
+  netProfitOrLoss: number;
+}
+
+export interface ProfitLossSummary {
+  grossInvestmentProfit: number;
+  investmentLoss: number;
+  operationalExpenses: number;
+  netFoundationProfitOrLoss: number;
+  isProfit: boolean;
+  profitMarginPercent: number;
+  expenseRatioPercent: number | null;
+  periodBreakdown: ProfitLossPeriodItem[];
+}
+
 interface Dashboard {
   roleScope: 'ORGANIZATION' | 'ACCOUNTANT';
   period: { startDate: string | null; endDate: string | null };
@@ -131,6 +150,7 @@ interface Dashboard {
   monthlyPulse?: MonthlyPulse;
   topDueMembers?: TopDueMember[];
   activeProjectsDetailed?: ActiveProjectItem[];
+  profitLossSummary?: ProfitLossSummary;
   trend: Array<{ month: string; collections: number; expenses: number; dues: number }>;
   comparisons: {
     period: { current: string; previous: string | null };
@@ -865,6 +885,15 @@ export const DashboardPage: React.FC = () => {
             </div>
 
             <FinancialTrendChart trend={dashboard?.trend || []} onOpenReport={openReport} />
+
+            <ProfitLossPieChartSection
+              summary={dashboard?.profitLossSummary}
+              fallbackProfit={dashboard?.metrics.investments?.totalProfitRealized || 0}
+              fallbackLoss={dashboard?.metrics.investments?.totalLosses || 0}
+              fallbackExpenses={dashboard?.metrics.expenses.total || 0}
+              showInvestments={isPrimary}
+              onOpenReport={openReport}
+            />
 
             <DashboardAlerts alerts={dashboard?.alerts} onOpenReport={openReport} showInvestments={isPrimary} />
 
@@ -1672,6 +1701,331 @@ const FinancialTrendChart: React.FC<{
         <button type="button" onClick={() => onOpenReport('expenses')} className="inline-flex min-h-0 items-center gap-1.5 rounded-md border border-transparent px-2 py-1 transition-colors hover:border-rose-400/30 hover:bg-rose-500/15 hover:text-rose-200 focus:outline-none focus:ring-2 focus:ring-rose-400/70"><i className="h-2 w-2 rounded-full bg-rose-400" />{t('Expenses')}</button>
         <button type="button" onClick={() => onOpenReport('dues')} className="inline-flex min-h-0 items-center gap-1.5 rounded-md border border-transparent px-2 py-1 transition-colors hover:border-amber-400/30 hover:bg-amber-500/15 hover:text-amber-200 focus:outline-none focus:ring-2 focus:ring-amber-400/70"><i className="h-2 w-2 rounded-full bg-amber-400" />{t('Outstanding dues')}</button>
         {!hasData && <span className="text-gray-500">{t('No financial activity in this reporting window.')}</span>}
+      </div>
+    </section>
+  );
+};
+
+const ProfitLossPieChartSection: React.FC<{
+  summary?: ProfitLossSummary;
+  fallbackProfit: number;
+  fallbackLoss: number;
+  fallbackExpenses: number;
+  showInvestments: boolean;
+  onOpenReport: (type: ReportType) => void;
+}> = ({ summary, fallbackProfit, fallbackLoss, fallbackExpenses, showInvestments, onOpenReport }) => {
+  const { t, language } = usePreferences();
+  const [activeSliceKey, setActiveSliceKey] = useState<string | null>(null);
+
+  const grossProfit = summary?.grossInvestmentProfit ?? fallbackProfit;
+  const invLoss = summary?.investmentLoss ?? fallbackLoss;
+  const opExpenses = summary?.operationalExpenses ?? fallbackExpenses;
+  const netProfitOrLoss = summary?.netFoundationProfitOrLoss ?? (grossProfit - invLoss - opExpenses);
+  const isProfit = netProfitOrLoss >= 0;
+  const profitMarginPercent = summary?.profitMarginPercent ?? (grossProfit > 0 ? Math.round(((netProfitOrLoss / grossProfit) * 100) * 100) / 100 : (netProfitOrLoss < 0 ? -100 : 0));
+  const expenseRatioPercent = summary?.expenseRatioPercent ?? (grossProfit > 0 ? Math.round(((opExpenses / grossProfit) * 100) * 100) / 100 : null);
+
+  const slices = [
+    ...(showInvestments
+      ? [
+          {
+            key: 'profit',
+            label: 'Investment Profit',
+            amount: Math.max(0, grossProfit),
+            color: '#10B981',
+            dotClass: 'bg-emerald-400',
+            textClass: 'text-emerald-400',
+            barClass: 'bg-emerald-500',
+            reportType: 'investments' as ReportType,
+          },
+        ]
+      : []),
+    {
+      key: 'expenses',
+      label: 'Operational Expenses',
+      amount: Math.max(0, opExpenses),
+      color: '#F59E0B',
+      dotClass: 'bg-amber-400',
+      textClass: 'text-amber-400',
+      barClass: 'bg-amber-500',
+      reportType: 'expenses' as ReportType,
+    },
+    ...(showInvestments
+      ? [
+          {
+            key: 'loss',
+            label: 'Investment Losses',
+            amount: Math.max(0, invLoss),
+            color: '#EF4444',
+            dotClass: 'bg-rose-400',
+            textClass: 'text-rose-400',
+            barClass: 'bg-rose-500',
+            reportType: 'investments' as ReportType,
+          },
+        ]
+      : []),
+  ];
+
+  const totalVolume = slices.reduce((sum, s) => sum + s.amount, 0);
+  const radius = 78;
+  const circumference = 2 * Math.PI * radius;
+
+  let cumulativePercent = 0;
+  const computedSlices = slices.map((slice) => {
+    const sharePercent = totalVolume > 0 ? (slice.amount / totalVolume) * 100 : 0;
+    const strokeLength = (sharePercent / 100) * circumference;
+    const strokeDashoffset = -((cumulativePercent / 100) * circumference);
+    cumulativePercent += sharePercent;
+    return {
+      ...slice,
+      sharePercent,
+      strokeLength,
+      strokeDashoffset,
+    };
+  });
+
+  const activeSlice = computedSlices.find((s) => s.key === activeSliceKey) || null;
+  const activePeriods = (summary?.periodBreakdown || []).filter(
+    (p) => p.investmentProfit > 0 || p.investmentLoss > 0 || p.expenses > 0
+  );
+  const displayedPeriods = activePeriods.slice(-6);
+
+  const formatMonthLabel = (month: string) => {
+    const [year, monthNumber] = month.split('-').map(Number);
+    return new Intl.DateTimeFormat(language === 'bn' ? 'bn-BD' : 'en-BD', {
+      month: 'short',
+      year: '2-digit',
+    }).format(new Date(year, monthNumber - 1, 1));
+  };
+
+  return (
+    <section className="order-2 glass-card p-5 sm:p-6 space-y-6" aria-labelledby="profit-loss-pie-title">
+      {/* Header */}
+      <div className="flex flex-col gap-3 border-b border-white/10 pb-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex items-start gap-2.5">
+          <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-indigo-500/25 bg-indigo-500/10 text-indigo-400">
+            <PieChart size={16} />
+          </div>
+          <div>
+            <h2 id="profit-loss-pie-title" className="text-sm font-bold uppercase tracking-wider text-white">
+              {t('Profit & Loss Distribution (Investments vs Expenses)')}
+            </h2>
+            <p className="mt-0.5 text-xs text-gray-400">
+              {t('Real-time P&L composition, operating margin, and period breakdown for the selected reporting window.')}
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 self-start">
+          <span
+            className={`rounded-full border px-3 py-1 text-[11px] font-bold ${
+              isProfit
+                ? 'border-emerald-500/30 bg-emerald-500/15 text-emerald-300'
+                : 'border-rose-500/30 bg-rose-500/15 text-rose-300'
+            }`}
+          >
+            {isProfit ? t('Net Profit') : t('Net Loss')}: {money(netProfitOrLoss)}
+          </span>
+          <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-gray-300">
+            {t('Margin')}: {profitMarginPercent.toFixed(1)}%
+          </span>
+        </div>
+      </div>
+
+      {/* Main Content: Interactive SVG Donut Chart + Breakdown & Period Table */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+        {/* Left: Interactive SVG Donut Chart */}
+        <div className="lg:col-span-5 flex flex-col items-center justify-center p-4 rounded-2xl bg-slate-900/50 border border-white/10">
+          <div className="relative w-56 h-56 flex items-center justify-center" role="img" aria-label={t('Profit and loss pie chart')}>
+            <svg viewBox="0 0 210 210" className="w-full h-full -rotate-90 transform">
+              {/* Background Track Ring */}
+              <circle
+                cx="105"
+                cy="105"
+                r={radius}
+                fill="transparent"
+                stroke="rgba(148, 163, 184, 0.14)"
+                strokeWidth="26"
+              />
+              {totalVolume > 0 &&
+                computedSlices.map((slice) => {
+                  if (slice.amount <= 0) return null;
+                  const isActive = activeSliceKey === slice.key;
+                  const isDimmed = activeSliceKey !== null && !isActive;
+                  return (
+                    <circle
+                      key={slice.key}
+                      cx="105"
+                      cy="105"
+                      r={radius}
+                      fill="transparent"
+                      stroke={slice.color}
+                      strokeWidth={isActive ? 32 : 26}
+                      strokeDasharray={`${slice.strokeLength} ${circumference}`}
+                      strokeDashoffset={slice.strokeDashoffset}
+                      className="cursor-pointer transition-all duration-300"
+                      style={{
+                        opacity: isDimmed ? 0.4 : 1,
+                        filter: isActive ? `drop-shadow(0 0 8px ${slice.color}66)` : 'none',
+                      }}
+                      onMouseEnter={() => setActiveSliceKey(slice.key)}
+                      onMouseLeave={() => setActiveSliceKey(null)}
+                      onClick={() => setActiveSliceKey((prev) => (prev === slice.key ? null : slice.key))}
+                    >
+                      <title>{`${t(slice.label)}: ${money(slice.amount)} (${slice.sharePercent.toFixed(1)}%)`}</title>
+                    </circle>
+                  );
+                })}
+            </svg>
+
+            {/* Center Donut Callout */}
+            <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none px-6">
+              {activeSlice ? (
+                <>
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                    {t(activeSlice.label)}
+                  </span>
+                  <span className={`text-lg font-black mt-0.5 font-mono ${activeSlice.textClass}`}>
+                    {money(activeSlice.amount)}
+                  </span>
+                  <span className="text-xs font-bold text-white mt-0.5">
+                    {activeSlice.sharePercent.toFixed(1)}%
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                    {totalVolume === 0
+                      ? t('No P&L Activity')
+                      : isProfit
+                      ? t('Net Profit')
+                      : t('Net Loss')}
+                  </span>
+                  <span
+                    className={`text-xl font-black mt-0.5 font-mono ${
+                      totalVolume === 0 ? 'text-gray-400' : isProfit ? 'text-emerald-400' : 'text-rose-400'
+                    }`}
+                  >
+                    {money(netProfitOrLoss)}
+                  </span>
+                  <span className="text-[11px] font-semibold text-gray-400 mt-0.5">
+                    {profitMarginPercent.toFixed(1)}% {t('margin')}
+                  </span>
+                </>
+              )}
+            </div>
+          </div>
+
+          <p className="text-[11px] text-gray-400 text-center mt-2">
+            {t('Hover or tap any segment to inspect exact share and value')}
+          </p>
+        </div>
+
+        {/* Right: Interactive Legend Cards + Efficiency KPIs + Period Breakdown */}
+        <div className="lg:col-span-7 space-y-4">
+          {/* Interactive Legend Breakdown */}
+          <div className="space-y-2.5">
+            {computedSlices.map((slice) => {
+              const isActive = activeSliceKey === slice.key;
+              return (
+                <div
+                  key={slice.key}
+                  onMouseEnter={() => setActiveSliceKey(slice.key)}
+                  onMouseLeave={() => setActiveSliceKey(null)}
+                  className={`p-3 rounded-xl border transition-all cursor-pointer ${
+                    isActive
+                      ? 'bg-white/10 border-white/25'
+                      : 'bg-slate-900/40 border-white/10 hover:border-white/20'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className={`w-3 h-3 rounded-full shrink-0 ${slice.dotClass}`} />
+                      <span className="text-xs sm:text-sm font-semibold text-white truncate">
+                        {t(slice.label)}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-3 shrink-0">
+                      <span className={`text-sm font-extrabold font-mono ${slice.textClass}`}>
+                        {money(slice.amount)}
+                      </span>
+                      <span className="text-xs font-bold text-gray-300 bg-white/5 px-2 py-0.5 rounded-md min-w-[52px] text-right font-mono">
+                        {slice.sharePercent.toFixed(1)}%
+                      </span>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onOpenReport(slice.reportType);
+                        }}
+                        className="text-gray-400 hover:text-white p-1 rounded hover:bg-white/10"
+                        title={t('View full report')}
+                        aria-label={t('View full report')}
+                      >
+                        <ArrowUpRight size={14} />
+                      </button>
+                    </div>
+                  </div>
+                  <div className="mt-2 h-1.5 w-full rounded-full bg-white/5 overflow-hidden">
+                    <div
+                      className={`h-full rounded-full transition-all duration-300 ${slice.barClass}`}
+                      style={{ width: `${Math.min(100, slice.sharePercent)}%` }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Operating Efficiency Strip */}
+          <div className="grid grid-cols-2 gap-3">
+            <div className="p-3 rounded-xl bg-slate-900/40 border border-white/10">
+              <p className="text-[11px] text-gray-400 font-semibold uppercase tracking-wider">
+                {t('Net Profit Margin')}
+              </p>
+              <p className={`text-lg font-black mt-1 font-mono ${isProfit ? 'text-emerald-400' : 'text-rose-400'}`}>
+                {profitMarginPercent.toFixed(1)}%
+              </p>
+            </div>
+            <div className="p-3 rounded-xl bg-slate-900/40 border border-white/10">
+              <p className="text-[11px] text-gray-400 font-semibold uppercase tracking-wider">
+                {t('Expense-to-Profit Ratio')}
+              </p>
+              <p className="text-lg font-black mt-1 font-mono text-amber-400">
+                {expenseRatioPercent !== null ? `${expenseRatioPercent.toFixed(1)}%` : t('N/A')}
+              </p>
+            </div>
+          </div>
+
+          {/* Period-over-Period P&L Mini Breakdown */}
+          {displayedPeriods.length > 0 && (
+            <div className="table-container">
+              <table className="data-table min-w-[480px]">
+                <thead>
+                  <tr>
+                    <th>{t('Period')}</th>
+                    <th className="text-right">{t('Inv. Profit')}</th>
+                    <th className="text-right">{t('Expenses')}</th>
+                    <th className="text-right">{t('Inv. Loss')}</th>
+                    <th className="text-right">{t('Net P&L')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {displayedPeriods.map((item) => (
+                    <tr key={item.month}>
+                      <td className="font-semibold text-white">{formatMonthLabel(item.month)}</td>
+                      <td className="text-right font-mono text-emerald-400">{money(item.investmentProfit)}</td>
+                      <td className="text-right font-mono text-amber-400">{money(item.expenses)}</td>
+                      <td className="text-right font-mono text-rose-400">{money(item.investmentLoss)}</td>
+                      <td className={`text-right font-mono font-bold ${item.netProfitOrLoss >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
+                        {money(item.netProfitOrLoss)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
       </div>
     </section>
   );

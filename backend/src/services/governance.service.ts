@@ -148,8 +148,14 @@ export class GovernanceService {
       receiptNumber?: string;
     }
   ) {
+    if (!memberId || !Types.ObjectId.isValid(memberId)) {
+      throw createError('A valid member ID is required.', 400);
+    }
     const member = await Member.findById(memberId);
     if (!member) throw createError('Member not found.', 404);
+    if (!member.memberId?.trim() || !member.name?.trim()) {
+      throw createError('A valid member with name and member ID is required for exit settlement.', 400);
+    }
     if (member.status !== 'ACTIVE' && member.status !== 'DROPPED') {
       throw createError('Only active or dropped members can have an exit settlement.', 400);
     }
@@ -161,11 +167,18 @@ export class GovernanceService {
     if (await MemberExitSettlement.exists({ memberId: member._id })) {
       throw createError('An exit settlement already exists for this member.', 409);
     }
-    if (!Number.isFinite(eligibleAmount) || eligibleAmount < 0) {
-      throw createError('Eligible amount must be a non-negative number.', 400);
+    if (!Number.isFinite(eligibleAmount) || eligibleAmount <= 0) {
+      throw createError('Eligible amount must be greater than 0.', 400);
     }
 
-    const deductionRate = options?.deductionRate !== undefined ? Math.max(0, Number(options.deductionRate)) : 9.99;
+    const rawRate = options?.deductionRate !== undefined ? Number(options.deductionRate) : 9.99;
+    if (!Number.isFinite(rawRate) || rawRate < 0 || rawRate > 100) {
+      throw createError('Deduction rate must be between 0% and 100%.', 400);
+    }
+    const deductionRate = rawRate;
+    if (options?.paymentMethod && !['BKASH', 'NAGAD', 'BANK', 'CASH'].includes(options.paymentMethod)) {
+      throw createError('Invalid payment method.', 400);
+    }
     let netAmount: number;
     let deductionAmount: number;
 
@@ -178,6 +191,9 @@ export class GovernanceService {
     } else {
       deductionAmount = deductionRate === 0 ? 0 : round((eligibleAmount * deductionRate) / 100);
       netAmount = round(eligibleAmount - deductionAmount);
+    }
+    if (netAmount < 0 || deductionAmount < 0 || netAmount > eligibleAmount) {
+      throw createError('Net refund and deduction amounts cannot exceed the eligible principal.', 400);
     }
 
     const installmentAmount = round(netAmount / 4);
@@ -525,7 +541,7 @@ export class GovernanceService {
   }
 
   static async listExits() {
-    return MemberExitSettlement.find()
+    const exits = await MemberExitSettlement.find()
       .populate('memberId', 'memberId name phone status currentShares')
       .populate('approvedBy', 'name email')
       .populate('requestedBy', 'name email')
@@ -536,6 +552,7 @@ export class GovernanceService {
       })
       .sort({ createdAt: -1 })
       .lean();
+    return exits.filter((exit: any) => Boolean(exit.memberId?.memberId && exit.memberId?.name));
   }
   private static async audit(user: IUser, action: string, entityName: string, entityId: Types.ObjectId, reason: string) { await AuditLog.create({ performedBy: actor(user), action, entityName, entityId, reason }); }
 }

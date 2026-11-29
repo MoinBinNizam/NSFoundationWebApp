@@ -6,6 +6,7 @@ import { createTestUser, createTestMember, TestAuthContext } from './setup/fixtu
 import { UserRole } from '../types/models.js';
 import { AnnualClosing } from '../models/AnnualClosing.js';
 import { Member } from '../models/Member.js';
+import { MemberExitSettlement } from '../models/MemberExitSettlement.js';
 import { ShareHistory } from '../models/ShareHistory.js';
 import { User } from '../models/User.js';
 
@@ -123,8 +124,10 @@ describe('Annual Closing & Exit Governance Integration Tests', () => {
 
   afterAll(async () => {
     const fixtures = await Member.find({ memberId: { $in: ['NS-GOV-JUNIOR', 'NS-GOV-VETERAN'] } }).select('_id').lean();
-    await ShareHistory.deleteMany({ memberId: { $in: fixtures.map((member) => member._id) } });
-    await Member.deleteMany({ _id: { $in: fixtures.map((member) => member._id) } });
+    const fixtureIds = fixtures.map((member) => member._id);
+    await MemberExitSettlement.deleteMany({ memberId: { $in: fixtureIds } });
+    await ShareHistory.deleteMany({ memberId: { $in: fixtureIds } });
+    await Member.deleteMany({ _id: { $in: fixtureIds } });
     await AnnualClosing.deleteMany({ year: 2025 });
     await User.deleteMany({ email: { $in: ['superadmin.gov@nsfoundation.org', 'admin.gov@nsfoundation.org'] } });
   });

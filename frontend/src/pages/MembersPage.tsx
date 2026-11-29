@@ -760,8 +760,16 @@ export const MembersPage: React.FC = () => {
     e.preventDefault();
     if (!exitMemberId) return setExitError(t('Please select a member.'));
     const eligibleNum = parseFloat(exitEligibleAmount);
-    if (isNaN(eligibleNum) || eligibleNum < 0) {
-      return setExitError(t('Eligible principal must be a positive number.'));
+    if (!Number.isFinite(eligibleNum) || eligibleNum <= 0) {
+      return setExitError(t('Eligible principal must be greater than 0.'));
+    }
+    const rateNum = exitWaiveDeduction ? 0 : parseFloat(exitDeductionRate || '0');
+    if (!Number.isFinite(rateNum) || rateNum < 0 || rateNum > 100) {
+      return setExitError(t('Deduction rate must be between 0% and 100%.'));
+    }
+    const netNum = parseFloat(exitNetAmount || '0');
+    if (!Number.isFinite(netNum) || netNum < 0 || netNum > eligibleNum) {
+      return setExitError(t('Net refund payout must be between 0 and the eligible principal.'));
     }
 
     setExitSubmitting(true);

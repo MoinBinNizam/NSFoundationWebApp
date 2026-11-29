@@ -47,8 +47,21 @@ export const GovernancePage: React.FC = () => {
         apiRequest<Closing[]>('/governance/annual'),
         apiRequest<{ content: string }>('/governance/policies/document').catch(() => ({ data: { content: '' } })),
       ]);
-      setClosings(c.data || []);
+      const loadedClosings = c.data || [];
+      setClosings(loadedClosings);
       setPolicyDocContent(doc.data?.content || '');
+
+      // Smartly suggest the next unclosed year starting from 2024 so intermediate years (e.g. 2025) are not skipped
+      const existingYears = new Set(loadedClosings.map((item) => item.year));
+      const currentYr = new Date().getFullYear();
+      let suggestedYear = currentYr;
+      for (let y = 2024; y <= currentYr; y++) {
+        if (!existingYears.has(y)) {
+          suggestedYear = y;
+          break;
+        }
+      }
+      setYear(String(suggestedYear));
     } catch (err) {
       setError((err as Error).message);
     }

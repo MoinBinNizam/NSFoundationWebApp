@@ -81,7 +81,7 @@ export class ReportingService {
     const trendExpenseFilter = { ...(scoped ? { createdBy: userId } : {}), date: { $gte: query.startDate ? new Date(String(query.startDate)) : trendBounds.start, $lte: query.endDate ? (() => { const end = new Date(String(query.endDate)); end.setHours(23, 59, 59, 999); return end; })() : trendEnd } };
     const selectedEnd = query.endDate ? (() => { const end = new Date(String(query.endDate)); end.setHours(23, 59, 59, 999); return end; })() : null;
     const selectedLedgerRange = { $gte: trendMonths[0] || currentMonth(), $lte: trendMonths[trendMonths.length - 1] || currentMonth() };
-    const [payment, expense, accounts, activity, activityTotal, members, investment, dueLedgers, paymentTrend, expenseTrend, duesTrend, maturingProjects] = await Promise.all([
+    const [payment, expense, accounts, activity, activityTotal, members, investment, dueLedgers, paymentTrend, expenseTrend, duesTrend, maturingProjects, investmentTrend] = await Promise.all([
       Payment.aggregate([{ $match: paymentFilter }, { $group: { _id: null, total: { $sum: '$totalAmount' }, count: { $sum: 1 }, principal: { $sum: '$principalAmount' }, penalty: { $sum: '$penaltyAmount' } } }]),
       Expense.aggregate([{ $match: expenseFilter }, { $group: { _id: null, total: { $sum: '$amount' }, count: { $sum: 1 } } }]),
       CustodyService.getCustodyAccounts({ isActive: true }),
@@ -99,6 +99,27 @@ export class ReportingService {
       ]),
       canAccessInvestments(user)
         ? InvestmentProject.find({ status: 'ACTIVE', maturityDate: { $exists: true, $lte: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) } }).select('projectId name maturityDate').sort({ maturityDate: 1 }).limit(5).lean()
+        : Promise.resolve([]),
+      canAccessInvestments(user)
+        ? InvestmentReturn.aggregate([
+            { $addFields: { effectiveDate: { $ifNull: ['$maturityDate', '$createdAt'] } } },
+            {
+              $match: {
+                effectiveDate: {
+                  $gte: query.startDate ? new Date(String(query.startDate)) : trendBounds.start,
+                  $lte: query.endDate ? (() => { const end = new Date(String(query.endDate)); end.setHours(23, 59, 59, 999); return end; })() : trendEnd,
+                },
+              },
+            },
+            {
+              $group: {
+                _id: { $dateToString: { format: '%Y-%m', date: '$effectiveDate' } },
+                profit: { $sum: '$actualProfit' },
+                loss: { $sum: '$actualLoss' },
+                principalReturned: { $sum: '$principalReturned' },
+              },
+            },
+          ])
         : Promise.resolve([]),
     ]);
     const visibleAccounts = scoped ? accounts.filter((account: any) => String(account.holderId?._id || account.holderId) === String(userId)) : accounts;
@@ -119,7 +140,43 @@ export class ReportingService {
     const paymentTrendByMonth = new Map(paymentTrend.map((item: any) => [item._id, item.total]));
     const expenseTrendByMonth = new Map(expenseTrend.map((item: any) => [item._id, item.total]));
     const duesTrendByMonth = new Map(duesTrend.map((item: any) => [item._id, item.total]));
+    const investmentTrendByMonth = new Map(investmentTrend.map((item: any) => [item._id, item]));
     const trend = trendMonths.map((month) => ({ month, collections: paymentTrendByMonth.get(month) || 0, expenses: expenseTrendByMonth.get(month) || 0, dues: duesTrendByMonth.get(month) || 0 }));
+
+    const grossInvestmentProfit = Number(investment?.totalProfitRealized || 0);
+    const investmentLoss = Number(investment?.totalLosses || 0);
+    const operationalExpenses = Number(expense[0]?.total || 0);
+    const netFoundationProfitOrLoss = Math.round((grossInvestmentProfit - investmentLoss - operationalExpenses) * 100) / 100;
+    const profitMarginPercent = grossInvestmentProfit > 0
+      ? Math.round((netFoundationProfitOrLoss / grossInvestmentProfit) * 10000) / 100
+      : netFoundationProfitOrLoss < 0
+      ? -100
+      : 0;
+    const expenseRatioPercent = grossInvestmentProfit > 0
+      ? Math.round((operationalExpenses / grossInvestmentProfit) * 10000) / 100
+      : null;
+    const profitLossSummary = {
+      grossInvestmentProfit,
+      investmentLoss,
+      operationalExpenses,
+      netFoundationProfitOrLoss,
+      isProfit: netFoundationProfitOrLoss >= 0,
+      profitMarginPercent,
+      expenseRatioPercent,
+      periodBreakdown: trendMonths.map((month) => {
+        const inv = investmentTrendByMonth.get(month) || { profit: 0, loss: 0, principalReturned: 0 };
+        const exp = Number(expenseTrendByMonth.get(month) || 0);
+        const profit = Math.round(Number(inv.profit || 0) * 100) / 100;
+        const loss = Math.round(Number(inv.loss || 0) * 100) / 100;
+        return {
+          month,
+          investmentProfit: profit,
+          investmentLoss: loss,
+          expenses: Math.round(exp * 100) / 100,
+          netProfitOrLoss: Math.round((profit - loss - exp) * 100) / 100,
+        };
+      }),
+    };
     const currentTrend = trend[trend.length - 1] || { month: currentMonth(), collections: 0, expenses: 0, dues: 0 };
     const previousTrend = trend[trend.length - 2] || { collections: 0, expenses: 0, dues: 0 };
     const dueAging = [
@@ -337,6 +394,7 @@ export class ReportingService {
       monthlyPulse,
       topDueMembers,
       activeProjectsDetailed,
+      profitLossSummary,
       trend,
       comparisons: {
         period: { current: currentTrend.month, previous: trend[trend.length - 2]?.month || null },

@@ -2115,6 +2115,33 @@ export const bangla: Record<string, string> = {
   'EXPENSES_HISTORICAL': 'পরিচালন ব্যয়',
   'INVESTMENTS_HISTORICAL': 'বিনিয়োগ ও রিটার্ন',
   'HISTORICAL_MIGRATION_DECOMMISSION': 'মাইগ্রেশন মডিউল দৃশ্যমানতা পরিবর্তন',
+
+  // Profit & Loss Pie Chart Report Section
+  'Profit & Loss Distribution (Investments vs Expenses)': 'লাভ-ক্ষতি বিশ্লেষণ (বিনিয়োগ বনাম পরিচালন ব্যয়)',
+  'Real-time P&L composition, operating margin, and period breakdown for the selected reporting window.': 'নির্বাচিত সময়কালের রিয়েল-টাইম লাভ-ক্ষতির বিন্যাস, অপারেটিং মার্জিন এবং পর্যায়ক্রমিক বিবরণী।',
+  'Profit and loss pie chart': 'লাভ-ক্ষতির পাই চার্ট',
+  'Net Profit': 'নিট মুনাফা',
+  'Net Loss': 'নিট লোকসান',
+  'Margin': 'মার্জিন',
+  'margin': 'মার্জিন',
+  'No P&L Activity': 'লাভ-ক্ষতির তথ্য নেই',
+  'Investment Profit': 'বিনিয়োগ মুনাফা',
+  'Investment Losses': 'বিনিয়োগ লোকসান',
+  'Hover or tap any segment to inspect exact share and value': 'সঠিক অনুপাত ও পরিমাণ দেখতে যেকোনো অংশে হোভার বা ট্যাপ করুন',
+  'View full report': 'সম্পূর্ণ প্রতিবেদন দেখুন',
+  'Net Profit Margin': 'নিট মুনাফার হার',
+  'Expense-to-Profit Ratio': 'ব্যয় ও মুনাফার অনুপাত',
+  'N/A': 'প্রযোজ্য নয়',
+  'Inv. Profit': 'বিনিয়োগ মুনাফা',
+  'Inv. Loss': 'বিনিয়োগ ক্ষতি',
+  'Net P&L': 'নিট লাভ/ক্ষতি',
+
+  // Audit & Security Log Redesign
+  'All Entities': 'সকল মডিউল / এন্টিটি',
+  'Filter by entity': 'এন্টিটি অনুযায়ী ফিল্টার করুন',
+  'events': 'টি ইভেন্ট',
+  'Actor & Role': 'সম্পাদনকারী ও পদবি',
+  'IP Address': 'আইপি ঠিকানা',
 };
 
 export const englishFromBangla = Object.fromEntries(Object.entries(bangla).map(([english, bengali]) => [bengali, english]));
