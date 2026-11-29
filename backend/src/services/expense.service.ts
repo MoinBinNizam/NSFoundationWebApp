@@ -124,21 +124,84 @@ export class ExpenseService {
 
   static async getExpenseStats(query: { startDate?: string; endDate?: string; category?: string; custodyAccountId?: string }) {
     const filter = this.toFilter(query);
-    const [summary, categories, accounts, monthlyTrend, currentMonth] = await Promise.all([
+    const [summary, categories, accounts, monthlyTrend, currentMonth, custodyAccounts] = await Promise.all([
       Expense.aggregate([{ $match: filter }, { $group: { _id: null, totalExpense: { $sum: '$amount' }, count: { $sum: 1 }, averageExpense: { $avg: '$amount' } } }]),
       Expense.aggregate([{ $match: filter }, { $group: { _id: '$category', total: { $sum: '$amount' }, count: { $sum: 1 } } }, { $sort: { total: -1 } }]),
-      Expense.aggregate([{ $match: filter }, { $group: { _id: '$custodyAccountId', total: { $sum: '$amount' }, count: { $sum: 1 } } }, { $sort: { total: -1 } }, { $lookup: { from: 'custodyaccounts', localField: '_id', foreignField: '_id', as: 'account' } }, { $unwind: { path: '$account', preserveNullAndEmptyArrays: true } }, { $project: { total: 1, count: 1, name: '$account.name', channel: '$account.channel' } }]),
+      Expense.aggregate([
+        { $match: filter },
+        { $group: { _id: '$custodyAccountId', total: { $sum: '$amount' }, count: { $sum: 1 } } },
+        { $sort: { total: -1 } },
+        { $lookup: { from: 'custodyaccounts', localField: '_id', foreignField: '_id', as: 'account' } },
+        { $unwind: { path: '$account', preserveNullAndEmptyArrays: true } },
+        { $project: { total: 1, count: 1, name: '$account.name', channel: '$account.channel', holderId: '$account.holderId' } },
+      ]),
       Expense.aggregate([{ $match: filter }, { $group: { _id: { $dateToString: { format: '%Y-%m', date: '$date' } }, total: { $sum: '$amount' }, count: { $sum: 1 } } }, { $sort: { _id: 1 } }]),
       Expense.aggregate([{ $match: { date: { $gte: new Date(new Date().getFullYear(), new Date().getMonth(), 1) } } }, { $group: { _id: null, total: { $sum: '$amount' } } }]),
+      CustodyAccount.find({ accountType: AccountType.ACCOUNTANT_CUSTODY, isActive: true })
+        .populate('holderId', 'name email accountantType')
+        .lean(),
     ]);
+
+    const spentByAccount = new Map<string, { total: number; count: number }>();
+    for (const a of accounts as any[]) {
+      spentByAccount.set(String(a._id), { total: Number(a.total || 0), count: Number(a.count || 0) });
+    }
+
+    const accountantMap = new Map<string, {
+      accountantName: string;
+      accountantType: string;
+      totalSpent: number;
+      count: number;
+      custodyBalance: number;
+      accountsCount: number;
+    }>();
+
+    for (const acc of custodyAccounts as any[]) {
+      const holderName = acc.holderId?.name || acc.name || 'Accountant';
+      const holderType = acc.holderId?.accountantType || 'PRIMARY';
+      const bal = await CustodyService.getDerivedAccountBalance(acc._id);
+      const spent = spentByAccount.get(String(acc._id)) || { total: 0, count: 0 };
+
+      const cur = accountantMap.get(holderName) || {
+        accountantName: holderName,
+        accountantType: holderType,
+        totalSpent: 0,
+        count: 0,
+        custodyBalance: 0,
+        accountsCount: 0,
+      };
+      cur.totalSpent += spent.total;
+      cur.count += spent.count;
+      cur.custodyBalance += bal.currentBalance;
+      cur.accountsCount += 1;
+      accountantMap.set(holderName, cur);
+    }
+
     const totals = summary[0] ?? { totalExpense: 0, count: 0, averageExpense: 0 };
-    return { ...totals, currentMonthTotal: currentMonth[0]?.total ?? 0, largestCategory: categories[0] ? { category: categories[0]._id, total: categories[0].total } : null, byCategory: categories.map((item) => ({ category: item._id, total: item.total, count: item.count })), byAccount: accounts, monthlyTrend: monthlyTrend.map((item) => ({ month: item._id, total: item.total, count: item.count })) };
+    return {
+      ...totals,
+      currentMonthTotal: currentMonth[0]?.total ?? 0,
+      largestCategory: categories[0] ? { category: categories[0]._id, total: categories[0].total } : null,
+      byCategory: categories.map((item) => ({ category: item._id, total: item.total, count: item.count })),
+      byAccount: accounts,
+      byAccountant: Array.from(accountantMap.values()),
+      monthlyTrend: monthlyTrend.map((item) => ({ month: item._id, total: item.total, count: item.count })),
+    };
   }
 
   private static toFilter(query: { search?: string; category?: string; custodyAccountId?: string; startDate?: string; endDate?: string }): Record<string, unknown> {
     const filter: Record<string, unknown> = {};
     if (query.category?.trim()) filter.category = query.category.trim();
-    if (query.custodyAccountId) filter.custodyAccountId = new Types.ObjectId(query.custodyAccountId);
+    if (query.custodyAccountId) {
+      const ids = query.custodyAccountId
+        .split(',')
+        .map((id) => id.trim())
+        .filter((id) => Types.ObjectId.isValid(id))
+        .map((id) => new Types.ObjectId(id));
+      if (ids.length === 1) filter.custodyAccountId = ids[0];
+      else if (ids.length > 1) filter.custodyAccountId = { $in: ids };
+      else throw createError('custodyAccountId is invalid', 400);
+    }
     if (query.search?.trim()) {
       const term = query.search.trim();
       filter.$or = [{ expenseNumber: { $regex: term, $options: 'i' } }, { category: { $regex: term, $options: 'i' } }, { description: { $regex: term, $options: 'i' } }];

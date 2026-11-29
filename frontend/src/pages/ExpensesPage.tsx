@@ -67,6 +67,14 @@ interface Stats {
     total: number;
     count: number;
   }>;
+  byAccountant?: Array<{
+    accountantName: string;
+    accountantType: string;
+    totalSpent: number;
+    count: number;
+    custodyBalance: number;
+    accountsCount: number;
+  }>;
   monthlyTrend: Array<{ month: string; total: number; count: number }>;
 }
 const categories = [
@@ -279,9 +287,9 @@ export const ExpensesPage: React.FC = () => {
               {t('Operational Finance')}
             </span>
           </div>
-          <h2 className="mt-1 text-2xl font-bold text-white">
+          <h1 className="mt-1 text-2xl sm:text-3xl font-extrabold text-white">
             {t('Expense Management')}
-          </h2>
+          </h1>
           <p className="mt-1 text-sm text-gray-400">
             {t('Record and review operational cash-out events without mixing them with investments, transfers, or member contributions.')}
           </p>
@@ -302,14 +310,14 @@ export const ExpensesPage: React.FC = () => {
         {statCards.map(({ label, value, icon: Icon, color, caption }) => (
           <div
             key={label}
-            className="rounded-2xl border border-white/10 bg-[#111827] p-5 shadow-lg"
+            className="glass-card p-5 min-w-0 overflow-hidden shadow-lg"
           >
-            <div className="flex items-start justify-between">
-              <p className="text-xs font-medium text-gray-400">{t(label)}</p>
-              <Icon size={20} className={color} />
+            <div className="flex items-start justify-between gap-2">
+              <p className="text-xs font-semibold uppercase tracking-wider text-gray-400">{t(label)}</p>
+              <Icon size={20} className={`shrink-0 ${color}`} />
             </div>
             <p
-              className="mt-3 truncate text-2xl font-bold text-white"
+              className="mt-3 summary-card-value text-white"
               title={value}
             >
               {value}
@@ -325,6 +333,54 @@ export const ExpensesPage: React.FC = () => {
           </div>
         ))}
       </div>
+
+      {/* Dynamic Accountant Expense & Custody Summary Cards */}
+      {(stats?.byAccountant?.length ?? 0) > 0 && (
+        <div className="grid gap-4 sm:grid-cols-2">
+          {stats!.byAccountant!.map((acc) => {
+            const isLow = acc.custodyBalance <= 0;
+            return (
+              <div
+                key={acc.accountantName}
+                className="glass-card p-5 min-w-0 overflow-hidden border-l-4 border-l-rose-500/70"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="font-bold text-white text-base" data-localization-skip>
+                      {acc.accountantName}
+                    </p>
+                    <p className="text-xs text-gray-400">
+                      {acc.accountantType === 'PRIMARY' ? t('Primary Accountant') : t('Assistant Accountant')} · {acc.count} {t('Expense transactions')}
+                    </p>
+                  </div>
+                  {isLow && (
+                    <span className="badge badge-inactive text-[10px] shrink-0">
+                      {t('Low Balance')}
+                    </span>
+                  )}
+                </div>
+                <div className="mt-4 grid grid-cols-2 gap-3 pt-3 border-t border-white/10">
+                  <div>
+                    <p className="text-[11px] uppercase tracking-wider text-gray-400">{t('Total Spent')}</p>
+                    <p className="mt-1 summary-card-value text-rose-300">{money(acc.totalSpent)}</p>
+                  </div>
+                  <div>
+                    <p className="text-[11px] uppercase tracking-wider text-gray-400">{t('Custody Balance')}</p>
+                    <p className={`mt-1 summary-card-value ${isLow ? 'text-amber-300' : 'text-emerald-300'}`}>
+                      {money(acc.custodyBalance)}
+                    </p>
+                  </div>
+                </div>
+                {isLow && (
+                  <p className="mt-2 text-[11px] text-amber-300/90">
+                    {t('Insufficient custody balance for new expenses')}
+                  </p>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
       <section className="rounded-2xl border border-white/10 bg-[#111827]">
         <div className="flex flex-col gap-3 border-b border-white/10 p-4 lg:flex-row lg:items-center">
           <div className="relative flex-1">
@@ -364,33 +420,18 @@ export const ExpensesPage: React.FC = () => {
               }}
               className="input-field"
             >
-              <option value="">All accounts</option>
+              <option value="">{t('All Accounts')}</option>
               {groupedAccounts.moin.length > 0 && (
-                <optgroup label={`${t("Accountant Moin's Custody")} (${money(groupedAccounts.moinTotal)})`}>
-                  {groupedAccounts.moin.map((item) => (
-                    <option key={item._id} value={item._id}>
-                      {item.name}
-                    </option>
-                  ))}
-                </optgroup>
+                <option value={groupedAccounts.moin.map((a) => a._id).join(',')}>
+                  Moin Uddin — {money(groupedAccounts.moinTotal)}
+                  {groupedAccounts.moinTotal <= 0 ? ` (${t('Low Balance')})` : ''}
+                </option>
               )}
               {groupedAccounts.samrat.length > 0 && (
-                <optgroup label={`${t("Accountant Samrat's Custody")} (${money(groupedAccounts.samratTotal)})`}>
-                  {groupedAccounts.samrat.map((item) => (
-                    <option key={item._id} value={item._id}>
-                      {item.name}
-                    </option>
-                  ))}
-                </optgroup>
-              )}
-              {groupedAccounts.external.length > 0 && (
-                <optgroup label={`${t("Investment / Partner Wallets")} (${money(groupedAccounts.externalTotal)})`}>
-                  {groupedAccounts.external.map((item) => (
-                    <option key={item._id} value={item._id}>
-                      {item.name}
-                    </option>
-                  ))}
-                </optgroup>
+                <option value={groupedAccounts.samrat.map((a) => a._id).join(',')}>
+                  Nurul Amin Samrat — {money(groupedAccounts.samratTotal)}
+                  {groupedAccounts.samratTotal <= 0 ? ` (${t('Low Balance')})` : ''}
+                </option>
               )}
             </select>
           </div>
