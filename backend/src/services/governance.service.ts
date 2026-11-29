@@ -429,108 +429,108 @@ export class GovernanceService {
     const settlement = await MemberExitSettlement.findById(id);
     if (!settlement) throw createError('Exit settlement not found.', 404);
 
-    if (input.eligibleAmount !== undefined) {
-      const val = Number(input.eligibleAmount);
-      if (!Number.isFinite(val) || val <= 0) throw createError('Eligible amount must be greater than 0.', 400);
-      settlement.eligibleAmount = val;
-    }
-    if (input.deductionRate !== undefined) {
-      const rate = Number(input.deductionRate);
-      if (!Number.isFinite(rate) || rate < 0 || rate > 100) throw createError('Deduction rate must be between 0% and 100%.', 400);
-      settlement.deductionRate = rate;
-    }
+      if (input.eligibleAmount !== undefined) {
+        const val = Number(input.eligibleAmount);
+        if (!Number.isFinite(val) || val <= 0) throw createError('Eligible amount must be greater than 0.', 400);
+        settlement.eligibleAmount = val;
+      }
+        if (input.deductionRate !== undefined) {
+          const rate = Number(input.deductionRate);
+          if (!Number.isFinite(rate) || rate < 0 || rate > 100) throw createError('Deduction rate must be between 0% and 100%.', 400);
+          settlement.deductionRate = rate;
+        }
 
-    if (input.deductionAmount !== undefined && Number.isFinite(Number(input.deductionAmount)) && Number(input.deductionAmount) >= 0) {
-      settlement.deductionAmount = round(Number(input.deductionAmount));
-    } else if (input.eligibleAmount !== undefined || input.deductionRate !== undefined) {
-      settlement.deductionAmount = settlement.deductionRate === 0 ? 0 : round(settlement.eligibleAmount * (settlement.deductionRate / 100));
-    }
-
-    if (input.netAmount !== undefined && Number.isFinite(Number(input.netAmount)) && Number(input.netAmount) >= 0) {
-      settlement.netAmount = round(Number(input.netAmount));
-    } else if (input.eligibleAmount !== undefined || input.deductionAmount !== undefined) {
-      settlement.netAmount = round(settlement.eligibleAmount - settlement.deductionAmount);
-    }
-    if (settlement.netAmount < 0 || settlement.deductionAmount < 0 || settlement.netAmount > settlement.eligibleAmount) {
-      throw createError('Net refund and deduction amounts cannot exceed the eligible principal.', 400);
-    }
-    if (input.paymentMethod && !VALID_EXIT_PAYMENT_METHODS.includes(input.paymentMethod as any)) {
-      throw createError('Invalid payment method.', 400);
-    }
-
-    settlement.installmentAmount = round(settlement.netAmount / 4);
-
-    if (input.paymentMethod !== undefined) settlement.paymentMethod = input.paymentMethod;
-    if (input.transactionRef !== undefined) settlement.transactionRef = input.transactionRef;
-    if (input.authorizerName !== undefined) settlement.authorizerName = input.authorizerName;
-    if (input.documentName !== undefined) settlement.documentName = input.documentName;
-    if (input.receiptUrl !== undefined) settlement.receiptUrl = input.receiptUrl;
-    if (input.receiptNumber !== undefined) settlement.receiptNumber = input.receiptNumber;
-    if (input.notes !== undefined) settlement.notes = input.notes;
-
-    if (input.status && Object.values(MemberExitStatus).includes(input.status)) {
-      settlement.status = input.status;
-    }
-
-    // Check linked custody movements if already settled
-    const linkedMovements = await CustodyMovement.find({
-      $or: [
-        { sourceRefId: settlement._id },
-        { _id: { $in: settlement.installments.map((i) => i.custodyMovementId).filter(Boolean) } },
-      ],
-    });
-
-    if (linkedMovements.length > 0) {
-      const primaryMovement = linkedMovements[0];
-      const targetAccountId = input.custodyAccountId || primaryMovement.custodyAccountId;
-      const account = await CustodyAccount.findById(targetAccountId);
-      if (account) {
-        primaryMovement.amount = settlement.netAmount;
-        if (input.custodyAccountId && String(account._id) !== String(primaryMovement.custodyAccountId)) {
-          const oldAccount = await CustodyAccount.findById(primaryMovement.custodyAccountId);
-          primaryMovement.custodyAccountId = account._id;
-          await primaryMovement.save();
-          if (oldAccount) {
-            const oldBal = await CustodyService.getDerivedAccountBalance(oldAccount._id);
-            oldAccount.cachedBalance = oldBal.currentBalance;
-            await oldAccount.save();
+          if (input.deductionAmount !== undefined && Number.isFinite(Number(input.deductionAmount)) && Number(input.deductionAmount) >= 0) {
+            settlement.deductionAmount = round(Number(input.deductionAmount));
+          } else if (input.eligibleAmount !== undefined || input.deductionRate !== undefined) {
+            settlement.deductionAmount = settlement.deductionRate === 0 ? 0 : round(settlement.eligibleAmount * (settlement.deductionRate / 100));
           }
-        } else {
-          await primaryMovement.save();
-        }
-        const newBal = await CustodyService.getDerivedAccountBalance(account._id);
-        account.cachedBalance = newBal.currentBalance;
-        await account.save();
-      }
-    }
 
-    // Update installments (preserving exact total across all 4 installments)
-    const quarter = round(settlement.netAmount / 4);
-    for (let i = 0; i < settlement.installments.length; i++) {
-      const instAmount = i === settlement.installments.length - 1
-        ? round(settlement.netAmount - quarter * (settlement.installments.length - 1))
-        : quarter;
-      settlement.installments[i].amount = instAmount;
-      if (settlement.status === MemberExitStatus.SETTLED) {
-        settlement.installments[i].paidAmount = instAmount;
-        if (!settlement.installments[i].paidAt) {
-          settlement.installments[i].paidAt = new Date();
-        }
-      }
-    }
+            if (input.netAmount !== undefined && Number.isFinite(Number(input.netAmount)) && Number(input.netAmount) >= 0) {
+              settlement.netAmount = round(Number(input.netAmount));
+            } else if (input.eligibleAmount !== undefined || input.deductionAmount !== undefined) {
+              settlement.netAmount = round(settlement.eligibleAmount - settlement.deductionAmount);
+            }
+            if (settlement.netAmount < 0 || settlement.deductionAmount < 0 || settlement.netAmount > settlement.eligibleAmount) {
+              throw createError('Net refund and deduction amounts cannot exceed the eligible principal.', 400);
+            }
+            if (input.paymentMethod && !VALID_EXIT_PAYMENT_METHODS.includes(input.paymentMethod as any)) {
+              throw createError('Invalid payment method.', 400);
+            }
 
-    await settlement.save();
+            settlement.installmentAmount = round(settlement.netAmount / 4);
 
-    await this.audit(
-      user,
-      'UPDATE_MEMBER_EXIT',
-      'MemberExitSettlement',
-      settlement._id,
-      `Updated member exit settlement: eligible=${settlement.eligibleAmount}, deduction=${settlement.deductionAmount}, net=${settlement.netAmount}, status=${settlement.status}.`
-    );
+            if (input.paymentMethod !== undefined) settlement.paymentMethod = input.paymentMethod;
+            if (input.transactionRef !== undefined) settlement.transactionRef = input.transactionRef;
+            if (input.authorizerName !== undefined) settlement.authorizerName = input.authorizerName;
+            if (input.documentName !== undefined) settlement.documentName = input.documentName;
+            if (input.receiptUrl !== undefined) settlement.receiptUrl = input.receiptUrl;
+            if (input.receiptNumber !== undefined) settlement.receiptNumber = input.receiptNumber;
+            if (input.notes !== undefined) settlement.notes = input.notes;
 
-    return settlement;
-  }
+            if (input.status && Object.values(MemberExitStatus).includes(input.status)) {
+              settlement.status = input.status;
+            }
+
+            // Check linked custody movements if already settled
+            const linkedMovements = await CustodyMovement.find({
+              $or: [
+                { sourceRefId: settlement._id },
+                { _id: { $in: settlement.installments.map((i) => i.custodyMovementId).filter(Boolean) } },
+              ],
+            });
+
+            if (linkedMovements.length > 0) {
+              const primaryMovement = linkedMovements[0];
+              const targetAccountId = input.custodyAccountId || primaryMovement.custodyAccountId;
+              const account = await CustodyAccount.findById(targetAccountId);
+              if (account) {
+                primaryMovement.amount = settlement.netAmount;
+                if (input.custodyAccountId && String(account._id) !== String(primaryMovement.custodyAccountId)) {
+                  const oldAccount = await CustodyAccount.findById(primaryMovement.custodyAccountId);
+                  primaryMovement.custodyAccountId = account._id;
+                  await primaryMovement.save();
+                  if (oldAccount) {
+                    const oldBal = await CustodyService.getDerivedAccountBalance(oldAccount._id);
+                    oldAccount.cachedBalance = oldBal.currentBalance;
+                    await oldAccount.save();
+                  }
+                } else {
+                  await primaryMovement.save();
+                }
+                const newBal = await CustodyService.getDerivedAccountBalance(account._id);
+                account.cachedBalance = newBal.currentBalance;
+                await account.save();
+              }
+            }
+
+            // Update installments (preserving exact total across all 4 installments)
+            const quarter = round(settlement.netAmount / 4);
+            for (let i = 0; i < settlement.installments.length; i++) {
+              const instAmount = i === settlement.installments.length - 1
+                ? round(settlement.netAmount - quarter * (settlement.installments.length - 1))
+                : quarter;
+              settlement.installments[i].amount = instAmount;
+              if (settlement.status === MemberExitStatus.SETTLED) {
+                settlement.installments[i].paidAmount = instAmount;
+                if (!settlement.installments[i].paidAt) {
+                  settlement.installments[i].paidAt = new Date();
+                }
+              }
+            }
+
+            await settlement.save();
+
+            await this.audit(
+              user,
+              'UPDATE_MEMBER_EXIT',
+              'MemberExitSettlement',
+              settlement._id,
+              `Updated member exit settlement: eligible=${settlement.eligibleAmount}, deduction=${settlement.deductionAmount}, net=${settlement.netAmount}, status=${settlement.status}.`
+            );
+
+            return settlement;
+          }
 
   static async deleteExit(id: string, user: IUser) {
     assertValidId(id, 'exit settlement ID');
