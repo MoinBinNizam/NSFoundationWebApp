@@ -310,8 +310,17 @@ export const CustodyPage: React.FC = () => {
   // Execute Transfer
   const handleExecuteTransfer = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!transferForm.fromAccountantId || !transferForm.toAccountantId || !transferForm.sourceAccountId || !transferForm.destinationAccountId || !transferForm.amount || !transferForm.reason) {
-      setErrorMessage('Please select both accountants and accounts, then enter amount and reason');
+    const parsedAmount = Number(transferForm.amount);
+    if (!transferForm.fromAccountantId || !transferForm.toAccountantId || !transferForm.sourceAccountId || !transferForm.destinationAccountId || !transferForm.reason.trim()) {
+      setErrorMessage(t('Please select both accountants and accounts, then enter amount and reason'));
+      return;
+    }
+    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
+      setErrorMessage(t('Transfer amount must be greater than 0.'));
+      return;
+    }
+    if (transferForm.sourceAccountId === transferForm.destinationAccountId) {
+      setErrorMessage(t('Source and destination custody accounts cannot be the same.'));
       return;
     }
 
@@ -375,8 +384,13 @@ export const CustodyPage: React.FC = () => {
   // Execute {t('Reconcile')}
   const handleExecuteReconcile = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!reconcileForm.accountId || reconcileForm.verifiedAmount === '' || !reconcileForm.reason) {
-      setErrorMessage('Please provide verified amount and reconciliation reason');
+    const parsedVerified = parseFloat(reconcileForm.verifiedAmount);
+    if (!reconcileForm.accountId || reconcileForm.verifiedAmount === '' || !reconcileForm.reason.trim()) {
+      setErrorMessage(t('Please provide verified amount and reconciliation reason'));
+      return;
+    }
+    if (!Number.isFinite(parsedVerified) || parsedVerified < 0) {
+      setErrorMessage(t('Verified amount must be a valid non-negative number.'));
       return;
     }
 
@@ -412,8 +426,8 @@ export const CustodyPage: React.FC = () => {
   // Create New Custody Account
   const handleCreateAccount = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newAccountForm.name || !newAccountForm.channel) {
-      setErrorMessage('Please provide account name and channel');
+    if (!newAccountForm.name.trim() || !newAccountForm.channel) {
+      setErrorMessage(t('Please provide account name and channel'));
       return;
     }
 

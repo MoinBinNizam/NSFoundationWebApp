@@ -2142,6 +2142,15 @@ export const bangla: Record<string, string> = {
   'events': 'টি ইভেন্ট',
   'Actor & Role': 'সম্পাদনকারী ও পদবি',
   'IP Address': 'আইপি ঠিকানা',
+
+  // Form Validation Messages
+  'Eligible principal must be greater than 0.': 'প্রদেয় মূলধনের পরিমাণ অবশ্যই ০-এর বেশি হতে হবে।',
+  'Deduction rate must be between 0% and 100%.': 'কর্তনের হার ০% থেকে ১০০%-এর মধ্যে হতে হবে।',
+  'Net refund payout must be between 0 and the eligible principal.': 'নিট রিফান্ডের পরিমাণ ০ থেকে প্রদেয় মূলধনের মধ্যে হতে হবে।',
+  'Source account, a positive amount, category, and description are required.': 'উৎস হিসাব, ০-এর বেশি পরিমাণ, খাত ও বিবরণ দেওয়া বাধ্যতামূলক।',
+  'Transfer amount must be greater than 0.': 'স্থানান্তরের পরিমাণ অবশ্যই ০-এর বেশি হতে হবে।',
+  'Source and destination custody accounts cannot be the same.': 'প্রেরক ও প্রাপক কাস্টডি হিসাব একই হতে পারবে না।',
+  'Verified amount must be a valid non-negative number.': 'যাচাইকৃত পরিমাণ অবশ্যই ০ বা তার বেশি বৈধ সংখ্যা হতে হবে।',
 };
 
 export const englishFromBangla = Object.fromEntries(Object.entries(bangla).map(([english, bengali]) => [bengali, english]));

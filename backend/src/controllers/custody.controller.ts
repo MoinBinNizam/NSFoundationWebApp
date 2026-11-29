@@ -3,6 +3,7 @@ import { CustodyService } from '../services/custody.service.js';
 import { IUser } from '../types/models.js';
 import { createError } from '../middlewares/error.js';
 import { ReceiptStorageService } from '../services/ocr/storage/receipt-storage.service.js';
+import { assertNonNegativeNumber, assertPositiveNumber, assertValidObjectId } from '../utils/validation.js';
 import path from 'path';
 
 interface AuthenticatedRequest extends Request {
@@ -60,7 +61,7 @@ export class CustodyController {
    */
   static async getAccountBalance(req: Request, res: Response, next: NextFunction) {
     try {
-      const { id } = req.params;
+      const id = assertValidObjectId(req.params.id, 'custody account ID');
       const balance = await CustodyService.getDerivedAccountBalance(id);
 
       res.status(200).json({
@@ -128,6 +129,11 @@ export class CustodyController {
       if (!sourceAccountId || !destinationAccountId || !fromAccountantId || !toAccountantId || !amount || !reason) {
         return next(createError('Sending accountant, receiving accountant, accounts, amount, and reason are required', 400));
       }
+      assertValidObjectId(sourceAccountId, 'source custody account ID');
+      assertValidObjectId(destinationAccountId, 'destination custody account ID');
+      assertValidObjectId(fromAccountantId, 'sending accountant ID');
+      assertValidObjectId(toAccountantId, 'receiving accountant ID');
+      const parsedAmount = assertPositiveNumber(amount, 'Transfer amount');
 
       if (!req.user) {
         return next(createError('Authentication required', 401));
@@ -139,7 +145,7 @@ export class CustodyController {
           destinationAccountId,
           fromAccountantId,
           toAccountantId,
-          amount: Number(amount),
+          amount: parsedAmount,
           date,
           purpose,
           paymentMethod,
@@ -233,6 +239,8 @@ export class CustodyController {
       if (!accountId || verifiedAmount === undefined || !reason) {
         return next(createError('accountId, verifiedAmount, and reason are required', 400));
       }
+      assertValidObjectId(accountId, 'custody account ID');
+      const parsedVerified = assertNonNegativeNumber(verifiedAmount, 'Verified amount');
 
       if (!req.user) {
         return next(createError('Authentication required', 401));
@@ -241,7 +249,7 @@ export class CustodyController {
       const result = await CustodyService.reconcileCustodyAccount(
         {
           accountId,
-          verifiedAmount: Number(verifiedAmount),
+          verifiedAmount: parsedVerified,
           reason,
         },
         req.user

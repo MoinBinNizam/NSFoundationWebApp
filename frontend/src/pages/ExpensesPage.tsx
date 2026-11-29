@@ -180,14 +180,16 @@ export const ExpensesPage: React.FC = () => {
     event.preventDefault();
     const selectedCategory =
       form.category === "Other" ? form.customCategory.trim() : form.category;
+    const parsedAmount = Number(form.amount);
     if (
       !form.custodyAccountId ||
-      !form.amount ||
+      !Number.isFinite(parsedAmount) ||
+      parsedAmount <= 0 ||
       !selectedCategory ||
       !form.description.trim()
     ) {
       setError(
-        "Source account, amount, category, and description are required.",
+        t("Source account, a positive amount, category, and description are required."),
       );
       return;
     }

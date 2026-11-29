@@ -2,6 +2,7 @@ import { NextFunction, Request, Response } from 'express';
 import { createError } from '../middlewares/error.js';
 import { IUser } from '../types/models.js';
 import { ReinvestmentService } from '../services/reinvestment.service.js';
+import { assertNonNegativeNumber, assertPositiveNumber, assertValidObjectId } from '../utils/validation.js';
 
 interface AuthenticatedRequest extends Request { user?: IUser }
 
@@ -16,6 +17,7 @@ export class ReinvestmentController {
 
   static async getWalletLedger(req: Request, res: Response, next: NextFunction) {
     try {
+      assertValidObjectId(req.params.id, 'wallet account ID');
       const result = await ReinvestmentService.getWalletTransactions(req.params.id, {
         page: req.query.page ? Number(req.query.page) : undefined,
         limit: req.query.limit ? Number(req.query.limit) : undefined,
@@ -39,8 +41,14 @@ export class ReinvestmentController {
       if (!destinationProjectId || !walletAccountId || reinvestedAmount === undefined) {
         return next(createError('destinationProjectId, walletAccountId, and reinvestedAmount are required', 400));
       }
+      assertValidObjectId(destinationProjectId, 'destination project ID');
+      assertValidObjectId(walletAccountId, 'wallet account ID');
+      if (sourceProjectId) assertValidObjectId(sourceProjectId, 'source project ID');
+      if (newAccountantCustodyAccountId) assertValidObjectId(newAccountantCustodyAccountId, 'custody account ID');
+      const parsedReinvested = assertPositiveNumber(reinvestedAmount, 'Reinvested amount');
+      const parsedExtra = newAccountantFunds !== undefined ? assertNonNegativeNumber(newAccountantFunds, 'Additional accountant funds') : 0;
       if (!req.user) return next(createError('Authentication required', 401));
-      const result = await ReinvestmentService.executeReinvestment({ sourceProjectId, destinationProjectId, walletAccountId, reinvestedAmount: Number(reinvestedAmount), newAccountantFunds: Number(newAccountantFunds) || 0, newAccountantCustodyAccountId, date, notes }, req.user);
+      const result = await ReinvestmentService.executeReinvestment({ sourceProjectId, destinationProjectId, walletAccountId, reinvestedAmount: parsedReinvested, newAccountantFunds: parsedExtra, newAccountantCustodyAccountId, date, notes }, req.user);
       res.status(201).json({ success: true, message: `Reinvested ৳${result.totalFunded.toLocaleString()} successfully`, data: result });
     } catch (error) { next(error); }
   }
@@ -49,8 +57,11 @@ export class ReinvestmentController {
     try {
       const { walletAccountId, destinationAccountId, amount, date, notes } = req.body;
       if (!walletAccountId || !destinationAccountId || amount === undefined) return next(createError('walletAccountId, destinationAccountId, and amount are required', 400));
+      assertValidObjectId(walletAccountId, 'wallet account ID');
+      assertValidObjectId(destinationAccountId, 'destination account ID');
+      const parsedAmount = assertPositiveNumber(amount, 'Liquidation amount');
       if (!req.user) return next(createError('Authentication required', 401));
-      const result = await ReinvestmentService.liquidateWalletFunds({ walletAccountId, destinationAccountId, amount: Number(amount), date, notes }, req.user);
+      const result = await ReinvestmentService.liquidateWalletFunds({ walletAccountId, destinationAccountId, amount: parsedAmount, date, notes }, req.user);
       res.status(201).json({ success: true, message: `Wallet liquidation ${result.transferNumber} completed`, data: result });
     } catch (error) { next(error); }
   }

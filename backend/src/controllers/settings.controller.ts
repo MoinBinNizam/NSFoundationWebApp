@@ -21,6 +21,7 @@ import { CustodyChannel, UserRole } from '../types/models.js';
 import { SystemConfig } from '../models/SystemConfig.js';
 import { User } from '../models/User.js';
 import { HistoricalSyncService } from '../services/historicalSync.service.js';
+import { assertIntegerRange, assertNonNegativeNumber, assertValidObjectId, assertYearMonth } from '../utils/validation.js';
 
 export class SettingsController {
   static async getOrganizationLogo(_req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
@@ -84,8 +85,12 @@ export class SettingsController {
       if (!effectiveFrom || ratePerShare === undefined || graceDayOfMonth === undefined) {
         return next(createError('effectiveFrom, ratePerShare, and graceDayOfMonth are required.', 400));
       }
+      assertYearMonth(effectiveFrom, 'effectiveFrom');
+      if (effectiveTo) assertYearMonth(effectiveTo, 'effectiveTo');
+      const parsedRate = assertNonNegativeNumber(ratePerShare, 'Penalty rate per share');
+      const parsedGrace = assertIntegerRange(graceDayOfMonth, 1, 28, 'Grace day of month');
       const rule = await PaymentService.savePenaltyRule(
-        { effectiveFrom, effectiveTo, ratePerShare: Number(ratePerShare), graceDayOfMonth: Number(graceDayOfMonth), description },
+        { effectiveFrom, effectiveTo, ratePerShare: parsedRate, graceDayOfMonth: parsedGrace, description },
         req.user
       );
       res.status(200).json({ success: true, message: 'Penalty rule saved.', data: rule });
@@ -107,6 +112,8 @@ export class SettingsController {
       if (!req.user) return next(createError('Authentication required.', 401));
       const { month, isGlobal, memberId, reason } = req.body;
       if (!month || !reason) return next(createError('month and reason are required.', 400));
+      assertYearMonth(month, 'month');
+      if (isGlobal === false && memberId) assertValidObjectId(memberId, 'member ID');
       const waiver = await PaymentService.createPenaltyWaiver(
         { month, isGlobal: isGlobal !== undefined ? Boolean(isGlobal) : true, memberId, reason },
         req.user
@@ -120,27 +127,35 @@ export class SettingsController {
   static async updatePenaltyRule(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
     try {
       if (!req.user) return next(createError('Authentication required.', 401));
+      assertValidObjectId(req.params.id, 'penalty rule ID');
       const { effectiveFrom, effectiveTo, ratePerShare, graceDayOfMonth, description } = req.body;
       if (!effectiveFrom || ratePerShare === undefined || graceDayOfMonth === undefined) return next(createError('effectiveFrom, ratePerShare, and graceDayOfMonth are required.', 400));
-      res.json({ success: true, data: await PaymentService.updatePenaltyRule(req.params.id, { effectiveFrom, effectiveTo, ratePerShare: Number(ratePerShare), graceDayOfMonth: Number(graceDayOfMonth), description }, req.user) });
+      assertYearMonth(effectiveFrom, 'effectiveFrom');
+      if (effectiveTo) assertYearMonth(effectiveTo, 'effectiveTo');
+      const parsedRate = assertNonNegativeNumber(ratePerShare, 'Penalty rate per share');
+      const parsedGrace = assertIntegerRange(graceDayOfMonth, 1, 28, 'Grace day of month');
+      res.json({ success: true, data: await PaymentService.updatePenaltyRule(req.params.id, { effectiveFrom, effectiveTo, ratePerShare: parsedRate, graceDayOfMonth: parsedGrace, description }, req.user) });
     } catch (error) { next(error); }
   }
 
   static async deletePenaltyRule(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
-    try { if (!req.user) return next(createError('Authentication required.', 401)); await PaymentService.deletePenaltyRule(req.params.id, req.user); res.json({ success: true, message: 'Penalty rule deleted.' }); } catch (error) { next(error); }
+    try { if (!req.user) return next(createError('Authentication required.', 401)); assertValidObjectId(req.params.id, 'penalty rule ID'); await PaymentService.deletePenaltyRule(req.params.id, req.user); res.json({ success: true, message: 'Penalty rule deleted.' }); } catch (error) { next(error); }
   }
 
   static async updatePenaltyWaiver(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
     try {
       if (!req.user) return next(createError('Authentication required.', 401));
+      assertValidObjectId(req.params.id, 'penalty waiver ID');
       const { month, isGlobal, memberId, reason } = req.body;
       if (!month || !reason) return next(createError('month and reason are required.', 400));
+      assertYearMonth(month, 'month');
+      if (isGlobal === false && memberId) assertValidObjectId(memberId, 'member ID');
       res.json({ success: true, data: await PaymentService.updatePenaltyWaiver(req.params.id, { month, isGlobal: isGlobal !== false, memberId, reason }, req.user) });
     } catch (error) { next(error); }
   }
 
   static async deletePenaltyWaiver(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
-    try { if (!req.user) return next(createError('Authentication required.', 401)); await PaymentService.deletePenaltyWaiver(req.params.id, req.user); res.json({ success: true, message: 'Penalty waiver deleted.' }); } catch (error) { next(error); }
+    try { if (!req.user) return next(createError('Authentication required.', 401)); assertValidObjectId(req.params.id, 'penalty waiver ID'); await PaymentService.deletePenaltyWaiver(req.params.id, req.user); res.json({ success: true, message: 'Penalty waiver deleted.' }); } catch (error) { next(error); }
   }
 
   static async getGatewayRates(_req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
