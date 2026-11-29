@@ -627,6 +627,7 @@ export class InvestmentService {
     category?: string;
     externalEntity?: string;
     org?: string;
+    accountant?: string;
     search?: string;
     page?: number;
     limit?: number;
@@ -677,6 +678,23 @@ export class InvestmentService {
 
     const projects = await projectQuery.exec();
 
+    const projectIds = projects.map((p) => p._id);
+    const allFundings = await InvestmentFunding.find({ projectId: { $in: projectIds } })
+      .populate({
+        path: 'custodyAccountId',
+        select: 'name channel accountType holderId',
+        populate: { path: 'holderId', select: 'name accountantType' },
+      })
+      .lean();
+
+    const fundingsByProject = new Map<string, any[]>();
+    for (const f of allFundings as any[]) {
+      const pid = String(f.projectId);
+      const arr = fundingsByProject.get(pid) || [];
+      arr.push(f);
+      fundingsByProject.set(pid, arr);
+    }
+
     // Attach computed segmented calculation & metrics for each project
     const items = await Promise.all(
       projects.map(async (prj) => {
@@ -694,12 +712,34 @@ export class InvestmentService {
         const totalExpectedReturn = Math.round((originalPrincipal + (calculation.expectedProfitAccrued || 0)) * 100) / 100;
         const remainingDue = Math.max(0, Math.round((totalExpectedReturn - calculation.totalReturnReceived) * 100) / 100);
 
+        const pFundings = fundingsByProject.get(String(prj._id)) || [];
+        const contributorMap = new Map<string, { key: string; label: string; accountantType: string; accountType: string; amount: number }>();
+        for (const f of pFundings) {
+          const acc = f.custodyAccountId;
+          const isWallet = acc?.accountType === AccountType.EXTERNAL_WALLET;
+          const accType = isWallet ? 'WALLET' : (acc?.holderId?.accountantType || 'PRIMARY');
+          const label = isWallet ? (acc?.name || 'Wallet Reinvestment') : (acc?.holderId?.name || acc?.name || 'Accountant');
+          const key = isWallet ? 'WALLET' : `${accType}:${label}`;
+          const cur = contributorMap.get(key) || {
+            key,
+            label,
+            accountantType: accType,
+            accountType: acc?.accountType || 'ACCOUNTANT_CUSTODY',
+            amount: 0,
+          };
+          cur.amount += Number(f.amount || 0);
+          contributorMap.set(key, cur);
+        }
+
+        const accountantTotals = Array.from(contributorMap.values());
+
         return {
           ...prj.toObject(),
           status: prj.status === ProjectStatus.WITHDRAWAL_REQUESTED && calculation.outstandingPrincipal > 0
             ? ProjectStatus.WITHDRAWAL_REQUESTED
             : calculation.derivedStatus,
           calculation,
+          accountantTotals,
           metrics: {
             totalPrincipalReturned: calculation.totalPrincipalReturned,
             outstandingPrincipal: calculation.outstandingPrincipal,
@@ -727,14 +767,46 @@ export class InvestmentService {
       })
     );
 
-    const totalPages = limit > 0 ? Math.ceil(total / limit) : 1;
+    const accFilter = filters?.accountant?.trim().toUpperCase();
+    let filteredItems = items;
+    let accountantSummary: { accountantLabel: string; projectCount: number; jointProjectCount: number; totalInvestedByAccountant: number } | null = null;
+
+    if (accFilter) {
+      filteredItems = items.filter((item: any) =>
+        (item.accountantTotals || []).some(
+          (c: any) => c.amount > 0 && (c.accountantType === accFilter || c.label.toUpperCase().includes(accFilter))
+        )
+      );
+      let jointProjectCount = 0;
+      let totalInvestedByAccountant = 0;
+      let accountantLabel = accFilter === 'PRIMARY' ? 'Moin Uddin' : accFilter === 'ASSISTANT' ? 'Nurul Amin Samrat' : 'Wallet Reinvestment';
+      for (const item of filteredItems as any[]) {
+        const totals = item.accountantTotals || [];
+        if (totals.length > 1) jointProjectCount++;
+        const match = totals.find((c: any) => c.accountantType === accFilter || c.label.toUpperCase().includes(accFilter));
+        if (match) {
+          totalInvestedByAccountant += Number(match.amount || 0);
+          if (accFilter !== 'WALLET') accountantLabel = match.label;
+        }
+      }
+      accountantSummary = {
+        accountantLabel,
+        projectCount: filteredItems.length,
+        jointProjectCount,
+        totalInvestedByAccountant,
+      };
+    }
+
+    const totalCount = accFilter ? filteredItems.length : total;
+    const totalPages = limit > 0 ? Math.ceil(totalCount / limit) : 1;
 
     return {
-      items,
-      total,
+      items: filteredItems,
+      total: totalCount,
       page,
-      limit: limit > 0 ? limit : total,
+      limit: limit > 0 ? limit : totalCount,
       totalPages,
+      accountantSummary,
     };
   }
 
@@ -867,7 +939,7 @@ export class InvestmentService {
   static async getInvestmentStats(filter?: { startDate?: string | Date; endDate?: string | Date }) {
     const [projects, allReturns, fundings, reinvestments] = await Promise.all([
       InvestmentProject.find(),
-      InvestmentReturn.find(),
+      InvestmentReturn.find({ reversedAt: null }),
       InvestmentFunding.find(),
       Reinvestment.find(),
     ]);

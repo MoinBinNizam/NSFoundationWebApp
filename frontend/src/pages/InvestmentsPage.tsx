@@ -117,6 +117,13 @@ interface InvestmentProjectItem {
   plannedDuration?: string;
   createdAt: string;
   calculation?: ProjectCalculation;
+  accountantTotals?: Array<{
+    key: string;
+    label: string;
+    accountantType: string;
+    accountType: string;
+    amount: number;
+  }>;
   metrics: ProjectMetrics;
 }
 
@@ -331,6 +338,13 @@ export const InvestmentsPage: React.FC = () => {
   const [searchFilter, setSearchFilter] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
   const [orgFilter, setOrgFilter] = useState('');
+  const [accountantFilter, setAccountantFilter] = useState('');
+  const [accountantSummary, setAccountantSummary] = useState<{
+    accountantLabel: string;
+    projectCount: number;
+    jointProjectCount: number;
+    totalInvestedByAccountant: number;
+  } | null>(null);
 
   // Modals
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -431,7 +445,7 @@ export const InvestmentsPage: React.FC = () => {
 
   // Fetch Investment Projects (Server-side debounced search & pagination)
   const fetchProjects = useCallback(
-    async (p: number, search: string, status: string, cat: string, org: string) => {
+    async (p: number, search: string, status: string, cat: string, org: string, accountant = '') => {
       if (abortControllerRef.current) {
         abortControllerRef.current.abort();
       }
@@ -448,15 +462,17 @@ export const InvestmentsPage: React.FC = () => {
           params.append('org', org);
           params.append('externalEntity', org);
         }
+        if (accountant) params.append('accountant', accountant);
         params.append('page', String(p || 1));
         params.append('limit', '0');
 
         const res = await apiRequest<InvestmentProjectItem[]>(
           `/investments/projects?${params.toString()}`,
           { signal: controller.signal }
-        );
+        ) as any;
 
         setProjects(res.data || []);
+        setAccountantSummary(res.accountantSummary || null);
       } catch (err: unknown) {
         if ((err as Error)?.name === 'AbortError') return;
         console.error('Failed to load investment projects:', err);
@@ -488,11 +504,11 @@ export const InvestmentsPage: React.FC = () => {
   useEffect(() => {
     const timer = setTimeout(() => {
       setPage(1);
-      fetchProjects(1, searchFilter, statusFilter, categoryFilter, orgFilter);
+      fetchProjects(1, searchFilter, statusFilter, categoryFilter, orgFilter, accountantFilter);
     }, 400);
 
     return () => clearTimeout(timer);
-  }, [searchFilter, statusFilter, categoryFilter, orgFilter, fetchProjects]);
+  }, [searchFilter, statusFilter, categoryFilter, orgFilter, accountantFilter, fetchProjects]);
 
   useEffect(() => {
     fetchOverviewData();
@@ -971,7 +987,7 @@ export const InvestmentsPage: React.FC = () => {
           <button
             onClick={() => {
               fetchOverviewData();
-              fetchProjects(1, searchFilter, statusFilter, categoryFilter, orgFilter);
+              fetchProjects(1, searchFilter, statusFilter, categoryFilter, orgFilter, accountantFilter);
             }}
             disabled={loading}
             className="px-3 py-2 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded-lg text-sm font-medium transition-colors border border-gray-700 flex items-center gap-1.5"
@@ -983,16 +999,18 @@ export const InvestmentsPage: React.FC = () => {
 
           {isAccountant && (
             <>
-              {/* One-Click Sync from Excel Button */}
-              <button
-                onClick={handleSyncAuthoritativeExcel}
-                disabled={actionLoading}
-                className="px-3.5 py-2 bg-emerald-700/30 hover:bg-emerald-600/50 text-emerald-300 border border-emerald-500/40 rounded-lg text-sm font-medium transition-all shadow-lg shadow-emerald-900/20 flex items-center gap-2"
-                title={t('Synchronize all 20 real projects from NS Foundation Investments.xlsx')}
-              >
-                <FileSpreadsheet className="w-4 h-4 text-emerald-400" />
-                {t('Sync Excel (20 Projects)')}
-              </button>
+              {/* One-Click Sync from Excel Button (Super Admin migration utility only) */}
+              {user?.role === 'SUPER_ADMIN' && (
+                <button
+                  onClick={handleSyncAuthoritativeExcel}
+                  disabled={actionLoading}
+                  className="px-3.5 py-2 bg-emerald-700/30 hover:bg-emerald-600/50 text-emerald-300 border border-emerald-500/40 rounded-lg text-sm font-medium transition-all shadow-lg shadow-emerald-900/20 flex items-center gap-2"
+                  title={t('Synchronize all 20 real projects from NS Foundation Investments.xlsx')}
+                >
+                  <FileSpreadsheet className="w-4 h-4 text-emerald-400" />
+                  {t('Sync Excel (20 Projects)')}
+                </button>
+              )}
 
               {/* Record Installment Return Button */}
               <button
@@ -1157,9 +1175,9 @@ export const InvestmentsPage: React.FC = () => {
                 {stats.netRealizedProfit >= 0 ? '+' : ''}{formatMoney(stats.netRealizedProfit)}
               </span>
             </div>
-            <div className="mt-2 text-xs text-gray-400 flex items-center justify-between">
-              <span>Profit: +BDT {(stats.totalProfitRealized || 0).toLocaleString()}</span>
-              {stats.totalLosses > 0 && <span className="text-rose-400">Loss: -BDT {stats.totalLosses.toLocaleString()}</span>}
+            <div className="mt-2 text-xs text-gray-400 flex items-center justify-between gap-2">
+              <span>{t('Profit')}: +{formatMoney(stats.totalProfitRealized)}</span>
+              {stats.totalLosses > 0 && <span className="text-rose-400">{t('Loss')}: -{formatMoney(stats.totalLosses)}</span>}
             </div>
           </div>
         </div>
@@ -1340,8 +1358,8 @@ export const InvestmentsPage: React.FC = () => {
       </div>
 
       {/* Filter Bar */}
-      <div className="bg-[#111827] border border-white/10 rounded-xl p-4">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+      <div className="bg-[#111827] border border-white/10 rounded-xl p-4 space-y-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
           {/* Search */}
           <div className="relative">
             <Search className="w-4 h-4 text-gray-400 absolute left-3 top-2.5" />
@@ -1405,15 +1423,30 @@ export const InvestmentsPage: React.FC = () => {
             </select>
           </div>
 
+          {/* Accountant Filter */}
+          <div>
+            <select
+              value={accountantFilter}
+              onChange={(e) => setAccountantFilter(e.target.value)}
+              className="w-full bg-[#1F2937] border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-200 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            >
+              <option value="">{t('All Accountants')}</option>
+              <option value="PRIMARY">Moin Uddin ({t('Primary Accountant')})</option>
+              <option value="ASSISTANT">Nurul Amin Samrat ({t('Assistant Accountant')})</option>
+              <option value="WALLET">{t('Wallet Reinvestment')}</option>
+            </select>
+          </div>
+
           {/* Reset button */}
           <div className="flex items-center">
-            {(searchFilter || statusFilter || categoryFilter || orgFilter) ? (
+            {(searchFilter || statusFilter || categoryFilter || orgFilter || accountantFilter) ? (
               <button
                 onClick={() => {
                   setSearchFilter('');
                   setStatusFilter('');
                   setCategoryFilter('');
                   setOrgFilter('');
+                  setAccountantFilter('');
                 }}
                 className="text-xs text-emerald-400 hover:text-emerald-300 font-medium px-2 py-1 flex items-center gap-1"
               >
@@ -1427,6 +1460,26 @@ export const InvestmentsPage: React.FC = () => {
             )}
           </div>
         </div>
+
+        {/* Dynamic Accountant Investment Summary Banner */}
+        {accountantFilter && accountantSummary && (
+          <div className="pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="badge badge-role" data-localization-skip>{accountantSummary.accountantLabel}</span>
+              <span className="text-gray-300">
+                {t('Projects')}: <b className="text-white">{accountantSummary.projectCount}</b>
+              </span>
+              {accountantSummary.jointProjectCount > 0 && (
+                <span className="text-indigo-300">
+                  ({t('Joint Projects')}: <b className="text-white">{accountantSummary.jointProjectCount}</b>)
+                </span>
+              )}
+            </div>
+            <div className="text-gray-300">
+              {t('Invested by Accountant')}: <b className="font-mono text-sm text-emerald-300">{formatMoney(accountantSummary.totalInvestedByAccountant)}</b>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Active Project Functional Actions Bar (Appears when any project is clicked) */}
@@ -1673,7 +1726,23 @@ export const InvestmentsPage: React.FC = () => {
                         {/* Paid By / Source */}
                         <td className="py-3 px-3.5">
                           <div className="flex flex-col gap-0.5 text-[11px]">
-                            {m.fundingSourceType === 'REINVESTMENT' ? (
+                            {(prj.accountantTotals && prj.accountantTotals.length > 0) ? (
+                              <>
+                                {prj.accountantTotals.length > 1 && (
+                                  <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-300">{t('Co-invested')}</span>
+                                )}
+                                {prj.accountantTotals.map((c) => (
+                                  <span
+                                    key={c.key}
+                                    className={`font-medium ${
+                                      c.accountantType === 'WALLET' ? 'text-emerald-300' : 'text-blue-300'
+                                    } ${accountantFilter && (c.accountantType === accountantFilter) ? 'font-bold underline decoration-emerald-400/60' : ''}`}
+                                  >
+                                    <span data-localization-skip>{c.label}</span>: {formatMoney(c.amount)}
+                                  </span>
+                                ))}
+                              </>
+                            ) : m.fundingSourceType === 'REINVESTMENT' ? (
                               <span className="text-emerald-300 font-medium flex items-center gap-1">
                                 <Wallet className="w-3 h-3 text-emerald-400 shrink-0" />
                                 {t('Wallet Reinvest')}: {formatMoney(prj.walletReinvestedAmount || prj.totalFunded)}
@@ -1896,6 +1965,18 @@ export const InvestmentsPage: React.FC = () => {
                             </span>
                           )}
                         </div>
+                        {prj.accountantTotals && prj.accountantTotals.length > 0 && (
+                          <div className="mt-2 pt-2 border-t border-white/10 flex flex-wrap gap-1.5">
+                            {prj.accountantTotals.map((c) => (
+                              <span
+                                key={c.key}
+                                className="text-[10px] px-2 py-0.5 rounded bg-white/[0.04] border border-white/10 text-gray-200 font-mono"
+                              >
+                                <span data-localization-skip>{c.label}</span>: {formatMoney(c.amount)}
+                              </span>
+                            ))}
+                          </div>
+                        )}
                       </div>
 
                       {/* Hungry Birds Special Installments Banner */}

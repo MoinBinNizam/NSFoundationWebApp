@@ -34,7 +34,7 @@ export class InvestmentController {
    */
   static async listProjects(req: Request, res: Response, next: NextFunction) {
     try {
-      const { status, category, externalEntity, org, search, page, limit, asOfDate } = req.query;
+      const { status, category, externalEntity, org, accountant, search, page, limit, asOfDate } = req.query;
       const targetOrg = org || externalEntity;
 
       const result = await InvestmentService.getProjects({
@@ -42,6 +42,7 @@ export class InvestmentController {
         category: category ? String(category) : undefined,
         externalEntity: targetOrg ? String(targetOrg) : undefined,
         org: targetOrg ? String(targetOrg) : undefined,
+        accountant: accountant ? String(accountant) : undefined,
         search: search ? String(search) : undefined,
         page: page !== undefined ? Number(page) : undefined,
         limit: limit !== undefined ? Number(limit) : undefined,
@@ -56,6 +57,7 @@ export class InvestmentController {
         page: result.page,
         limit: result.limit,
         totalPages: result.totalPages,
+        accountantSummary: result.accountantSummary,
         pagination: {
           total: result.total,
           page: result.page,

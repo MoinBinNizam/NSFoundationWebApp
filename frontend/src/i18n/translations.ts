@@ -2218,6 +2218,10 @@ export const bangla: Record<string, string> = {
   'Total Spent': 'মোট খরচ',
   'Custody Balance': 'কাস্টডি ব্যালেন্স',
   'Insufficient custody balance for new expenses': 'নতুন খরচের জন্য পর্যাপ্ত কাস্টডি ব্যালেন্স নেই',
+  'All Accountants': 'সকল হিসাবরক্ষক',
+  'Joint Projects': 'যৌথ বিনিয়োগ প্রকল্প',
+  'Invested by Accountant': 'হিসাবরক্ষক কর্তৃক বিনিয়োগ',
+  'Co-invested': 'যৌথ বিনিয়োগ',
 };
 
 export const englishFromBangla = Object.fromEntries(Object.entries(bangla).map(([english, bengali]) => [bengali, english]));
