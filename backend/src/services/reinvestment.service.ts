@@ -25,10 +25,19 @@ function actorId(user: IUser): Types.ObjectId {
 
 function positiveAmount(value: unknown, fieldName: string): number {
   const amount = Number(value);
-  if (!Number.isFinite(amount) || amount <= 0) {
-    throw createError(`${fieldName} must be greater than 0`, 400);
+  if (!Number.isFinite(amount) || amount <= 0 || amount > 1_000_000_000) {
+    throw createError(`${fieldName} must be between 0.01 and 1,000,000,000`, 400);
   }
   return amount;
+}
+
+function sanitizeText(value: unknown, maxLen = 500): string {
+  if (typeof value !== 'string') return '';
+  return value
+    .replace(/[\u0000-\u001F\u007F]/g, ' ')
+    .replace(/<[^>]*>/g, '')
+    .trim()
+    .slice(0, maxLen);
 }
 
 async function refreshBalance(account: { _id: Types.ObjectId; cachedBalance: number; save: () => Promise<unknown> }) {
@@ -182,7 +191,10 @@ export class ReinvestmentService {
   ) {
     const walletAmount = positiveAmount(input.reinvestedAmount, 'reinvestedAmount');
     const newAccountantFunds = Number(input.newAccountantFunds) || 0;
-    if (newAccountantFunds < 0) throw createError('newAccountantFunds cannot be negative', 400);
+    if (!Number.isFinite(newAccountantFunds) || newAccountantFunds < 0 || newAccountantFunds > 1_000_000_000) {
+      throw createError('newAccountantFunds must be between 0 and 1,000,000,000', 400);
+    }
+    const cleanNotes = sanitizeText(input.notes, 500);
     if (input.sourceProjectId && input.sourceProjectId === input.destinationProjectId) {
       throw createError('Source and destination projects must be different', 400);
     }
@@ -235,7 +247,7 @@ export class ReinvestmentService {
       newAccountantFunds,
       newAccountantCustodyAccountId: accountantAccount?._id ?? null,
       date,
-      notes: input.notes?.trim() || `Wallet reinvestment from ${sourceLabel} to ${destinationProject.projectId}`,
+      notes: cleanNotes || `Wallet reinvestment from ${sourceLabel} to ${destinationProject.projectId}`,
       approvedBy: performedBy,
     });
 
@@ -321,13 +333,14 @@ export class ReinvestmentService {
       throw createError('Destination must be an active accountant custody account', 400);
     }
     const amount = positiveAmount(input.amount, 'amount');
+    const cleanPurpose = sanitizeText(input.notes, 500) || `Wallet liquidation from ${wallet.name}`;
     const result = await CustodyService.transferFunds({
       sourceAccountId: wallet._id.toString(),
       destinationAccountId: destination._id.toString(),
       amount,
       date: input.date,
-      purpose: input.notes?.trim() || `Wallet liquidation from ${wallet.name}`,
-      reason: input.notes?.trim() || `Wallet liquidation from ${wallet.name}`,
+      purpose: cleanPurpose,
+      reason: cleanPurpose,
     }, actingUser);
 
     await AuditLog.create({
@@ -674,6 +687,187 @@ export class ReinvestmentService {
       netRealizedProfit: totalProfitRealized - totalLossRealized,
       totalProjectsCount: projects.length,
       reinvestedProjectsCount: Math.max(reinvestedProjectsCount, chains.length),
+    };
+  }
+
+  static async getAccountantImpactSummary() {
+    const [accountantAccounts, walletAccounts, projects, fundings, returns] = await Promise.all([
+      CustodyAccount.find({ accountType: AccountType.ACCOUNTANT_CUSTODY, isActive: true })
+        .populate('holderId', 'name email accountantType')
+        .sort({ name: 1 })
+        .lean(),
+      CustodyAccount.find({ accountType: AccountType.EXTERNAL_WALLET }).select('_id name').lean(),
+      InvestmentProject.find().sort({ startDate: -1, createdAt: -1 }).lean(),
+      InvestmentFunding.find()
+        .populate({
+          path: 'custodyAccountId',
+          select: 'name channel accountType holderId',
+          populate: { path: 'holderId', select: 'name accountantType' },
+        })
+        .sort({ date: -1 })
+        .lean(),
+      InvestmentReturn.find({ reversedAt: null })
+        .populate({
+          path: 'destinationCustodyAccountId',
+          select: 'name channel accountType holderId',
+          populate: { path: 'holderId', select: 'name accountantType' },
+        })
+        .sort({ maturityDate: -1 })
+        .lean(),
+    ]);
+
+    const walletIds = walletAccounts.map((w) => w._id);
+    const accIds = accountantAccounts.map((a) => a._id);
+
+    const [accMovements, walletLiquidations] = await Promise.all([
+      CustodyMovement.find({
+        custodyAccountId: { $in: accIds },
+        sourceType: { $in: [MovementSourceType.INVESTMENT_FUNDING, MovementSourceType.INVESTMENT_RETURN, MovementSourceType.INTERNAL_TRANSFER] },
+      }).lean(),
+      CustodyMovement.find({
+        custodyAccountId: { $in: walletIds },
+        movementType: MovementType.OUT,
+        sourceType: MovementSourceType.INTERNAL_TRANSFER,
+      }).lean(),
+    ]);
+
+    const walletTransferRefs = new Set(
+      (walletLiquidations as any[]).map((m) => String(m.sourceRefId || '')).filter(Boolean)
+    );
+
+    const accountsSummary = await Promise.all(
+      (accountantAccounts as any[]).map(async (acc) => {
+        const bal = await CustodyService.getDerivedAccountBalance(acc._id);
+        const accIdStr = String(acc._id);
+        let investedOut = 0;
+        let returnsIn = 0;
+        let liquidatedIn = 0;
+
+        for (const m of accMovements as any[]) {
+          if (String(m.custodyAccountId) !== accIdStr) continue;
+          const amt = Number(m.amount || 0);
+          if (m.sourceType === MovementSourceType.INVESTMENT_FUNDING && m.movementType === MovementType.OUT) {
+            investedOut += amt;
+          } else if (m.sourceType === MovementSourceType.INVESTMENT_RETURN && m.movementType === MovementType.IN) {
+            returnsIn += amt;
+          } else if (
+            m.sourceType === MovementSourceType.INTERNAL_TRANSFER &&
+            m.movementType === MovementType.IN &&
+            (walletTransferRefs.has(String(m.sourceRefId || '')) || /wallet|liquidation/i.test(String(m.description || '')))
+          ) {
+            liquidatedIn += amt;
+          }
+        }
+
+        const netImpact = returnsIn + liquidatedIn - investedOut;
+        return {
+          accountId: accIdStr,
+          accountName: acc.name,
+          channel: acc.channel,
+          accountantName: acc.holderId?.name || acc.name,
+          accountantType: acc.holderId?.accountantType || 'PRIMARY',
+          currentBalance: bal.currentBalance,
+          investedOut,
+          returnsIn,
+          liquidatedIn,
+          netImpact,
+        };
+      })
+    );
+
+    const accountantGroupMap = new Map<string, {
+      accountantName: string;
+      accountantType: string;
+      currentBalance: number;
+      investedOut: number;
+      returnsIn: number;
+      liquidatedIn: number;
+      netImpact: number;
+      accountsCount: number;
+    }>();
+
+    for (const a of accountsSummary) {
+      const cur = accountantGroupMap.get(a.accountantName) || {
+        accountantName: a.accountantName,
+        accountantType: a.accountantType,
+        currentBalance: 0,
+        investedOut: 0,
+        returnsIn: 0,
+        liquidatedIn: 0,
+        netImpact: 0,
+        accountsCount: 0,
+      };
+      cur.currentBalance += a.currentBalance;
+      cur.investedOut += a.investedOut;
+      cur.returnsIn += a.returnsIn;
+      cur.liquidatedIn += a.liquidatedIn;
+      cur.netImpact += a.netImpact;
+      cur.accountsCount += 1;
+      accountantGroupMap.set(a.accountantName, cur);
+    }
+
+    const fundingsByProject = new Map<string, any[]>();
+    for (const f of fundings as any[]) {
+      const pid = String(f.projectId);
+      const list = fundingsByProject.get(pid) || [];
+      list.push({
+        accountName: f.custodyAccountId?.name || 'Unknown Account',
+        accountantName: f.custodyAccountId?.holderId?.name || f.custodyAccountId?.name || 'Wallet',
+        accountType: f.custodyAccountId?.accountType || 'ACCOUNTANT_CUSTODY',
+        channel: f.custodyAccountId?.channel || '',
+        amount: Number(f.amount || 0),
+        date: f.date,
+      });
+      fundingsByProject.set(pid, list);
+    }
+
+    const returnsByProject = new Map<string, any[]>();
+    for (const r of returns as any[]) {
+      const pid = String(r.projectId);
+      const list = returnsByProject.get(pid) || [];
+      list.push({
+        accountName: r.destinationCustodyAccountId?.name || r.destinationType || 'Wallet',
+        accountantName: r.destinationCustodyAccountId?.holderId?.name || r.destinationCustodyAccountId?.name || 'External Wallet',
+        accountType: r.destinationCustodyAccountId?.accountType || r.destinationType || 'EXTERNAL_WALLET',
+        principalReturned: Number(r.principalReturned || 0),
+        actualProfit: Number(r.actualProfit || 0),
+        actualLoss: Number(r.actualLoss || 0),
+        totalReturn: Number(r.totalReturn || 0),
+        date: r.maturityDate || r.createdAt,
+      });
+      returnsByProject.set(pid, list);
+    }
+
+    const projectFlows = (projects as any[]).map((p) => {
+      const pid = String(p._id);
+      const pFundings = fundingsByProject.get(pid) || [];
+      const pReturns = returnsByProject.get(pid) || [];
+      const principalReturned = pReturns.reduce((s, r) => s + r.principalReturned, 0);
+      const actualProfit = pReturns.reduce((s, r) => s + r.actualProfit, 0);
+      const actualLoss = pReturns.reduce((s, r) => s + r.actualLoss, 0);
+      const totalFunded = Number(p.totalFunded || 0);
+      return {
+        _id: pid,
+        projectId: p.projectId,
+        name: p.name,
+        status: p.status,
+        externalEntity: p.externalEntity || '',
+        totalFunded,
+        accountantFundedAmount: Number(p.accountantFundedAmount || 0),
+        walletReinvestedAmount: Number(p.walletReinvestedAmount || 0),
+        principalReturned,
+        actualProfit,
+        actualLoss,
+        remainingPrincipal: Math.max(0, totalFunded - principalReturned),
+        fundings: pFundings,
+        returns: pReturns,
+      };
+    });
+
+    return {
+      accountants: Array.from(accountantGroupMap.values()),
+      accounts: accountsSummary,
+      projectFlows,
     };
   }
 

@@ -28,11 +28,25 @@ export class ReinvestmentController {
   }
 
   static async listChains(req: Request, res: Response, next: NextFunction) {
-    try { res.json({ success: true, data: await ReinvestmentService.getReinvestmentChains(req.query.projectId ? String(req.query.projectId) : undefined) }); } catch (error) { next(error); }
+    try {
+      const projectId = req.query.projectId ? String(req.query.projectId) : undefined;
+      if (projectId) assertValidObjectId(projectId, 'project ID');
+      res.json({ success: true, data: await ReinvestmentService.getReinvestmentChains(projectId) });
+    } catch (error) { next(error); }
   }
 
   static async getLineage(req: Request, res: Response, next: NextFunction) {
-    try { res.json({ success: true, data: await ReinvestmentService.getWalletToProjectLineage(req.query.walletId ? String(req.query.walletId) : undefined) }); } catch (error) { next(error); }
+    try {
+      const walletId = req.query.walletId ? String(req.query.walletId) : undefined;
+      if (walletId) assertValidObjectId(walletId, 'wallet ID');
+      res.json({ success: true, data: await ReinvestmentService.getWalletToProjectLineage(walletId) });
+    } catch (error) { next(error); }
+  }
+
+  static async getAccountantImpact(_req: Request, res: Response, next: NextFunction) {
+    try {
+      res.json({ success: true, data: await ReinvestmentService.getAccountantImpactSummary() });
+    } catch (error) { next(error); }
   }
 
   static async getAudit(req: Request, res: Response, next: NextFunction) {
