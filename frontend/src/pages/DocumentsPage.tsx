@@ -297,8 +297,9 @@ export const DocumentsPage: React.FC = () => {
     );
   }, [members, memberSearch]);
 
-  // Generic PDF Downloader
-  const downloadPdf = async (path: string, fileName: string) => {
+  // Generic PDF Downloader / Viewer
+  const downloadPdf = async (path: string, fileName: string, mode: 'download' | 'view' = 'download') => {
+    const previewWin = mode === 'view' ? window.open('', '_blank') : null;
     try {
       setIsDownloadingPdf(true);
       setError('');
@@ -315,14 +316,25 @@ export const DocumentsPage: React.FC = () => {
         throw new Error(errJson?.message || t('The requested document is not available for this account or reporting period.'));
       }
       const blob = await response.blob();
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = fileName;
-      link.click();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-      setSuccessNotice(`${fileName} ${language === 'bn' ? 'সফলভাবে ডাউনলোড হয়েছে।' : 'downloaded successfully.'}`);
+      const pdfBlob = blob.type === 'application/pdf' ? blob : new Blob([blob], { type: 'application/pdf' });
+      const url = URL.createObjectURL(pdfBlob);
+      if (mode === 'view') {
+        if (previewWin && !previewWin.closed) {
+          previewWin.location.href = url;
+        } else {
+          window.open(url, '_blank', 'noopener,noreferrer');
+        }
+        window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+      } else {
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = fileName;
+        link.click();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+        setSuccessNotice(`${fileName} ${language === 'bn' ? 'সফলভাবে ডাউনলোড হয়েছে।' : 'downloaded successfully.'}`);
+      }
     } catch (err: unknown) {
+      if (previewWin && !previewWin.closed) previewWin.close();
       setError((err as Error).message || 'Failed to download document');
     } finally {
       setIsDownloadingPdf(false);
@@ -911,7 +923,12 @@ export const DocumentsPage: React.FC = () => {
                             <div className="flex items-center justify-end gap-2" onClick={(e) => e.stopPropagation()}>
                               <button
                                 type="button"
-                                onClick={() => handleViewMemberStatement(m._id)}
+                                onClick={() => {
+                                  const cleanName = (m.name || '').trim().replace(/[^a-zA-Z0-9\u0980-\u09FF]+/g, '_');
+                                  const fileName = `Statement_${m.memberId}_${cleanName}_${year}.pdf`;
+                                  setSelectedMemberId(m._id);
+                                  downloadPdf(`/members/${m._id || m.memberId}/statement.pdf`, fileName, 'view');
+                                }}
                                 className="btn btn-secondary btn-sm text-xs py-1 px-2.5"
                                 title={t('View Statement')}
                               >
