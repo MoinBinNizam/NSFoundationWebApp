@@ -2222,6 +2222,11 @@ export const bangla: Record<string, string> = {
   'Joint Projects': 'যৌথ বিনিয়োগ প্রকল্প',
   'Invested by Accountant': 'হিসাবরক্ষক কর্তৃক বিনিয়োগ',
   'Co-invested': 'যৌথ বিনিয়োগ',
+  'Solo': 'একক',
+  'Combined Capital': 'সমন্বিত মোট মূলধন',
+  'Co-Investor Breakdown': 'যৌথ বিনিয়োগকারী বণ্টন',
+  'Exact capital contributed across these projects': 'এই প্রকল্পগুলোতে একাউন্টেন্টের নিজস্ব বিনিয়োগ',
+  'Total funded capital including co-investors': 'সহ-বিনিয়োগকারীসহ প্রকল্পগুলোর মোট মূলধন',
 };
 
 export const englishFromBangla = Object.fromEntries(Object.entries(bangla).map(([english, bengali]) => [bengali, english]));

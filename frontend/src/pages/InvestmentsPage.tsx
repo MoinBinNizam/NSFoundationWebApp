@@ -342,8 +342,11 @@ export const InvestmentsPage: React.FC = () => {
   const [accountantSummary, setAccountantSummary] = useState<{
     accountantLabel: string;
     projectCount: number;
+    soloProjectCount?: number;
     jointProjectCount: number;
     totalInvestedByAccountant: number;
+    totalPortfolioCapitalOfFilteredProjects?: number;
+    coInvestorTotals?: Array<{ label: string; accountantType: string; amount: number }>;
   } | null>(null);
 
   // Modals
@@ -1461,26 +1464,62 @@ export const InvestmentsPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Dynamic Accountant Investment Summary Banner */}
-        {accountantFilter && accountantSummary && (
-          <div className="pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-3 text-xs">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="badge badge-role" data-localization-skip>{accountantSummary.accountantLabel}</span>
-              <span className="text-gray-300">
-                {t('Projects')}: <b className="text-white">{accountantSummary.projectCount}</b>
-              </span>
-              {accountantSummary.jointProjectCount > 0 && (
-                <span className="text-indigo-300">
-                  ({t('Joint Projects')}: <b className="text-white">{accountantSummary.jointProjectCount}</b>)
-                </span>
-              )}
-            </div>
-            <div className="text-gray-300">
-              {t('Invested by Accountant')}: <b className="font-mono text-sm text-emerald-300">{formatMoney(accountantSummary.totalInvestedByAccountant)}</b>
+      </div>
+
+      {/* Dynamic Accountant Portfolio Summary Cards */}
+      {accountantFilter && accountantSummary && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
+          <div className="glass-card p-4 min-w-0 overflow-hidden border-l-4 border-l-blue-500">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-blue-300" data-localization-skip>
+              {accountantSummary.accountantLabel}
+            </p>
+            <p className="mt-1.5 summary-card-value text-white">
+              {accountantSummary.projectCount} {t('Projects')}
+            </p>
+            <p className="mt-1 text-[11px] text-gray-400">
+              {t('Solo')}: {accountantSummary.soloProjectCount ?? 0} · {t('Joint Projects')}: {accountantSummary.jointProjectCount}
+            </p>
+          </div>
+
+          <div className="glass-card p-4 min-w-0 overflow-hidden border-l-4 border-l-emerald-500">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-300">
+              {t('Invested by Accountant')}
+            </p>
+            <p className="mt-1.5 summary-card-value text-emerald-300">
+              {formatMoney(accountantSummary.totalInvestedByAccountant)}
+            </p>
+            <p className="mt-1 text-[11px] text-gray-400">
+              {t('Exact capital contributed across these projects')}
+            </p>
+          </div>
+
+          <div className="glass-card p-4 min-w-0 overflow-hidden border-l-4 border-l-indigo-500">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-indigo-300">
+              {t('Combined Capital')}
+            </p>
+            <p className="mt-1.5 summary-card-value text-white">
+              {formatMoney(accountantSummary.totalPortfolioCapitalOfFilteredProjects ?? accountantSummary.totalInvestedByAccountant)}
+            </p>
+            <p className="mt-1 text-[11px] text-gray-400">
+              {t('Total funded capital including co-investors')}
+            </p>
+          </div>
+
+          <div className="glass-card p-4 min-w-0 overflow-hidden border-l-4 border-l-amber-500">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
+              {t('Co-Investor Breakdown')}
+            </p>
+            <div className="mt-1.5 space-y-1 text-xs">
+              {(accountantSummary.coInvestorTotals || []).map((c) => (
+                <div key={`${c.accountantType}:${c.label}`} className="flex items-center justify-between gap-2">
+                  <span className="text-gray-300 truncate" data-localization-skip>{c.label}</span>
+                  <span className="font-mono font-bold text-white shrink-0">{formatMoney(c.amount)}</span>
+                </div>
+              ))}
             </div>
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
       {/* Active Project Functional Actions Bar (Appears when any project is clicked) */}
       {selectedProject && (

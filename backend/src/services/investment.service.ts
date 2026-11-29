@@ -769,7 +769,15 @@ export class InvestmentService {
 
     const accFilter = filters?.accountant?.trim().toUpperCase();
     let filteredItems = items;
-    let accountantSummary: { accountantLabel: string; projectCount: number; jointProjectCount: number; totalInvestedByAccountant: number } | null = null;
+    let accountantSummary: {
+      accountantLabel: string;
+      projectCount: number;
+      soloProjectCount: number;
+      jointProjectCount: number;
+      totalInvestedByAccountant: number;
+      totalPortfolioCapitalOfFilteredProjects: number;
+      coInvestorTotals: Array<{ label: string; accountantType: string; amount: number }>;
+    } | null = null;
 
     if (accFilter) {
       filteredItems = items.filter((item: any) =>
@@ -779,10 +787,19 @@ export class InvestmentService {
       );
       let jointProjectCount = 0;
       let totalInvestedByAccountant = 0;
+      let totalPortfolioCapitalOfFilteredProjects = 0;
+      const coInvestorMap = new Map<string, { label: string; accountantType: string; amount: number }>();
       let accountantLabel = accFilter === 'PRIMARY' ? 'Moin Uddin' : accFilter === 'ASSISTANT' ? 'Nurul Amin Samrat' : 'Wallet Reinvestment';
       for (const item of filteredItems as any[]) {
         const totals = item.accountantTotals || [];
         if (totals.length > 1) jointProjectCount++;
+        totalPortfolioCapitalOfFilteredProjects += Number(item.totalFunded || item.targetPrincipal || 0);
+        for (const c of totals) {
+          const k = `${c.accountantType}:${c.label}`;
+          const cur = coInvestorMap.get(k) || { label: c.label, accountantType: c.accountantType, amount: 0 };
+          cur.amount += Number(c.amount || 0);
+          coInvestorMap.set(k, cur);
+        }
         const match = totals.find((c: any) => c.accountantType === accFilter || c.label.toUpperCase().includes(accFilter));
         if (match) {
           totalInvestedByAccountant += Number(match.amount || 0);
@@ -792,8 +809,11 @@ export class InvestmentService {
       accountantSummary = {
         accountantLabel,
         projectCount: filteredItems.length,
+        soloProjectCount: Math.max(0, filteredItems.length - jointProjectCount),
         jointProjectCount,
         totalInvestedByAccountant,
+        totalPortfolioCapitalOfFilteredProjects,
+        coInvestorTotals: Array.from(coInvestorMap.values()).sort((a, b) => b.amount - a.amount),
       };
     }
 
