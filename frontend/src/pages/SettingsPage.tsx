@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { formatMoney } from "../utils/formatters";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -175,11 +176,7 @@ export const MODULE_DEFINITIONS = [
   },
 ];
 
-const money = new Intl.NumberFormat("en-BD", {
-  style: "currency",
-  currency: "BDT",
-  maximumFractionDigits: 0,
-});
+const money = { format: (value: number) => formatMoney(value) };
 
 const MONTH_NAMES = [
   "January", "February", "March", "April", "May", "June",

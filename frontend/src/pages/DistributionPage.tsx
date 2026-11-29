@@ -1,8 +1,10 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { apiRequest, getApiUrl, getAuthToken } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
 import { groupCustodyAccounts } from '../utils/custodyUtils';
+import { TableScrollControls } from '../components/TableScrollControls';
+import { formatMoney as money } from '../utils/formatters';
 import {
   PieChart,
   Calendar,
@@ -105,10 +107,8 @@ interface DistributionBatchItem {
   notes?: string;
 }
 
-const money = (amount: unknown) =>
-  `BDT  ${Number(amount || 0).toLocaleString('en-BD', { maximumFractionDigits: 2 })}`;
-
 export const DistributionPage: React.FC = () => {
+  const distPreviewTableRef = useRef<HTMLDivElement>(null);
   const { user } = useAuth();
   const { t } = usePreferences();
   const isSuperAdmin = user?.role === 'SUPER_ADMIN';
@@ -693,6 +693,7 @@ export const DistributionPage: React.FC = () => {
                   </div>
 
                   <div className="flex items-center gap-2 flex-wrap">
+                    <TableScrollControls containerRef={distPreviewTableRef} />
                     <div className="relative">
                       <Search
                         size={15}
@@ -712,7 +713,7 @@ export const DistributionPage: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="overflow-x-auto">
+                <div ref={distPreviewTableRef} className="table-container overflow-x-auto">
                   <table className="data-table">
                     <thead>
                       <tr>
@@ -993,7 +994,7 @@ export const DistributionPage: React.FC = () => {
                   <span>Member Settlement Records ({batchDetails.distributions.length})</span>
                 </h3>
 
-                <div className="overflow-x-auto">
+                <div ref={distPreviewTableRef} className="table-container overflow-x-auto">
                   <table className="data-table">
                     <thead>
                       <tr>

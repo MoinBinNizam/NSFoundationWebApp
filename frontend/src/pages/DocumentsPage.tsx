@@ -28,6 +28,7 @@ import { useLogo } from '../context/LogoContext';
 import { BrandLogo } from '../components/BrandLogo';
 import { ModuleGuide } from '../components/ModuleGuide';
 import { TableScrollControls } from '../components/TableScrollControls';
+import { formatMoney as money } from '../utils/formatters';
 import { apiRequest, getApiUrl, getAuthToken } from '../services/api';
 import {
   downloadMemberReportImage,
@@ -245,13 +246,6 @@ export const DocumentsPage: React.FC = () => {
       mounted = false;
     };
   }, [activeTab, year, user?.role]);
-
-  // Format currency
-  const money = (val: number | undefined | null) =>
-    `৳ ${(Number(val) || 0).toLocaleString('en-IN', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    })}`;
 
   const monthLabels: Record<string, string> = {
     '01': 'জানুয়ারি',

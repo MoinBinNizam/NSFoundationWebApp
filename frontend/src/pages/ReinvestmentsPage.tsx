@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { apiRequest } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
+import { formatMoney as money } from '../utils/formatters';
 import { ArrowRight, BanknoteArrowDown, CircleDollarSign, Eye, Landmark, RefreshCw, Repeat2, WalletCards, X } from 'lucide-react';
 
 interface Wallet {
@@ -65,7 +66,6 @@ interface Stats {
   totalReinvestmentEvents: number;
 }
 
-const money = (amount: number) => `BDT ${Number(amount || 0).toLocaleString('en-BD', { maximumFractionDigits: 2 })}`;
 const today = () => new Date().toISOString().slice(0, 10);
 
 export const ReinvestmentsPage: React.FC = () => {

@@ -97,9 +97,11 @@ Defined in `frontend/src/components/Layout.tsx` and `frontend/src/index.css`:
    - Inputs use `font-size: 16px` on mobile to prevent iOS Safari auto-zoom.
    - Header buttons must never wrap or overflow off-screen (`shrink-0`, compact widths on mobile).
    - **Global Summary Card Data Standard**: All module summary/KPI card figures must use `.summary-card-value` (`frontend/src/index.css`) inside `min-w-0 overflow-hidden` cards so data font sizes (`17px` mobile → `18px` `sm` → `19px` `lg` → `20px` `xl`, `font-weight: 800`, `tabular-nums`, `overflow-wrap: anywhere`) stay uniform across every module and never overflow on laptop screens.
-   - **Ideal List Table Standard (Modeled on `Dues Schedule & Member Obligation`)**:
+   - **Global Floating-Point Currency Standard**: All monetary amounts (including summary cards, tables, modals, and totals) must use `formatMoney()` (`money` alias) from `frontend/src/utils/formatters.ts` (`minimumFractionDigits: 2, maximumFractionDigits: 2`, `৳` prefix) so fractional numbers are always displayed accurately.
+   - **Ideal List Table & Scroll Standard (Modeled on `Dues Schedule & Member Obligation`)**:
      - Every list/directory table must sit inside `.table-container` (with `.glass-card`) and use `.data-table` with an appropriate `min-w-[...]`.
      - Column headers (`<th>`) use `.data-table th` global padding (`14px 18px`), `white-space: normal`, `line-height: 1.35`, and `vertical-align: bottom` so multi-word column titles wrap cleanly onto multi-line headers instead of stretching columns with `whitespace-nowrap`.
+     - Attach a `useRef<HTMLDivElement>(null)` to `.table-container` and place `<TableScrollControls containerRef={ref} />` right-aligned in the section header flex bar immediately above every essential wide table.
 
 ---
 

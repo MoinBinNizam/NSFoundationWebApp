@@ -5,6 +5,7 @@ import { usePreferences } from '../context/PreferencesContext';
 import { groupCustodyAccounts } from '../utils/custodyUtils';
 import { ModuleGuide } from '../components/ModuleGuide';
 import { TableScrollControls } from '../components/TableScrollControls';
+import { formatMoney } from '../utils/formatters';
 import {
   TrendingUp,
   Plus,
@@ -252,14 +253,6 @@ export const InvestmentsPage: React.FC = () => {
   const [selectedProject, setSelectedProject] = useState<InvestmentProjectItem | null>(null);
 
   // Localization Helpers
-  const formatMoney = useCallback(
-    (amount: number | undefined | null) => {
-      const val = Math.round(Number(amount) || 0);
-      return language === 'bn' ? `৳ ${val.toLocaleString('en-US')}` : `BDT ${val.toLocaleString('en-US')}`;
-    },
-    [language]
-  );
-
   const formatDate = useCallback(
     (dateStr?: string) => {
       if (!dateStr) return '—';
@@ -1090,7 +1083,7 @@ export const InvestmentsPage: React.FC = () => {
             </div>
             <div className="mt-2 flex items-baseline gap-2">
               <span className="summary-card-value text-white tracking-tight">
-                BDT {(stats.totalCapitalInvested || 0).toLocaleString()}
+                {formatMoney(stats.totalCapitalInvested)}
               </span>
             </div>
             <div className="mt-2 text-xs text-emerald-400 flex items-center gap-1">
@@ -1111,7 +1104,7 @@ export const InvestmentsPage: React.FC = () => {
             </div>
             <div className="mt-2">
               <span className="summary-card-value text-blue-300 tracking-tight">
-                BDT {(stats.activeDeployedCapital || 0).toLocaleString()}
+                {formatMoney(stats.activeDeployedCapital)}
               </span>
             </div>
             <div className="mt-2 text-xs text-gray-400">
@@ -1131,7 +1124,7 @@ export const InvestmentsPage: React.FC = () => {
             </div>
             <div className="mt-2">
               <span className="summary-card-value text-purple-300 tracking-tight">
-                BDT {(stats.totalPrincipalReturned || 0).toLocaleString()}
+                {formatMoney(stats.totalPrincipalReturned)}
               </span>
             </div>
             <div className="mt-2 text-xs text-gray-400">
@@ -1161,7 +1154,7 @@ export const InvestmentsPage: React.FC = () => {
                   stats.netRealizedProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'
                 }`}
               >
-                {stats.netRealizedProfit >= 0 ? '+' : ''}BDT {(stats.netRealizedProfit || 0).toLocaleString()}
+                {stats.netRealizedProfit >= 0 ? '+' : ''}{formatMoney(stats.netRealizedProfit)}
               </span>
             </div>
             <div className="mt-2 text-xs text-gray-400 flex items-center justify-between">

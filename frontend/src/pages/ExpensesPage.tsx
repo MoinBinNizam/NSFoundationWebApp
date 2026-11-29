@@ -1,9 +1,11 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { apiRequest } from "../services/api";
 import { useAuth } from "../context/AuthContext";
 import { usePreferences } from "../context/PreferencesContext";
 import { groupCustodyAccounts } from "../utils/custodyUtils";
 import { ModuleGuide } from "../components/ModuleGuide";
+import { TableScrollControls } from "../components/TableScrollControls";
+import { formatMoney as money } from "../utils/formatters";
 import {
   ChevronLeft,
   ChevronRight,
@@ -78,11 +80,10 @@ const categories = [
   "Technology",
   "Other",
 ];
-const money = (amount: number) =>
-  `BDT ${Number(amount || 0).toLocaleString("en-BD", { maximumFractionDigits: 2 })}`;
 const today = () => new Date().toISOString().slice(0, 10);
 
 export const ExpensesPage: React.FC = () => {
+  const expensesTableRef = useRef<HTMLDivElement>(null);
   const { canAccess } = useAuth();
   const { t } = usePreferences();
   const canCreate = canAccess("EXPENSES", "edit");
@@ -415,15 +416,18 @@ export const ExpensesPage: React.FC = () => {
               className="input-field"
             />
           </div>
-          <button
-            onClick={resetFilters}
-            className="rounded-lg px-3 py-2 text-xs font-semibold text-gray-400 hover:bg-white/5 hover:text-white"
-          >
-            Reset
-          </button>
+          <div className="flex items-center gap-2 ml-auto">
+            <TableScrollControls containerRef={expensesTableRef} />
+            <button
+              onClick={resetFilters}
+              className="rounded-lg px-3 py-2 text-xs font-semibold text-gray-400 hover:bg-white/5 hover:text-white"
+            >
+              Reset
+            </button>
+          </div>
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[850px] text-left text-xs">
+        <div ref={expensesTableRef} className="table-container overflow-x-auto">
+          <table className="data-table min-w-[850px]">
             <thead className="bg-white/[0.025] text-gray-500">
               <tr>
                 <th className="px-5 py-3 font-semibold">{t('Expense')}</th>

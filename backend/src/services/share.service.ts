@@ -729,14 +729,17 @@ export async function getYearAccounts(options: { year?: number; memberId?: strin
     .populate('memberId', 'memberId name phone status currentShares')
     .lean();
 
+  // Exclude orphaned year accounts whose member no longer exists
+  const validAccounts = accounts.filter((acc: any) => Boolean(acc.memberId));
+
   // Natural numeric sort by member ID (NSF001, NSF002, ..., NSF035)
-  accounts.sort((a: any, b: any) => {
+  validAccounts.sort((a: any, b: any) => {
     const idA = a.memberId?.memberId || '';
     const idB = b.memberId?.memberId || '';
     return idA.localeCompare(idB, undefined, { numeric: true, sensitivity: 'base' });
   });
 
-  return accounts.map((acc: any) => ({
+  return validAccounts.map((acc: any) => ({
     ...acc,
     totalPenaltyPaid: acc.totalPenaltyPaid ?? 0,
     totalCashoutPaid: acc.totalCashoutPaid ?? 0,
@@ -758,7 +761,12 @@ export async function getShareStats() {
   }
 
   const monthlyObligationPool = totalActiveShares * shareValue;
-  const total2024Reconciled = await MemberYearAccount.countDocuments({ year: 2024, isSettled: true });
+  const allMemberIds = await Member.find({}, { _id: 1 }).distinct('_id');
+  const total2024Reconciled = await MemberYearAccount.countDocuments({
+    year: 2024,
+    isSettled: true,
+    memberId: { $in: allMemberIds },
+  });
   const totalTransfers = await ShareHistory.countDocuments({ eventType: ShareEventType.TRANSFER });
 
   return {

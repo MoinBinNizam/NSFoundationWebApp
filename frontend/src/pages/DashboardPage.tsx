@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
 import { useNavigate } from 'react-router-dom';
 import { ModuleGuide } from '../components/ModuleGuide';
+import { formatMoney as money } from '../utils/formatters';
 import {
   Activity,
   BarChart3,
@@ -194,9 +195,6 @@ interface ActivityPage {
   items: Dashboard['recentActivity'];
   pagination: { page: number; limit: number; total: number; totalPages: number };
 }
-
-const money = (amount: unknown) =>
-  `BDT ${Number(amount || 0).toFixed(2)}`;
 
 const reportLabels: Record<ReportType, string> = {
   collection: 'Collection',

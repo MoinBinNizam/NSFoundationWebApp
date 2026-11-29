@@ -1,8 +1,10 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { apiRequest, getApiUrl, getAuthToken } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
 import { ModuleGuide } from '../components/ModuleGuide';
+import { TableScrollControls } from '../components/TableScrollControls';
+import { formatMoney } from '../utils/formatters';
 import {
   Wallet,
   ArrowRightLeft,
@@ -203,6 +205,8 @@ export const CustodyPage: React.FC = () => {
   });
 
   // New Account Form State
+  const movementsTableRef = useRef<HTMLDivElement>(null);
+  const transfersTableRef = useRef<HTMLDivElement>(null);
   const [newAccountForm, setNewAccountForm] = useState({
     name: '',
     accountType: 'ACCOUNTANT_CUSTODY',
@@ -634,7 +638,7 @@ export const CustodyPage: React.FC = () => {
             </div>
             <div className="mt-2 flex items-baseline gap-2">
               <span className="summary-card-value text-white tracking-tight">
-                BDT {(summary.totalLiquidFunds || 0).toLocaleString()}
+                {formatMoney(summary.totalLiquidFunds)}
               </span>
             </div>
             <div className="mt-2 text-xs text-indigo-400 flex items-center gap-1">
@@ -655,7 +659,7 @@ export const CustodyPage: React.FC = () => {
             </div>
             <div className="mt-2">
               <span className="summary-card-value text-purple-300 tracking-tight">
-                BDT {(summary.totalMoinCustody || 0).toLocaleString()}
+                {formatMoney(summary.totalMoinCustody)}
               </span>
             </div>
             <div className="mt-2 text-xs text-gray-400">
@@ -675,7 +679,7 @@ export const CustodyPage: React.FC = () => {
             </div>
             <div className="mt-2">
               <span className="summary-card-value text-blue-300 tracking-tight">
-                BDT {(summary.totalSamratCustody || 0).toLocaleString()}
+                {formatMoney(summary.totalSamratCustody)}
               </span>
             </div>
             <div className="mt-2 text-xs text-gray-400">
@@ -1119,7 +1123,11 @@ export const CustodyPage: React.FC = () => {
           </div>
 
           {/* Movements Table */}
-          <div className="table-container glass-card">
+          <div className="flex items-center justify-between gap-3 flex-wrap">
+            <h3 className="text-sm font-bold text-white">{t('Custody Movements Ledger')}</h3>
+            <TableScrollControls containerRef={movementsTableRef} />
+          </div>
+          <div ref={movementsTableRef} className="table-container glass-card">
             <table className="data-table min-w-[880px]">
               <thead>
                 <tr>
@@ -1260,7 +1268,11 @@ export const CustodyPage: React.FC = () => {
           </div>
 
           {/* Transfers Table */}
-          <div className="table-container glass-card">
+          <div className="flex items-center justify-between gap-3 flex-wrap">
+            <h3 className="text-sm font-bold text-white">{t('Inter-Account Transfers')}</h3>
+            <TableScrollControls containerRef={transfersTableRef} />
+          </div>
+          <div ref={transfersTableRef} className="table-container glass-card">
             <table className="data-table min-w-[960px]">
               <thead>
                 <tr>

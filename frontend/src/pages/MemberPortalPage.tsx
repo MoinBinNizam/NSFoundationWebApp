@@ -23,6 +23,7 @@ import { apiRequest, getApiUrl, getAuthToken } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
 import { useLogo } from '../context/LogoContext';
+import { formatMoney as money } from '../utils/formatters';
 import { downloadMemberReportImage } from '../utils/report-image';
 import { PwaInstallCard } from '../components/PwaInstallCard';
 
@@ -109,12 +110,6 @@ type MemberDepositItem = {
   paymentId: string | null;
   reviewedAt: string | null;
 };
-
-const money = (value: number) =>
-  `৳ ${Number(value || 0).toLocaleString('en-IN', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
 
 function receiptValue(value: unknown): string {
   if (value === null || value === undefined) return '';

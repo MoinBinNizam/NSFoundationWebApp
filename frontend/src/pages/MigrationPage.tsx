@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { formatMoney } from '../utils/formatters';
 import {
   AlertTriangle,
   Calendar,
@@ -641,7 +642,7 @@ export const MigrationPage: React.FC = () => {
               </div>
               <div>
                 <div className="summary-card-value text-white">
-                  ৳ {Number(overview?.year2024.totalAmount || 0).toLocaleString('en-IN')}
+                  {formatMoney(overview?.year2024.totalAmount)}
                 </div>
                 <div className="text-[11px] text-gray-400 mt-0.5">
                   {overview?.year2024.paymentsCount || 0} / {overview?.year2024.expectedPayments || 304}{' '}
@@ -673,7 +674,7 @@ export const MigrationPage: React.FC = () => {
               </div>
               <div>
                 <div className="summary-card-value text-white">
-                  ৳ {Number(overview?.year2025.totalAmount || 0).toLocaleString('en-IN')}
+                  {formatMoney(overview?.year2025.totalAmount)}
                 </div>
                 <div className="text-[11px] text-gray-400 mt-0.5">
                   {overview?.year2025.paymentsCount || 0} / {overview?.year2025.expectedPayments || 60}{' '}
@@ -705,7 +706,7 @@ export const MigrationPage: React.FC = () => {
               </div>
               <div>
                 <div className="summary-card-value text-white">
-                  ৳ {Number(overview?.expenses.totalAmount || 0).toLocaleString('en-IN')}
+                  {formatMoney(overview?.expenses.totalAmount)}
                 </div>
                 <div className="text-[11px] text-gray-400 mt-0.5">
                   {overview?.expenses.count || 0} / {overview?.expenses.expectedCount || 5}{' '}
@@ -737,7 +738,7 @@ export const MigrationPage: React.FC = () => {
               </div>
               <div>
                 <div className="summary-card-value text-white">
-                  ৳ {Number(overview?.investments.totalFunded || 0).toLocaleString('en-IN')}
+                  {formatMoney(overview?.investments.totalFunded)}
                 </div>
                 <div className="text-[11px] text-gray-400 mt-0.5">
                   {overview?.investments.projectsCount || 0} / {overview?.investments.expectedProjects || 20}{' '}

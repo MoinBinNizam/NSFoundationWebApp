@@ -3,6 +3,7 @@ import { apiRequest } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
 import { TableScrollControls } from '../components/TableScrollControls';
+import { formatMoney as taka } from '../utils/formatters';
 import {
   PieChart,
   Coins,
@@ -87,8 +88,6 @@ interface ShareStats {
   total2024Reconciled: number;
   totalTransfers: number;
 }
-
-const taka = (value: number) => `৳${Number(value || 0).toFixed(2)}`;
 
 export const SharesPage: React.FC<{ initialTab?: 'positions' | 'dues' | 'annual' }> = ({ initialTab = 'positions' }) => {
   const { user, canAccess } = useAuth();

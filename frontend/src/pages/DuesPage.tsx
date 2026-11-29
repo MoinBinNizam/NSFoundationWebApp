@@ -14,6 +14,7 @@ import { apiRequest } from '../services/api';
 import { usePreferences } from '../context/PreferencesContext';
 import { ModuleGuide } from '../components/ModuleGuide';
 import { TableScrollControls } from '../components/TableScrollControls';
+import { formatMoney as money } from '../utils/formatters';
 
 type Detail = {
   month: string;
@@ -59,9 +60,6 @@ type Dues = {
   filters: { referencePeriod: string; previousPeriod: string };
   rows: DueRow[];
 };
-
-const money = (value: number) =>
-  `৳${Number(value || 0).toLocaleString('en-BD', { minimumFractionDigits: 2 })}`;
 
 // Format phone number to international WhatsApp format (e.g. 88017XXXXXXXX)
 function formatWhatsAppPhone(phone: string): string {

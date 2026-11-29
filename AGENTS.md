@@ -62,7 +62,8 @@ This file defines mandatory project-wide rules for AI agents and developers work
 1. **Bilingual First (Bangla `bn` default + English `en`)**:
    - Wrap all user-facing UI strings in `t('...')` from `usePreferences()` and add Bangla translations in `frontend/src/i18n/translations.ts` (avoid duplicate keys—TS `TS1117` fails the build).
    - Never translate member names, account holder names, raw amounts, or IDs—protect static/brand/copyright blocks with `data-localization-skip`.
-   - Format currency compactly with `৳` (never leave raw `BDT` in user-facing labels).
+   - Format all monetary amounts (including summary cards, tables, and totals) using `formatMoney()` from `frontend/src/utils/formatters.ts` (`৳` prefix, 2 floating-point decimal places `minimumFractionDigits: 2, maximumFractionDigits: 2` — never leave raw `BDT` or truncate fractional amounts).
+   - Use `.summary-card-value` (`frontend/src/index.css`) on all module summary card data figures, `.table-container` + `.data-table` with multi-line `th` headers, and `<TableScrollControls containerRef={...} />` right-aligned above essential wide data tables.
 2. **Theme Support (Dark Default + Light Mode)**:
    - Default theme is Dark (`#0B0F19` background, `#111827` surface, glassmorphism `.glass-card`).
    - Use CSS variables and existing utility classes (`.glass-card`, `.btn-*`, `.form-input`, `.badge-*`, `.table-container`, `.data-table`) so Light Mode overrides in `frontend/src/index.css` work automatically.
