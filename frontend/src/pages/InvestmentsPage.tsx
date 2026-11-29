@@ -1742,9 +1742,6 @@ export const InvestmentsPage: React.FC = () => {
                             {prj.invoiceNo && (
                               <span>• {t('Invoice')}: <strong className="text-amber-300">{prj.invoiceNo}</strong></span>
                             )}
-                            {prj.invoiceTo && (
-                              <span>• {t('Invoice To')}: <strong className="text-gray-300">{prj.invoiceTo}</strong></span>
-                            )}
                           </div>
                         </td>
 
