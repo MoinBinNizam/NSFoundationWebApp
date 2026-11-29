@@ -297,10 +297,10 @@ export const ExpensesPage: React.FC = () => {
         {canCreate && (
           <button
             onClick={() => setFormOpen(true)}
-            className="inline-flex items-center justify-center gap-2 rounded-lg border border-rose-400/30 bg-rose-500/15 px-4 py-2.5 text-sm font-semibold text-rose-100 shadow-sm transition-colors hover:bg-rose-500/25"
+            className="inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 rounded-lg border border-rose-400/30 bg-rose-500/15 px-4 py-2.5 text-sm font-semibold text-rose-100 shadow-sm transition-colors hover:bg-rose-500/25"
           >
             <Plus size={17} />
-            Record expense
+            <span>{t('Record expense')}</span>
           </button>
         )}
       </div>
@@ -382,30 +382,41 @@ export const ExpensesPage: React.FC = () => {
         </div>
       )}
       <section className="rounded-2xl border border-white/10 bg-[#111827]">
-        <div className="flex flex-col gap-3 border-b border-white/10 p-4 lg:flex-row lg:items-center">
-          <div className="relative flex-1">
-            <Search
-              size={16}
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-500"
-            />
-            <input
-              value={search}
-              onChange={(event) => {
-                setSearch(event.target.value);
-                setPage(1);
-              }}
-              className="input-field w-full pl-9"
-              placeholder="Search expense number, category, or description…"
-            />
+        <div className="flex flex-col gap-3 border-b border-white/10 p-4">
+          <div className="flex flex-col sm:flex-row gap-3 sm:items-center">
+            <div className="relative flex-1 min-w-0">
+              <Search
+                size={16}
+                className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-500"
+              />
+              <input
+                value={search}
+                onChange={(event) => {
+                  setSearch(event.target.value);
+                  setPage(1);
+                }}
+                className="form-input w-full pl-10"
+                placeholder="Search expense number, category, or description…"
+              />
+            </div>
+            <div className="flex items-center gap-2 shrink-0 justify-end">
+              <TableScrollControls containerRef={expensesTableRef} />
+              <button
+                onClick={resetFilters}
+                className="btn btn-secondary btn-sm"
+              >
+                {t('Reset')}
+              </button>
+            </div>
           </div>
-          <div className="grid grid-cols-2 gap-2 sm:flex">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
             <select
               value={category}
               onChange={(event) => {
                 setCategory(event.target.value);
                 setPage(1);
               }}
-              className="input-field"
+              className="form-select w-full"
             >
               <option value="">All categories</option>
               {categories.map((item) => (
@@ -418,7 +429,7 @@ export const ExpensesPage: React.FC = () => {
                 setAccountId(event.target.value);
                 setPage(1);
               }}
-              className="input-field"
+              className="form-select w-full"
             >
               <option value="">{t('All Accounts')}</option>
               {groupedAccounts.moin.length > 0 && (
@@ -434,8 +445,6 @@ export const ExpensesPage: React.FC = () => {
                 </option>
               )}
             </select>
-          </div>
-          <div className="grid grid-cols-2 gap-2 sm:flex">
             <input
               aria-label="Start date"
               type="date"
@@ -444,7 +453,7 @@ export const ExpensesPage: React.FC = () => {
                 setStartDate(event.target.value);
                 setPage(1);
               }}
-              className="input-field"
+              className="form-input w-full"
             />
             <input
               aria-label="End date"
@@ -454,51 +463,46 @@ export const ExpensesPage: React.FC = () => {
                 setEndDate(event.target.value);
                 setPage(1);
               }}
-              className="input-field"
+              className="form-input w-full"
             />
-          </div>
-          <div className="flex items-center gap-2 ml-auto">
-            <TableScrollControls containerRef={expensesTableRef} />
-            <button
-              onClick={resetFilters}
-              className="rounded-lg px-3 py-2 text-xs font-semibold text-gray-400 hover:bg-white/5 hover:text-white"
-            >
-              Reset
-            </button>
           </div>
         </div>
         <div ref={expensesTableRef} className="table-container overflow-x-auto">
           <table className="data-table min-w-[850px]">
             <thead className="bg-white/[0.025] text-gray-500">
               <tr>
+                <th className="w-16 text-center">{t('SL NO')}</th>
                 <th className="px-5 py-3 font-semibold">{t('Expense')}</th>
                 <th className="px-4 py-3 font-semibold">{t('Date')}</th>
                 <th className="px-4 py-3 font-semibold">{t('Category')}</th>
                 <th className="px-4 py-3 font-semibold">{t('Source account')}</th>
-                <th className="px-4 py-3 text-right font-semibold">Amount</th>
-                <th className="px-5 py-3 text-right font-semibold">Action</th>
+                <th className="px-4 py-3 text-right font-semibold">{t('Amount')}</th>
+                <th className="px-5 py-3 text-right font-semibold">{t('Action')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/10">
               {loading ? (
                 <tr>
-                  <td colSpan={6} className="p-10 text-center text-gray-400">
+                  <td colSpan={7} className="p-10 text-center text-gray-400">
                     <Loader2 className="mx-auto mb-2 animate-spin" size={20} />
-                    Loading expenses…
+                    {t('Loading expenses…')}
                   </td>
                 </tr>
               ) : expenses.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="p-10 text-center text-gray-400">
-                    No expenses match the current filters.
+                  <td colSpan={7} className="p-10 text-center text-gray-400">
+                    {t('No expenses match the current filters.')}
                   </td>
                 </tr>
               ) : (
-                expenses.map((expense) => (
+                expenses.map((expense, index) => (
                   <tr
                     key={expense._id}
                     className="transition-colors hover:bg-white/[0.025]"
                   >
+                    <td className="text-center font-mono text-xs font-semibold text-gray-400">
+                      {Math.max(1, (total || expenses.length) - ((page - 1) * 15 + index))}
+                    </td>
                     <td className="px-5 py-4">
                       <p className="font-semibold text-white">
                         {expense.expenseNumber}
