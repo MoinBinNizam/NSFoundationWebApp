@@ -1653,10 +1653,8 @@ export const InvestmentsPage: React.FC = () => {
                     <th className="py-3 px-3 w-12 text-center">{t('SL')}</th>
                     <th className="py-3 px-4 min-w-[220px]">{t('Project Name')} &amp; {t('Invoice')}</th>
                     <th className="py-3 px-3">{t('Org')}</th>
+                    <th className="py-3 px-3.5">{t('Funded By')}</th>
                     <th className="py-3 px-3.5 text-right">{t('Total Invested')}</th>
-                    <th className="py-3 px-3.5">{t('Paid By / Source')}</th>
-                    <th className="py-3 px-3">{t('Duration')}</th>
-                    <th className="py-3 px-3">{t('Timeline')}</th>
                     <th className="py-3 px-3 text-right">{t('Expected ROI')}</th>
                     <th className="py-3 px-3 text-right">{t('Actual ROI Received')}</th>
                     <th className="py-3 px-3.5 text-right">{t('Remaining Due')}</th>
@@ -1718,12 +1716,7 @@ export const InvestmentsPage: React.FC = () => {
                           </span>
                         </td>
 
-                        {/* Total Invested */}
-                        <td className="py-3 px-3.5 text-right font-bold font-mono text-white">
-                          {formatMoney(prj.totalFunded || prj.targetPrincipal)}
-                        </td>
-
-                        {/* Paid By / Source */}
+                        {/* Funded By (Right after Org, showing all co-investors) */}
                         <td className="py-3 px-3.5">
                           <div className="flex flex-col gap-0.5 text-[11px]">
                             {(prj.accountantTotals && prj.accountantTotals.length > 0) ? (
@@ -1765,15 +1758,9 @@ export const InvestmentsPage: React.FC = () => {
                           </div>
                         </td>
 
-                        {/* Duration */}
-                        <td className="py-3 px-3 text-gray-300">
-                          {prj.plannedDuration || '—'}
-                        </td>
-
-                        {/* Timeline */}
-                        <td className="py-3 px-3 text-gray-400 text-[11px] font-mono">
-                          <div>{formatDate(prj.startDate)}</div>
-                          {prj.maturityDate && <div className="text-gray-500">→ {formatDate(prj.maturityDate)}</div>}
+                        {/* Total Invested */}
+                        <td className="py-3 px-3.5 text-right font-bold font-mono text-white">
+                          {formatMoney(prj.totalFunded || prj.targetPrincipal)}
                         </td>
 
                         {/* Expected ROI */}
