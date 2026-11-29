@@ -35,6 +35,13 @@ export class ReinvestmentController {
     try { res.json({ success: true, data: await ReinvestmentService.getWalletToProjectLineage(req.query.walletId ? String(req.query.walletId) : undefined) }); } catch (error) { next(error); }
   }
 
+  static async getAudit(req: Request, res: Response, next: NextFunction) {
+    try {
+      const limit = req.query.limit ? Math.min(250, Math.max(1, Number(req.query.limit))) : 120;
+      res.json({ success: true, data: await ReinvestmentService.getReinvestmentAudit(limit) });
+    } catch (error) { next(error); }
+  }
+
   static async execute(req: AuthenticatedRequest, res: Response, next: NextFunction) {
     try {
       const { sourceProjectId, destinationProjectId, walletAccountId, reinvestedAmount, newAccountantFunds, newAccountantCustodyAccountId, date, notes } = req.body;

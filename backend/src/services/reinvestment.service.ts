@@ -44,13 +44,31 @@ async function refreshBalance(account: { _id: Types.ObjectId; cachedBalance: num
  */
 export class ReinvestmentService {
   static async getProjectWallets() {
-    const wallets = await CustodyAccount.find({
-      accountType: AccountType.EXTERNAL_WALLET,
-      channel: CustodyChannel.WALLET,
-    }).sort({ name: 1 });
+    const [wallets, projects, fundings, returns] = await Promise.all([
+      CustodyAccount.find({
+        accountType: AccountType.EXTERNAL_WALLET,
+        channel: CustodyChannel.WALLET,
+      }).sort({ name: 1 }),
+      InvestmentProject.find().select('projectId name externalEntity status totalFunded walletReinvestedAmount accountantFundedAmount').lean(),
+      InvestmentFunding.find().select('projectId custodyAccountId amount date').lean(),
+      InvestmentReturn.find({ reversedAt: null }).select('projectId principalReturned actualProfit actualLoss totalReturn destinationCustodyAccountId maturityDate').lean(),
+    ]);
+
+    const returnByProject = new Map<string, { principal: number; profit: number; loss: number }>();
+    for (const r of returns as any[]) {
+      const pid = String(r.projectId);
+      const cur = returnByProject.get(pid) || { principal: 0, profit: 0, loss: 0 };
+      cur.principal += Number(r.principalReturned || 0);
+      cur.profit += Number(r.actualProfit || 0);
+      cur.loss += Number(r.actualLoss || 0);
+      returnByProject.set(pid, cur);
+    }
 
     return Promise.all(
       wallets.map(async (wallet) => {
+        const walletIdStr = String(wallet._id);
+        const entityPrefix = wallet.name.replace(/\s*partner\s*wallet/i, '').trim().toLowerCase();
+
         const [balance, proceeds, reinvested, liquidated] = await Promise.all([
           CustodyService.getDerivedAccountBalance(wallet._id),
           CustodyMovement.aggregate([
@@ -67,14 +85,61 @@ export class ReinvestmentService {
           ]),
         ]);
 
+        // Link projects that funded from this wallet, returned to this wallet, or match externalEntity
+        const linkedProjectIds = new Set<string>();
+        for (const f of fundings as any[]) {
+          if (String(f.custodyAccountId) === walletIdStr) linkedProjectIds.add(String(f.projectId));
+        }
+        for (const r of returns as any[]) {
+          if (r.destinationCustodyAccountId && String(r.destinationCustodyAccountId) === walletIdStr) {
+            linkedProjectIds.add(String(r.projectId));
+          }
+        }
+        for (const p of projects as any[]) {
+          const ent = String(p.externalEntity || '').toLowerCase();
+          if (entityPrefix && ent && (ent.includes(entityPrefix) || entityPrefix.includes(ent.replace(/\.+$/, '')))) {
+            linkedProjectIds.add(String(p._id));
+          }
+        }
+
+        let totalPrincipalInvested = 0;
+        let totalPrincipalReturned = 0;
+        let totalProfitRealized = 0;
+        let totalLossRealized = 0;
+        let activePrincipal = 0;
+        for (const p of projects as any[]) {
+          const pid = String(p._id);
+          if (!linkedProjectIds.has(pid)) continue;
+          const funded = Number(p.totalFunded || 0);
+          const ret = returnByProject.get(pid) || { principal: 0, profit: 0, loss: 0 };
+          totalPrincipalInvested += funded;
+          totalPrincipalReturned += ret.principal;
+          totalProfitRealized += ret.profit;
+          totalLossRealized += ret.loss;
+          if (!['CLOSED', 'DEFAULTED'].includes(String(p.status))) {
+            activePrincipal += Math.max(0, funded - ret.principal);
+          }
+        }
+
+        const totalReinvestedLedger = reinvested[0]?.amount ?? 0;
+        const linkedWalletReinvested = (projects as any[])
+          .filter((p) => linkedProjectIds.has(String(p._id)))
+          .reduce((s, p) => s + Number(p.walletReinvestedAmount || 0), 0);
+
         return {
           ...wallet.toObject(),
           derivedBalance: balance.currentBalance,
           totalInflow: balance.totalInflow,
           totalOutflow: balance.totalOutflow,
           totalProceedsReceived: proceeds[0]?.amount ?? 0,
-          totalReinvested: reinvested[0]?.amount ?? 0,
+          totalReinvested: Math.max(totalReinvestedLedger, linkedWalletReinvested),
           totalLiquidated: liquidated[0]?.amount ?? 0,
+          projectCount: linkedProjectIds.size,
+          totalPrincipalInvested,
+          totalPrincipalReturned,
+          totalProfitRealized,
+          totalLossRealized,
+          activePrincipal,
         };
       })
     );
@@ -279,18 +344,260 @@ export class ReinvestmentService {
   static async getReinvestmentChains(projectId?: string) {
     const filter: Record<string, unknown> = {};
     if (projectId) filter.$or = [{ sourceProjectId: projectId }, { destinationProjectId: projectId }];
-    const events = await Reinvestment.find(filter)
-      .populate('sourceProjectId', 'projectId name externalEntity status')
-      .populate('destinationProjectId', 'projectId name externalEntity status')
-      .populate('walletAccountId', 'name channel')
-      .populate('newAccountantCustodyAccountId', 'name channel')
-      .populate('approvedBy', 'name email')
-      .sort({ date: -1, createdAt: -1 });
+    const [events, allProjects, wallets, fundings, returns] = await Promise.all([
+      Reinvestment.find(filter)
+        .populate('sourceProjectId', 'projectId name externalEntity status')
+        .populate('destinationProjectId', 'projectId name externalEntity status totalFunded')
+        .populate('walletAccountId', 'name channel')
+        .populate('newAccountantCustodyAccountId', 'name channel')
+        .populate('approvedBy', 'name email')
+        .sort({ date: -1, createdAt: -1 }),
+      InvestmentProject.find()
+        .sort({ startDate: -1, createdAt: -1 })
+        .lean(),
+      CustodyAccount.find({ accountType: AccountType.EXTERNAL_WALLET }).select('_id name channel').lean(),
+      InvestmentFunding.find()
+        .populate('custodyAccountId', 'name channel accountType')
+        .populate('fundedBy', 'name email')
+        .lean(),
+      InvestmentReturn.find({ reversedAt: null }).lean(),
+    ]);
 
-    return events.map((event) => ({
-      ...event.toObject(),
-      totalCapitalToDestination: event.reinvestedAmount + event.newAccountantFunds,
-    }));
+    const returnByProject = new Map<string, { principalReturned: number; actualProfit: number; actualLoss: number }>();
+    for (const r of returns as any[]) {
+      const pid = String(r.projectId);
+      const cur = returnByProject.get(pid) || { principalReturned: 0, actualProfit: 0, actualLoss: 0 };
+      cur.principalReturned += Number(r.principalReturned || 0);
+      cur.actualProfit += Number(r.actualProfit || 0);
+      cur.actualLoss += Number(r.actualLoss || 0);
+      returnByProject.set(pid, cur);
+    }
+
+    const explicitList = events.map((event) => {
+      const obj: any = event.toObject();
+      const destId = String(obj.destinationProjectId?._id || obj.destinationProjectId || '');
+      const ret = returnByProject.get(destId) || { principalReturned: 0, actualProfit: 0, actualLoss: 0 };
+      const destFunded = Number(obj.destinationProjectId?.totalFunded || (obj.reinvestedAmount + obj.newAccountantFunds));
+      return {
+        ...obj,
+        totalCapitalToDestination: event.reinvestedAmount + event.newAccountantFunds,
+        principalReturned: ret.principalReturned,
+        actualProfit: ret.actualProfit,
+        actualLoss: ret.actualLoss,
+        remainingPrincipal: Math.max(0, destFunded - ret.principalReturned),
+      };
+    });
+
+    const explicitDestIds = new Set(
+      explicitList.map((e) => String(e.destinationProjectId?._id || e.destinationProjectId || ''))
+    );
+
+    const fundingsByProject = new Map<string, any[]>();
+    for (const f of fundings as any[]) {
+      const pid = String(f.projectId);
+      const arr = fundingsByProject.get(pid) || [];
+      arr.push(f);
+      fundingsByProject.set(pid, arr);
+    }
+
+    const walletByEntity = (entity?: string) => {
+      const lower = String(entity || '').toLowerCase().replace(/\.+$/, '').trim();
+      return (wallets as any[]).find((w) => {
+        const wPrefix = String(w.name || '').replace(/\s*partner\s*wallet/i, '').trim().toLowerCase();
+        return lower && wPrefix && (lower.includes(wPrefix) || wPrefix.includes(lower));
+      });
+    };
+
+    const projectById = new Map<string, any>();
+    for (const proj of allProjects as any[]) {
+      projectById.set(String(proj._id), {
+        _id: proj._id,
+        projectId: proj.projectId,
+        name: proj.name,
+        externalEntity: proj.externalEntity,
+        status: proj.status,
+      });
+    }
+
+    const derivedList: any[] = [];
+    for (const p of allProjects as any[]) {
+      const pid = String(p._id);
+      if (explicitDestIds.has(pid)) continue;
+      const pFundings = fundingsByProject.get(pid) || [];
+      const walletFunding = pFundings.find((f) => f.custodyAccountId?.accountType === AccountType.EXTERNAL_WALLET);
+      const isWalletReinvest =
+        Number(p.walletReinvestedAmount || 0) > 0 ||
+        p.fundingSource === 'WALLET_REINVEST' ||
+        p.fundingSource === 'MIXED' ||
+        Boolean(p.sourceProjectId) ||
+        Boolean(walletFunding);
+      if (!isWalletReinvest) continue;
+
+      if (projectId && pid !== projectId && String(p.sourceProjectId?._id || p.sourceProjectId || '') !== projectId) {
+        continue;
+      }
+
+      const accountantFunding = pFundings.find((f) => f.custodyAccountId?.accountType === AccountType.ACCOUNTANT_CUSTODY);
+      const matchedWallet = walletFunding?.custodyAccountId || walletByEntity(p.externalEntity);
+      const reinvestedAmount = Number(p.walletReinvestedAmount || walletFunding?.amount || p.totalFunded || 0);
+      const newAccountantFunds = Number(p.accountantFundedAmount || accountantFunding?.amount || 0);
+      const totalCapitalToDestination = Number(p.totalFunded || (reinvestedAmount + newAccountantFunds));
+      const ret = returnByProject.get(pid) || { principalReturned: 0, actualProfit: 0, actualLoss: 0 };
+
+      derivedList.push({
+        _id: `derived-${pid}`,
+        isDerived: true,
+        sourceProjectId: p.sourceProjectId ? projectById.get(String(p.sourceProjectId)) || null : null,
+        destinationProjectId: {
+          _id: p._id,
+          projectId: p.projectId,
+          name: p.name,
+          externalEntity: p.externalEntity,
+          status: p.status,
+          totalFunded: p.totalFunded,
+        },
+        walletAccountId: matchedWallet
+          ? { _id: matchedWallet._id, name: matchedWallet.name, channel: matchedWallet.channel || 'WALLET' }
+          : { name: `${p.externalEntity || 'Partner'} Wallet`, channel: 'WALLET' },
+        newAccountantCustodyAccountId: accountantFunding?.custodyAccountId || undefined,
+        reinvestedAmount,
+        newAccountantFunds,
+        totalCapitalToDestination,
+        principalReturned: ret.principalReturned,
+        actualProfit: ret.actualProfit,
+        actualLoss: ret.actualLoss,
+        remainingPrincipal: Math.max(0, totalCapitalToDestination - ret.principalReturned),
+        date: p.startDate || p.createdAt,
+        notes: p.description || `Funded via ${p.fundingSource || 'Wallet Reinvestment'}`,
+        approvedBy: walletFunding?.fundedBy || accountantFunding?.fundedBy || undefined,
+      });
+    }
+
+    return [...explicitList, ...derivedList].sort(
+      (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
+    );
+  }
+
+  static async getReinvestmentAudit(limit = 120) {
+    const wallets = await CustodyAccount.find({
+      accountType: AccountType.EXTERNAL_WALLET,
+      channel: CustodyChannel.WALLET,
+    }).select('_id name').lean();
+    const walletIds = wallets.map((w) => w._id);
+
+    const [movements, returns, reinvestments, auditLogs] = await Promise.all([
+      CustodyMovement.find({ custodyAccountId: { $in: walletIds } })
+        .populate('custodyAccountId', 'name')
+        .populate('performedBy', 'name email')
+        .sort({ date: -1, createdAt: -1 })
+        .limit(limit)
+        .lean(),
+      InvestmentReturn.find({ reversedAt: null })
+        .populate('projectId', 'projectId name externalEntity')
+        .populate('destinationCustodyAccountId', 'name accountType')
+        .populate('recordedBy', 'name email')
+        .sort({ maturityDate: -1, createdAt: -1 })
+        .limit(limit)
+        .lean(),
+      this.getReinvestmentChains(),
+      AuditLog.find({
+        action: {
+          $in: [
+            'EXECUTE_WALLET_REINVESTMENT',
+            'LIQUIDATE_PROJECT_WALLET',
+            'REINVEST_PROCEEDS',
+          ],
+        },
+      })
+        .populate('performedBy', 'name email')
+        .sort({ createdAt: -1 })
+        .limit(limit)
+        .lean(),
+    ]);
+
+    const events: Array<{
+      id: string;
+      date: string;
+      eventType: 'RETURN_TO_WALLET' | 'WALLET_REINVESTMENT' | 'WALLET_LIQUIDATION' | 'WALLET_MOVEMENT' | 'AUDIT_LOG';
+      walletName: string;
+      projectLabel: string;
+      amount: number;
+      principal: number;
+      profit: number;
+      loss: number;
+      performedBy: string;
+      description: string;
+    }> = [];
+
+    for (const r of returns as any[]) {
+      events.push({
+        id: `ret-${r._id}`,
+        date: r.maturityDate || r.createdAt,
+        eventType: 'RETURN_TO_WALLET',
+        walletName: r.destinationCustodyAccountId?.name || (r.projectId?.externalEntity ? `${r.projectId.externalEntity} Wallet` : 'Custody'),
+        projectLabel: r.projectId ? `${r.projectId.projectId} · ${r.projectId.name}` : '—',
+        amount: Number(r.totalReturn || 0),
+        principal: Number(r.principalReturned || 0),
+        profit: Number(r.actualProfit || 0),
+        loss: Number(r.actualLoss || 0),
+        performedBy: r.recordedBy?.name || 'System',
+        description: r.notes || `Return settled (${r.destinationType || 'CUSTODY'})`,
+      });
+    }
+
+    for (const c of reinvestments as any[]) {
+      events.push({
+        id: `chain-${c._id}`,
+        date: c.date,
+        eventType: 'WALLET_REINVESTMENT',
+        walletName: c.walletAccountId?.name || 'Partner Wallet',
+        projectLabel: c.destinationProjectId ? `${c.destinationProjectId.projectId} · ${c.destinationProjectId.name}` : '—',
+        amount: Number(c.totalCapitalToDestination || c.reinvestedAmount || 0),
+        principal: Number(c.reinvestedAmount || 0),
+        profit: Number(c.actualProfit || 0),
+        loss: Number(c.actualLoss || 0),
+        performedBy: c.approvedBy?.name || 'System',
+        description: c.notes || 'Reinvested proceeds into destination project',
+      });
+    }
+
+    for (const m of movements as any[]) {
+      if (m.sourceType === MovementSourceType.INTERNAL_TRANSFER && m.movementType === MovementType.OUT) {
+        events.push({
+          id: `mov-${m._id}`,
+          date: m.date || m.createdAt,
+          eventType: 'WALLET_LIQUIDATION',
+          walletName: m.custodyAccountId?.name || 'Partner Wallet',
+          projectLabel: 'Accountant Custody',
+          amount: Number(m.amount || 0),
+          principal: Number(m.amount || 0),
+          profit: 0,
+          loss: 0,
+          performedBy: m.performedBy?.name || 'System',
+          description: m.description || 'Liquidated wallet funds to accountant custody',
+        });
+      }
+    }
+
+    for (const log of auditLogs as any[]) {
+      events.push({
+        id: `audit-${log._id}`,
+        date: log.createdAt,
+        eventType: 'AUDIT_LOG',
+        walletName: 'Audit Trail',
+        projectLabel: log.entityName || 'Reinvestment',
+        amount: Number(log.afterState?.totalFunded || log.afterState?.amount || 0),
+        principal: Number(log.afterState?.walletAmount || 0),
+        profit: 0,
+        loss: 0,
+        performedBy: log.performedBy?.name || 'System',
+        description: log.reason || log.action,
+      });
+    }
+
+    return events
+      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+      .slice(0, limit);
   }
 
   static async getWalletToProjectLineage(walletId?: string) {
@@ -311,18 +618,62 @@ export class ReinvestmentService {
   }
 
   static async getReinvestmentStats() {
-    const [wallets, events] = await Promise.all([this.getProjectWallets(), Reinvestment.find()]);
+    const [wallets, chains, projects, returns] = await Promise.all([
+      this.getProjectWallets(),
+      this.getReinvestmentChains(),
+      InvestmentProject.find().select('totalFunded walletReinvestedAmount accountantFundedAmount status').lean(),
+      InvestmentReturn.find({ reversedAt: null }).select('projectId principalReturned actualProfit actualLoss').lean(),
+    ]);
+
+    const returnedByProject = new Map<string, number>();
+    let totalPrincipalReturned = 0;
+    let totalProfitRealized = 0;
+    let totalLossRealized = 0;
+    for (const r of returns as any[]) {
+      const pid = String(r.projectId);
+      const pr = Number(r.principalReturned || 0);
+      returnedByProject.set(pid, (returnedByProject.get(pid) || 0) + pr);
+      totalPrincipalReturned += pr;
+      totalProfitRealized += Number(r.actualProfit || 0);
+      totalLossRealized += Number(r.actualLoss || 0);
+    }
+
+    let totalInvestedPrincipal = 0;
+    let totalAccountantFunded = 0;
+    let totalWalletReinvestedProjects = 0;
+    let totalActivePrincipal = 0;
+    let reinvestedProjectsCount = 0;
+    for (const p of projects as any[]) {
+      const funded = Number(p.totalFunded || 0);
+      const walletAmt = Number(p.walletReinvestedAmount || 0);
+      const accAmt = Number(p.accountantFundedAmount || 0);
+      totalInvestedPrincipal += funded;
+      totalAccountantFunded += accAmt;
+      totalWalletReinvestedProjects += walletAmt;
+      if (walletAmt > 0) reinvestedProjectsCount++;
+      if (!['CLOSED', 'DEFAULTED'].includes(String(p.status))) {
+        totalActivePrincipal += Math.max(0, funded - (returnedByProject.get(String(p._id)) || 0));
+      }
+    }
+
+    const totalReinvestedLedger = wallets.reduce((sum, wallet) => sum + wallet.totalReinvested, 0);
+
     return {
       totalWalletHoldings: wallets.reduce((sum, wallet) => sum + wallet.derivedBalance, 0),
-      totalReinvestedProceeds: wallets.reduce((sum, wallet) => sum + wallet.totalReinvested, 0),
+      totalReinvestedProceeds: Math.max(totalReinvestedLedger, totalWalletReinvestedProjects),
       totalLiquidatedToAccountants: wallets.reduce((sum, wallet) => sum + wallet.totalLiquidated, 0),
-      activeReinvestmentChains: new Set(
-        events
-          .filter((event) => event.sourceProjectId)
-          .map((event) => event.sourceProjectId!.toString())
-      ).size,
+      activeReinvestmentChains: chains.length,
       totalWallets: wallets.length,
-      totalReinvestmentEvents: events.length,
+      totalReinvestmentEvents: chains.length,
+      totalInvestedPrincipal,
+      totalAccountantFunded,
+      totalPrincipalReturned,
+      totalActivePrincipal,
+      totalProfitRealized,
+      totalLossRealized,
+      netRealizedProfit: totalProfitRealized - totalLossRealized,
+      totalProjectsCount: projects.length,
+      reinvestedProjectsCount: Math.max(reinvestedProjectsCount, chains.length),
     };
   }
 

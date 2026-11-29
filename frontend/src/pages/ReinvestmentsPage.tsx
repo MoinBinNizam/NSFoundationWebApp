@@ -1,9 +1,22 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { apiRequest } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
 import { formatMoney as money } from '../utils/formatters';
-import { ArrowRight, BanknoteArrowDown, CircleDollarSign, Eye, Landmark, RefreshCw, Repeat2, WalletCards, X } from 'lucide-react';
+import { TableScrollControls } from '../components/TableScrollControls';
+import {
+  ArrowRight,
+  BanknoteArrowDown,
+  CircleDollarSign,
+  Eye,
+  Landmark,
+  RefreshCw,
+  Repeat2,
+  TrendingDown,
+  TrendingUp,
+  WalletCards,
+  X,
+} from 'lucide-react';
 
 interface Wallet {
   _id: string;
@@ -15,6 +28,12 @@ interface Wallet {
   totalProceedsReceived: number;
   totalReinvested: number;
   totalLiquidated: number;
+  projectCount?: number;
+  totalPrincipalInvested?: number;
+  totalPrincipalReturned?: number;
+  totalProfitRealized?: number;
+  totalLossRealized?: number;
+  activePrincipal?: number;
 }
 
 interface Project {
@@ -35,16 +54,35 @@ interface Account {
 
 interface Chain {
   _id: string;
-  sourceProjectId: { projectId: string; name: string; status: string };
-  destinationProjectId: { projectId: string; name: string; status: string };
+  isDerived?: boolean;
+  sourceProjectId?: { projectId: string; name: string; status: string } | null;
+  destinationProjectId: { projectId: string; name: string; status: string; totalFunded?: number };
   walletAccountId: { name: string; channel: string };
   newAccountantCustodyAccountId?: { name: string; channel: string };
   reinvestedAmount: number;
   newAccountantFunds: number;
   totalCapitalToDestination: number;
+  principalReturned?: number;
+  actualProfit?: number;
+  actualLoss?: number;
+  remainingPrincipal?: number;
   date: string;
   notes?: string;
   approvedBy?: { name: string; email: string };
+}
+
+interface AuditEvent {
+  id: string;
+  date: string;
+  eventType: 'RETURN_TO_WALLET' | 'WALLET_REINVESTMENT' | 'WALLET_LIQUIDATION' | 'WALLET_MOVEMENT' | 'AUDIT_LOG';
+  walletName: string;
+  projectLabel: string;
+  amount: number;
+  principal: number;
+  profit: number;
+  loss: number;
+  performedBy: string;
+  description: string;
 }
 
 interface Movement {
@@ -64,6 +102,15 @@ interface Stats {
   activeReinvestmentChains: number;
   totalWallets: number;
   totalReinvestmentEvents: number;
+  totalInvestedPrincipal?: number;
+  totalAccountantFunded?: number;
+  totalPrincipalReturned?: number;
+  totalActivePrincipal?: number;
+  totalProfitRealized?: number;
+  totalLossRealized?: number;
+  netRealizedProfit?: number;
+  totalProjectsCount?: number;
+  reinvestedProjectsCount?: number;
 }
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -82,6 +129,8 @@ export const ReinvestmentsPage: React.FC = () => {
   const [projects, setProjects] = useState<Project[]>([]);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [chains, setChains] = useState<Chain[]>([]);
+  const [auditEvents, setAuditEvents] = useState<AuditEvent[]>([]);
+  const auditTableRef = useRef<HTMLDivElement>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -98,18 +147,20 @@ export const ReinvestmentsPage: React.FC = () => {
     try {
       setLoading(true);
       setError(null);
-      const [statsResult, walletsResult, projectsResult, accountsResult, chainsResult] = await Promise.all([
+      const [statsResult, walletsResult, projectsResult, accountsResult, chainsResult, auditResult] = await Promise.all([
         apiRequest<Stats>('/reinvestments/stats'),
         apiRequest<Wallet[]>('/reinvestments/wallets'),
         apiRequest<Project[]>('/investments/projects'),
         apiRequest<Account[]>('/custody/accounts?isActive=true'),
         apiRequest<Chain[]>('/reinvestments/chains'),
+        apiRequest<AuditEvent[]>('/reinvestments/audit?limit=120'),
       ]);
       setStats(statsResult.data);
       setWallets(walletsResult.data);
       setProjects(projectsResult.data);
       setAccounts(accountsResult.data);
       setChains(chainsResult.data);
+      setAuditEvents(auditResult.data || []);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load project wallet data.');
     } finally {
@@ -203,11 +254,50 @@ export const ReinvestmentsPage: React.FC = () => {
 
   const accountantAccounts = accounts.filter((account) => account.accountType === 'ACCOUNTANT_CUSTODY');
   const activeProjects = projects.filter((project) => !['CLOSED', 'DEFAULTED'].includes(project.status));
-  const statCards: Array<{ label: string; value: number | undefined; icon: React.ElementType; color: string; count?: boolean }> = [
-    { label: 'In organization wallets', value: stats?.totalWalletHoldings, icon: WalletCards, color: 'text-violet-300' },
-    { label: 'Reinvested proceeds', value: stats?.totalReinvestedProceeds, icon: Repeat2, color: 'text-blue-300' },
-    { label: 'Liquidated to accountants', value: stats?.totalLiquidatedToAccountants, icon: Landmark, color: 'text-amber-300' },
-    { label: 'Active capital chains', value: stats?.activeReinvestmentChains, icon: CircleDollarSign, color: 'text-emerald-300', count: true },
+  const statCards: Array<{ label: string; value: number | undefined; subtext: string; icon: React.ElementType; color: string; valueColor?: string }> = [
+    {
+      label: 'In organization wallets',
+      value: stats?.totalWalletHoldings,
+      subtext: `${stats?.totalWallets ?? wallets.length} ${t('external wallets')}`,
+      icon: WalletCards,
+      color: 'text-violet-300',
+    },
+    {
+      label: 'Total Invested Principal',
+      value: stats?.totalInvestedPrincipal,
+      subtext: `${stats?.totalProjectsCount ?? projects.length} ${t('total projects')}`,
+      icon: CircleDollarSign,
+      color: 'text-emerald-300',
+    },
+    {
+      label: 'Reinvested Proceeds',
+      value: stats?.totalReinvestedProceeds,
+      subtext: `${stats?.activeReinvestmentChains ?? chains.length} ${t('capital chains')}`,
+      icon: Repeat2,
+      color: 'text-blue-300',
+    },
+    {
+      label: 'Principal Returned',
+      value: stats?.totalPrincipalReturned,
+      subtext: `${t('Active Principal')}: ${money(stats?.totalActivePrincipal ?? 0)}`,
+      icon: Landmark,
+      color: 'text-cyan-300',
+    },
+    {
+      label: 'Net Realized Profit',
+      value: stats?.netRealizedProfit,
+      subtext: `${t('Profit')}: ${money(stats?.totalProfitRealized ?? 0)} · ${t('Loss')}: ${money(stats?.totalLossRealized ?? 0)}`,
+      icon: (stats?.netRealizedProfit ?? 0) >= 0 ? TrendingUp : TrendingDown,
+      color: (stats?.netRealizedProfit ?? 0) >= 0 ? 'text-emerald-400' : 'text-rose-400',
+      valueColor: (stats?.netRealizedProfit ?? 0) >= 0 ? 'text-emerald-300' : 'text-rose-300',
+    },
+    {
+      label: 'Liquidated to accountants',
+      value: stats?.totalLiquidatedToAccountants,
+      subtext: `${auditEvents.length} ${t('audit events')}`,
+      icon: BanknoteArrowDown,
+      color: 'text-amber-300',
+    },
   ];
 
   return <div className="space-y-6">
@@ -223,11 +313,17 @@ export const ReinvestmentsPage: React.FC = () => {
     {error && <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">{error}</div>}
     {notice && <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200">{notice}</div>}
 
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      {statCards.map(({ label, value, icon: Icon, color, count }) => <div key={label} className="rounded-2xl border border-white/10 bg-[#111827] p-5 shadow-lg">
-        <div className="flex items-start justify-between"><p className="text-xs font-medium text-gray-400">{t(label)}</p><Icon size={20} className={color} /></div>
-        <p className="mt-3 summary-card-value text-white">{count ? (value ?? 0) : money(Number(value))}</p>
-      </div>)}
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {statCards.map(({ label, value, subtext, icon: Icon, color, valueColor }) => (
+        <div key={label} className="glass-card p-5 min-w-0 overflow-hidden shadow-lg">
+          <div className="flex items-start justify-between gap-2">
+            <p className="text-xs font-semibold uppercase tracking-wider text-gray-400">{t(label)}</p>
+            <Icon size={19} className={`shrink-0 ${color}`} />
+          </div>
+          <p className={`mt-2.5 summary-card-value ${valueColor || 'text-white'}`}>{money(Number(value ?? 0))}</p>
+          <p className="mt-1.5 text-[11px] text-gray-400 truncate" title={subtext}>{subtext}</p>
+        </div>
+      ))}
     </div>
 
     <div className="flex flex-wrap gap-2 border-b border-white/10 pb-3">
@@ -235,26 +331,136 @@ export const ReinvestmentsPage: React.FC = () => {
     </div>
 
     {tab === 'wallets' && <div className="grid gap-4 lg:grid-cols-2">
-      {loading ? <div className="col-span-full py-12 text-center text-sm text-gray-400">Loading wallets…</div> : wallets.length === 0 ? <div className="col-span-full rounded-xl border border-dashed border-white/15 p-10 text-center text-sm text-gray-400">No external wallet accounts exist yet. Record a project return to an external wallet, or create one from Accountant Custody.</div> : wallets.map((wallet) => <div key={wallet._id} className="rounded-2xl border border-white/10 bg-[#111827] p-5">
-        <div className="flex items-start justify-between gap-3"><div><p className="font-semibold text-white">{wallet.name}</p><p className="mt-1 text-xs text-gray-500">{wallet.accountNumber || 'External partner wallet'} · segregated custody</p></div><div className="rounded-lg bg-violet-500/10 p-2 text-violet-300"><WalletCards size={20} /></div></div>
-        <p className="mt-5 summary-card-value text-white">{money(wallet.derivedBalance)}</p><p className="mt-1 text-xs text-gray-500">Live balance: ledger inflows less outflows</p>
-        <div className="mt-5 grid grid-cols-3 gap-2 border-y border-white/10 py-4 text-center"><div><p className="text-[10px] uppercase text-gray-500">Proceeds</p><p className="mt-1 text-sm font-semibold text-emerald-300">{money(wallet.totalProceedsReceived)}</p></div><div><p className="text-[10px] uppercase text-gray-500">Reinvested</p><p className="mt-1 text-sm font-semibold text-blue-300">{money(wallet.totalReinvested)}</p></div><div><p className="text-[10px] uppercase text-gray-500">Liquidated</p><p className="mt-1 text-sm font-semibold text-amber-300">{money(wallet.totalLiquidated)}</p></div></div>
+      {loading ? <div className="col-span-full py-12 text-center text-sm text-gray-400">{t('Loading wallets…')}</div> : wallets.length === 0 ? <div className="col-span-full rounded-xl border border-dashed border-white/15 p-10 text-center text-sm text-gray-400">{t('No external wallet accounts exist yet. Record a project return to an external wallet, or create one from Accountant Custody.')}</div> : wallets.map((wallet) => <div key={wallet._id} className="glass-card p-5 min-w-0 overflow-hidden">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <p className="font-semibold text-white">{wallet.name}</p>
+            <p className="mt-1 text-xs text-gray-500">{wallet.accountNumber || t('External partner wallet')} · {wallet.projectCount ?? 0} {t('linked projects')}</p>
+          </div>
+          <div className="rounded-lg bg-violet-500/10 p-2 text-violet-300"><WalletCards size={20} /></div>
+        </div>
+        <p className="mt-4 summary-card-value text-white">{money(wallet.derivedBalance)}</p>
+        <p className="mt-1 text-xs text-gray-500">{t('Live balance: ledger inflows less outflows')}</p>
+        <div className="mt-4 grid grid-cols-3 gap-2 border-y border-white/10 py-3.5 text-center">
+          <div><p className="text-[10px] uppercase text-gray-500">{t('Proceeds')}</p><p className="mt-1 text-sm font-semibold text-emerald-300">{money(wallet.totalProceedsReceived)}</p></div>
+          <div><p className="text-[10px] uppercase text-gray-500">{t('Reinvested')}</p><p className="mt-1 text-sm font-semibold text-blue-300">{money(wallet.totalReinvested)}</p></div>
+          <div><p className="text-[10px] uppercase text-gray-500">{t('Liquidated')}</p><p className="mt-1 text-sm font-semibold text-amber-300">{money(wallet.totalLiquidated)}</p></div>
+        </div>
+        <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-2 text-center rounded-xl bg-white/[0.02] border border-white/5 p-2.5">
+          <div><p className="text-[10px] text-gray-500">{t('Invested')}</p><p className="text-xs font-bold text-white">{money(wallet.totalPrincipalInvested ?? 0)}</p></div>
+          <div><p className="text-[10px] text-gray-500">{t('Returned')}</p><p className="text-xs font-bold text-cyan-300">{money(wallet.totalPrincipalReturned ?? 0)}</p></div>
+          <div><p className="text-[10px] text-gray-500">{t('Profit')}</p><p className="text-xs font-bold text-emerald-300">+{money(wallet.totalProfitRealized ?? 0)}</p></div>
+          <div><p className="text-[10px] text-gray-500">{t('Loss')}</p><p className="text-xs font-bold text-rose-300">{money(wallet.totalLossRealized ?? 0)}</p></div>
+        </div>
         <div className="mt-4 flex flex-wrap gap-2.5 pt-1">
-          <button onClick={() => openLedger(wallet)} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-600/70 bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-100 shadow-sm transition-colors hover:border-slate-500 hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-400/40"><Eye size={14} />Ledger</button>
+          <button onClick={() => openLedger(wallet)} className="btn btn-secondary btn-sm inline-flex items-center gap-1.5"><Eye size={14} />{t('Ledger')}</button>
           {canOperate && <>
-            <button onClick={() => openReinvest(wallet)} disabled={wallet.derivedBalance <= 0} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-emerald-400/30 bg-emerald-500/15 px-3 py-2 text-xs font-semibold text-emerald-100 shadow-sm transition-colors hover:bg-emerald-500/25 focus:outline-none focus:ring-2 focus:ring-emerald-400/40 disabled:cursor-not-allowed disabled:opacity-45"><Repeat2 size={14} />Reinvest</button>
-            <button onClick={() => openLiquidate(wallet)} disabled={wallet.derivedBalance <= 0} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-amber-400/30 bg-amber-500/15 px-3 py-2 text-xs font-semibold text-amber-100 shadow-sm transition-colors hover:bg-amber-500/25 focus:outline-none focus:ring-2 focus:ring-amber-400/40 disabled:cursor-not-allowed disabled:opacity-45"><BanknoteArrowDown size={14} />Liquidate</button>
+            <button onClick={() => openReinvest(wallet)} disabled={wallet.derivedBalance <= 0} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-emerald-400/30 bg-emerald-500/15 px-3 py-2 text-xs font-semibold text-emerald-100 shadow-sm transition-colors hover:bg-emerald-500/25 focus:outline-none focus:ring-2 focus:ring-emerald-400/40 disabled:cursor-not-allowed disabled:opacity-45"><Repeat2 size={14} />{t('Reinvest')}</button>
+            <button onClick={() => openLiquidate(wallet)} disabled={wallet.derivedBalance <= 0} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-amber-400/30 bg-amber-500/15 px-3 py-2 text-xs font-semibold text-amber-100 shadow-sm transition-colors hover:bg-amber-500/25 focus:outline-none focus:ring-2 focus:ring-amber-400/40 disabled:cursor-not-allowed disabled:opacity-45"><BanknoteArrowDown size={14} />{t('Liquidate')}</button>
           </>}
         </div>
       </div>)}
     </div>}
 
-    {(tab === 'chains' || tab === 'audit') && <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#111827]">
-      <div className="border-b border-white/10 px-5 py-4"><h3 className="font-semibold text-white">{tab === 'chains' ? 'Capital lineage' : 'Immutable reinvestment events'}</h3><p className="mt-1 text-xs text-gray-500">{chains.length} recorded event{chains.length === 1 ? '' : 's'}</p></div>
-      <div className="divide-y divide-white/10">{loading ? <p className="p-8 text-center text-sm text-gray-400">Loading…</p> : chains.length === 0 ? <p className="p-8 text-center text-sm text-gray-400">No wallet reinvestment has been recorded yet.</p> : chains.map((chain) => <div key={chain._id} className="p-5">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between"><div className="flex flex-wrap items-center gap-2 text-sm"><span className="rounded bg-gray-800 px-2.5 py-1.5 font-medium text-gray-200">{chain.sourceProjectId?.projectId} · {chain.sourceProjectId?.name}</span><ArrowRight size={16} className="text-gray-500" /><span className="rounded bg-violet-500/10 px-2.5 py-1.5 text-violet-200">{chain.walletAccountId?.name}</span><ArrowRight size={16} className="text-gray-500" /><span className="rounded bg-emerald-500/10 px-2.5 py-1.5 font-medium text-emerald-200">{chain.destinationProjectId?.projectId} · {chain.destinationProjectId?.name}</span></div><div className="text-left lg:text-right"><p className="font-bold text-white">{money(chain.totalCapitalToDestination)}</p><p className="text-xs text-gray-500">{new Date(chain.date).toLocaleDateString()}</p></div></div>
-        <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-gray-400"><span>Wallet proceeds: <b className="text-white">{money(chain.reinvestedAmount)}</b></span>{chain.newAccountantFunds > 0 && <span>Fresh top-up: <b className="text-white">{money(chain.newAccountantFunds)}</b> from {chain.newAccountantCustodyAccountId?.name}</span>}<span>Approved by: {chain.approvedBy?.name || '—'}</span></div>{chain.notes && <p className="mt-2 text-xs text-gray-500">{chain.notes}</p>}
+    {tab === 'chains' && <div className="glass-card overflow-hidden">
+      <div className="border-b border-white/10 px-5 py-4 flex items-center justify-between flex-wrap gap-2">
+        <div>
+          <h3 className="font-semibold text-white">{t('Capital lineage')}</h3>
+          <p className="mt-1 text-xs text-gray-400">{chains.length} {t('recorded reinvestment & wallet-funded project chains')}</p>
+        </div>
+      </div>
+      <div className="divide-y divide-white/10">{loading ? <p className="p-8 text-center text-sm text-gray-400">{t('Loading…')}</p> : chains.length === 0 ? <p className="p-8 text-center text-sm text-gray-400">{t('No wallet reinvestment has been recorded yet.')}</p> : chains.map((chain) => <div key={chain._id} className="p-5 hover:bg-white/[0.02] transition-colors">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            {chain.sourceProjectId ? (
+              <span className="rounded bg-gray-800 px-2.5 py-1.5 font-medium text-gray-200">{chain.sourceProjectId.projectId} · {chain.sourceProjectId.name}</span>
+            ) : (
+              <span className="rounded bg-gray-800/80 px-2.5 py-1.5 text-xs font-medium text-gray-300">{t('Pooled Wallet Proceeds')}</span>
+            )}
+            <ArrowRight size={16} className="text-gray-500" />
+            <span className="rounded bg-violet-500/10 px-2.5 py-1.5 text-violet-200 border border-violet-500/20">{chain.walletAccountId?.name}</span>
+            <ArrowRight size={16} className="text-gray-500" />
+            <span className="rounded bg-emerald-500/10 px-2.5 py-1.5 font-medium text-emerald-200 border border-emerald-500/20">{chain.destinationProjectId?.projectId} · {chain.destinationProjectId?.name}</span>
+            {chain.destinationProjectId?.status && (
+              <span className="badge badge-active text-[10px]">{chain.destinationProjectId.status}</span>
+            )}
+          </div>
+          <div className="text-left lg:text-right">
+            <p className="font-bold text-white">{money(chain.totalCapitalToDestination)}</p>
+            <p className="text-xs text-gray-500">{new Date(chain.date).toLocaleDateString()}</p>
+          </div>
+        </div>
+        <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-xs text-gray-400">
+          <span>{t('Wallet proceeds')}: <b className="text-blue-300">{money(chain.reinvestedAmount)}</b></span>
+          {chain.newAccountantFunds > 0 && <span>{t('Fresh top-up')}: <b className="text-white">{money(chain.newAccountantFunds)}</b>{chain.newAccountantCustodyAccountId?.name ? ` (${chain.newAccountantCustodyAccountId.name})` : ''}</span>}
+          <span>{t('Principal Returned')}: <b className="text-cyan-300">{money(chain.principalReturned ?? 0)}</b></span>
+          <span>{t('Profit')}: <b className="text-emerald-300">+{money(chain.actualProfit ?? 0)}</b></span>
+          {(chain.actualLoss ?? 0) > 0 && <span>{t('Loss')}: <b className="text-rose-300">-{money(chain.actualLoss ?? 0)}</b></span>}
+          <span>{t('Remaining Principal')}: <b className="text-amber-300">{money(chain.remainingPrincipal ?? 0)}</b></span>
+        </div>
+        {chain.notes && <p className="mt-2 text-xs text-gray-500">{chain.notes}</p>}
       </div>)}</div>
+    </div>}
+
+    {tab === 'audit' && <div className="space-y-3">
+      <div className="flex items-center justify-between gap-3 flex-wrap">
+        <div>
+          <h3 className="text-sm sm:text-base font-bold text-white">{t('Immutable reinvestment & return audit')}</h3>
+          <p className="text-xs text-gray-400">{auditEvents.length} {t('recorded events across wallets, returns, and reinvestments')}</p>
+        </div>
+        <TableScrollControls containerRef={auditTableRef} />
+      </div>
+      <div ref={auditTableRef} className="table-container glass-card overflow-x-auto">
+        <table className="data-table min-w-[980px]">
+          <thead>
+            <tr>
+              <th>{t('Date')}</th>
+              <th>{t('Event Type')}</th>
+              <th>{t('Wallet / Source')}</th>
+              <th>{t('Project')}</th>
+              <th>{t('Principal')}</th>
+              <th>{t('Profit / Loss')}</th>
+              <th>{t('Total Amount')}</th>
+              <th>{t('Performed By')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {loading ? (
+              <tr><td colSpan={8} className="text-center py-8 text-gray-400">{t('Loading…')}</td></tr>
+            ) : auditEvents.length === 0 ? (
+              <tr><td colSpan={8} className="text-center py-8 text-gray-400">{t('No audit events recorded yet.')}</td></tr>
+            ) : (
+              auditEvents.map((ev) => (
+                <tr key={ev.id}>
+                  <td className="font-mono text-xs text-gray-300 whitespace-nowrap">{new Date(ev.date).toLocaleDateString()}</td>
+                  <td>
+                    <span className={`badge text-[10px] ${
+                      ev.eventType === 'RETURN_TO_WALLET' ? 'badge-active' :
+                      ev.eventType === 'WALLET_REINVESTMENT' ? 'badge-role' :
+                      ev.eventType === 'WALLET_LIQUIDATION' ? 'badge-inactive' : 'badge-active'
+                    }`}>
+                      {ev.eventType.replace(/_/g, ' ')}
+                    </span>
+                  </td>
+                  <td className="text-xs font-medium text-violet-300">{ev.walletName}</td>
+                  <td>
+                    <div className="text-xs font-semibold text-white">{ev.projectLabel}</div>
+                    {ev.description && <div className="text-[11px] text-gray-400 truncate max-w-[240px]" title={ev.description}>{ev.description}</div>}
+                  </td>
+                  <td className="font-mono text-xs text-gray-200">{money(ev.principal)}</td>
+                  <td className="font-mono text-xs">
+                    {ev.profit > 0 && <span className="text-emerald-300">+{money(ev.profit)}</span>}
+                    {ev.loss > 0 && <span className="text-rose-300 ml-1">-{money(ev.loss)}</span>}
+                    {ev.profit === 0 && ev.loss === 0 && <span className="text-gray-500">—</span>}
+                  </td>
+                  <td className="font-mono text-xs font-bold text-white">{money(ev.amount)}</td>
+                  <td className="text-xs text-gray-400">{ev.performedBy}</td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
     </div>}
 
     {reinvestWallet && <Modal title={`Reinvest from ${reinvestWallet.name}`} onClose={() => setReinvestWallet(null)}><form onSubmit={submitReinvestment} className="space-y-4"><p className="rounded-lg border border-violet-400/20 bg-violet-500/10 px-3 py-2 text-xs text-violet-100">Available external-wallet balance: <b>{money(reinvestWallet.derivedBalance)}</b>. Only the wallet portion is deducted from this wallet.</p><Select label="Source matured project" value={reinvestForm.sourceProjectId} onChange={(value) => setReinvestForm({ ...reinvestForm, sourceProjectId: value })} options={projects.map((project) => [project._id, `${project.projectId} — ${project.name}`])} /><Select label="Destination project" value={reinvestForm.destinationProjectId} onChange={(value) => setReinvestForm({ ...reinvestForm, destinationProjectId: value })} options={activeProjects.map((project) => [project._id, `${project.projectId} — ${project.name}`])} /><div className="grid gap-4 sm:grid-cols-2"><Input label="Wallet amount" type="number" min="0.01" max={reinvestWallet.derivedBalance} value={reinvestForm.amount} onChange={(value) => setReinvestForm({ ...reinvestForm, amount: value })} /><Input label="Fresh accountant top-up (optional)" type="number" min="0" value={reinvestForm.freshAmount} onChange={(value) => setReinvestForm({ ...reinvestForm, freshAmount: value })} /></div>{Number(reinvestForm.freshAmount) > 0 && <Select label="Top-up custody account" value={reinvestForm.accountantAccountId} onChange={(value) => setReinvestForm({ ...reinvestForm, accountantAccountId: value })} options={accountantAccounts.map((account) => [account._id, `${account.name} (${money(account.derivedBalance)})`])} />}<Input label="Date" type="date" value={reinvestForm.date} onChange={(value) => setReinvestForm({ ...reinvestForm, date: value })} /><TextArea label="Notes" value={reinvestForm.notes} onChange={(value) => setReinvestForm({ ...reinvestForm, notes: value })} /><Submit saving={saving} label="Record reinvestment" /></form></Modal>}
