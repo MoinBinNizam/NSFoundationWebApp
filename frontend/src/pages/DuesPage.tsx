@@ -389,6 +389,7 @@ export const DuesPage: React.FC = () => {
         <table className="data-table min-w-[1020px]">
           <thead>
             <tr>
+              <th className="w-16 text-center">{t('SL NO')}</th>
               <th>{t('Member')}</th>
               <th className="text-center">{t('Share')}</th>
               <th>{t('Total Obligation (To Date)')}</th>
@@ -403,21 +404,25 @@ export const DuesPage: React.FC = () => {
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={9} className="text-center py-10 text-gray-400">
+                <td colSpan={10} className="text-center py-10 text-gray-400">
                   {t('Loading outstanding dues...')}
                 </td>
               </tr>
             ) : !data?.rows.length ? (
               <tr>
-                <td colSpan={9} className="text-center py-10 text-gray-400">
+                <td colSpan={10} className="text-center py-10 text-gray-400">
                   {t('No outstanding dues match the selected filters.')}
                 </td>
               </tr>
             ) : (
-              data.rows.map((row) => {
+              data.rows.map((row, index) => {
                 const isCopied = copiedRowId === row._id;
+                const reverseSerial = data.rows.length - index;
                 return (
                   <tr key={row._id} className="hover:bg-white/[0.02] transition-colors">
+                    <td className="text-center font-mono text-xs font-semibold text-gray-400">
+                      {reverseSerial}
+                    </td>
                     <td>
                       <div className="flex flex-col">
                         <strong className="text-white font-semibold">{row.member.name}</strong>
