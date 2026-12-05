@@ -2273,6 +2273,16 @@ export const bangla: Record<string, string> = {
   'Add or update assistant accountant signature for reports and invoices': 'রিপোর্ট এবং রসিদের জন্য সহকারী হিসাবরক্ষকের স্বাক্ষর যোগ বা আপডেট করুন',
   'Hide password': 'পাসওয়ার্ড লুকান',
   'Show password': 'পাসওয়ার্ড দেখুন',
+  'Add Assistant Accountant Signature': 'সহকারী হিসাবরক্ষকের স্বাক্ষর যোগ করুন',
+  'Add or update official accountant signature for reports and invoices': 'রিপোর্ট এবং রসিদের জন্য হিসাবরক্ষকের অফিসিয়াল স্বাক্ষর যোগ বা আপডেট করুন',
+  'Upload your transparent or clean signature image (PNG or JPG). It will appear automatically on official payment receipts, printouts, and downloaded member financial statements.': 'আপনার স্বচ্ছ বা পরিষ্কার স্বাক্ষরের ছবি (PNG বা JPG) আপলোড করুন। এটি স্বয়ংক্রিয়ভাবে অফিসিয়াল পেমেন্ট রসিদ, প্রিন্টআউট এবং ডাউনলোডকৃত সদস্য আর্থিক বিবরণীতে প্রদর্শিত হবে।',
+  'Current Signature Preview': 'বর্তমান স্বাক্ষরের প্রিভিউ',
+  'No signature uploaded yet.': 'এখনও কোনো স্বাক্ষর আপলোড করা হয়নি।',
+  'Choose Signature Image File': 'স্বাক্ষরের ছবির ফাইল নির্বাচন করুন',
+  'Remove Signature': 'স্বাক্ষর মুছে ফেলুন',
+  'Save Signature': 'স্বাক্ষর সংরক্ষণ করুন',
+  'Signature image must be less than 2MB': 'স্বাক্ষরের ছবি ২ মেগাবাইটের কম হতে হবে',
+  'Failed to save signature': 'স্বাক্ষর সংরক্ষণ করা যায়নি',
 };
 
 export const englishFromBangla = Object.fromEntries(Object.entries(bangla).map(([english, bengali]) => [bengali, english]));

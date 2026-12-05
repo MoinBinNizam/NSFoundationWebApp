@@ -675,7 +675,7 @@ export const PaymentsPage: React.FC = () => {
     const file = e.target.files?.[0];
     if (!file) return;
     if (file.size > 2 * 1024 * 1024) {
-      setSignatureError('Signature image must be less than 2MB');
+      setSignatureError(t('Signature image must be less than 2MB'));
       return;
     }
     const reader = new FileReader();
@@ -699,7 +699,7 @@ export const PaymentsPage: React.FC = () => {
       updateUser({ signatureImage: signaturePreview });
       setShowSignatureModal(false);
     } catch (err: unknown) {
-      setSignatureError((err as Error).message || 'Failed to save signature');
+      setSignatureError((err as Error).message || t('Failed to save signature'));
     } finally {
       setSignatureSaving(false);
     }
@@ -1354,7 +1354,7 @@ export const PaymentsPage: React.FC = () => {
                   <FileSignature size={16} className={accountantSignature ? 'text-emerald-400' : isAssistantUser ? 'text-purple-300' : 'text-gray-400'} />
                   <span>
                     {isAssistantUser
-                      ? (accountantSignature ? t('Assistant Accountant Signature') : t('Add Assistant Signature'))
+                      ? (accountantSignature ? t('Assistant Accountant Signature') : t('Add Assistant Accountant Signature'))
                       : (accountantSignature ? t('Accountant Signature') : t('Add Signature'))}
                   </span>
                 </button>
