@@ -159,8 +159,8 @@ export class ExpenseService {
     }>();
 
     for (const acc of custodyAccounts as any[]) {
-      // Skip external/partner wallets from accountant expense summary cards
-      if (acc.accountType && acc.accountType !== 'ACCOUNTANT_CUSTODY') {
+      // Skip external/partner wallets and orphaned accounts without a valid holder
+      if ((acc.accountType && acc.accountType !== 'ACCOUNTANT_CUSTODY') || !acc.holderId) {
         continue;
       }
 
