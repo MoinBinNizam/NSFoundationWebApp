@@ -1,9 +1,8 @@
 import { Router } from 'express';
 import { ReportingController } from '../controllers/reporting.controller.js';
-import { authenticate, requireRole } from '../middlewares/auth.js';
-import { UserRole } from '../types/models.js';
+import { authenticate, requireModuleAccess } from '../middlewares/auth.js';
 const router = Router();
-router.use(authenticate, requireRole(UserRole.ADMIN, UserRole.SUPER_ADMIN, UserRole.ACCOUNTANT));
+router.use(authenticate, requireModuleAccess('DASHBOARD', 'view'));
 router.get('/dashboard', ReportingController.dashboard);
 router.get('/activity', ReportingController.activity);
 router.get('/data/:type/export', ReportingController.exportCsv);

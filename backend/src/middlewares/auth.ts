@@ -2,7 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import { verifyToken, TokenPayload } from '../utils/jwt.js';
 import { User } from '../models/User.js';
 import { ModulePermission } from '../models/ModulePermission.js';
-import { IUser, UserRole, AccountantType, UserStatus } from '../types/models.js';
+import { IUser, UserRole, AccountantType, UserStatus, MemberDesignation } from '../types/models.js';
 import { createError } from './error.js';
 import { HydratedDocument } from 'mongoose';
 
@@ -186,11 +186,13 @@ export function requireModuleAccess(moduleKey: string, action: 'view' | 'edit' =
       const designation = req.user.designation;
       const role = req.user.role;
       const userKey = `USER:${String(req.user._id)}`;
+      const effectiveDesignation =
+        designation && designation !== MemberDesignation.GENERAL_MEMBER ? designation : undefined;
 
-      // Check dynamic ModulePermission in database (user-specific override takes precedence over designation/role)
+      // Check dynamic ModulePermission in database (user-specific override > non-general designation > role)
       const permDoc =
         (await ModulePermission.findOne({ roleOrDesignation: userKey }).lean()) ||
-        (designation ? await ModulePermission.findOne({ roleOrDesignation: designation }).lean() : null) ||
+        (effectiveDesignation ? await ModulePermission.findOne({ roleOrDesignation: effectiveDesignation }).lean() : null) ||
         (await ModulePermission.findOne({ roleOrDesignation: role }).lean());
 
       if (permDoc && permDoc.modules && permDoc.modules[moduleKey]) {
@@ -203,6 +205,49 @@ export function requireModuleAccess(moduleKey: string, action: 'view' | 'edit' =
         }
       }
 
+      next();
+    } catch (err) {
+      next(err);
+    }
+  };
+}
+
+/**
+ * Allows access if the authenticated user has permission for ANY of the listed moduleKeys.
+ */
+export function requireAnyModuleAccess(moduleKeys: string[], action: 'view' | 'edit' = 'view') {
+  return async (req: AuthRequest, _res: Response, next: NextFunction): Promise<void> => {
+    try {
+      if (!req.user) {
+        return next(createError('Authentication required.', 401));
+      }
+      if (req.user.role === UserRole.SUPER_ADMIN) {
+        return next();
+      }
+      const designation = req.user.designation;
+      const role = req.user.role;
+      const userKey = `USER:${String(req.user._id)}`;
+      const effectiveDesignation =
+        designation && designation !== MemberDesignation.GENERAL_MEMBER ? designation : undefined;
+
+      const permDoc =
+        (await ModulePermission.findOne({ roleOrDesignation: userKey }).lean()) ||
+        (effectiveDesignation ? await ModulePermission.findOne({ roleOrDesignation: effectiveDesignation }).lean() : null) ||
+        (await ModulePermission.findOne({ roleOrDesignation: role }).lean());
+
+      if (!permDoc || !permDoc.modules) {
+        return next();
+      }
+
+      const allowed = moduleKeys.some((key) => {
+        const mod = permDoc.modules?.[key];
+        if (!mod) return false;
+        return action === 'view' ? mod.canView !== false : mod.canEdit !== false;
+      });
+
+      if (!allowed) {
+        return next(createError(`Forbidden: Access denied to ${moduleKeys.join('/')} module.`, 403));
+      }
       next();
     } catch (err) {
       next(err);

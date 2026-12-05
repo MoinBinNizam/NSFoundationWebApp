@@ -5,6 +5,7 @@ import {
   requireAccountant,
   requireRole,
   requireModuleAccess,
+  requireAnyModuleAccess,
 } from '../middlewares/auth.js';
 import { financialIdempotency } from '../middlewares/security.js';
 import { UserRole, AccountantType } from '../types/models.js';
@@ -22,7 +23,7 @@ const transferInvoiceUpload = multer({ storage: multer.memoryStorage(), limits: 
 router.use(authenticate);
 
 // Reading custody data & ledger movements
-router.get('/accounts', requireModuleAccess('CUSTODY', 'view'), CustodyController.listAccounts);
+router.get('/accounts', requireAnyModuleAccess(['CUSTODY', 'INVESTMENTS', 'EXPENSES'], 'view'), CustodyController.listAccounts);
 router.get('/transfer-destinations', requireModuleAccess('CUSTODY', 'view'), CustodyController.listTransferDestinations);
 router.get('/accounts/:id/balance', requireModuleAccess('CUSTODY', 'view'), CustodyController.getAccountBalance);
 router.get('/summary', requireModuleAccess('CUSTODY', 'view'), CustodyController.getCustodySummary);

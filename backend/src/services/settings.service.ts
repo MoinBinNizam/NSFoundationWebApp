@@ -549,15 +549,17 @@ export async function getUserEffectivePermissions(user: HydratedDocument<IUser>)
   const designation = user.designation;
   const role = user.role;
   const userKey = `USER:${String(user._id)}`;
+  const effectiveDesignation =
+    designation && designation !== MemberDesignation.GENERAL_MEMBER ? designation : undefined;
 
   const userPermDoc = await ModulePermission.findOne({ roleOrDesignation: userKey }).lean();
   const permDoc =
     userPermDoc ||
-    (designation ? await ModulePermission.findOne({ roleOrDesignation: designation }).lean() : null) ||
+    (effectiveDesignation ? await ModulePermission.findOne({ roleOrDesignation: effectiveDesignation }).lean() : null) ||
     (await ModulePermission.findOne({ roleOrDesignation: role }).lean());
 
   const defaultMods =
-    (designation && DEFAULT_DESIGNATION_PERMISSIONS[designation]) ||
+    (effectiveDesignation && DEFAULT_DESIGNATION_PERMISSIONS[effectiveDesignation]) ||
     (DEFAULT_DESIGNATION_PERMISSIONS[role] || {
       MEMBERS: { canView: true, canEdit: role === UserRole.ADMIN },
       PAYMENTS: { canView: true, canEdit: role === UserRole.ADMIN || role === UserRole.ACCOUNTANT },
