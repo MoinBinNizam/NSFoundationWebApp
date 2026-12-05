@@ -1820,6 +1820,9 @@ export const PaymentsPage: React.FC = () => {
                   const emailLower = (acc.email || '').toLowerCase();
                   const isMoin = nameLower.includes('moin') || emailLower.includes('admin@nsfoundation') || acc.accountantType === 'PRIMARY';
                   const isSamrat = nameLower.includes('samrat') || emailLower.includes('assistant@nsfoundation') || acc.accountantType === 'ASSISTANT';
+                  if (isScopedAccountant) {
+                    return user?.accountantType === 'ASSISTANT' ? isSamrat : isMoin;
+                  }
                   return isMoin || isSamrat;
                 })
                 .sort((a, b) => {

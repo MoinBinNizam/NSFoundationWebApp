@@ -1287,10 +1287,13 @@ export class PaymentService {
     });
 
     // When scoped/filtered to a specific accountant, return only that accountant in byAccountant
-    const scopedByAccountant =
+    const receiverIdSet =
       filters.receiverId && filters.receiverId !== 'ALL'
-        ? enrichedAccountants.filter((a) => String(a._id) === String(filters.receiverId))
-        : enrichedAccountants;
+        ? new Set(String(filters.receiverId).split(',').map((s) => s.trim()).filter(Boolean))
+        : null;
+    const scopedByAccountant = receiverIdSet
+      ? enrichedAccountants.filter((a) => receiverIdSet.has(String(a._id)))
+      : enrichedAccountants;
 
     const dueSummary = dueLedgers.reduce(
       (summary, ledger) => {
