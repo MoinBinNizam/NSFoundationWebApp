@@ -89,7 +89,9 @@ interface PreferencesContextValue {
 const PreferencesContext = createContext<PreferencesContextValue | undefined>(undefined);
 
 export const PreferencesProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [theme, setTheme] = useState<Theme>(() => (localStorage.getItem('theme') as Theme) || 'dark');
+  // Color theme switching is disabled; enforce default Dark Mode across all devices
+  const theme: Theme = 'dark';
+  const setTheme = (_next: Theme) => {};
   const [language, setLanguage] = useState<Language>(() => {
     const saved = localStorage.getItem('language') as Language | null;
     if (saved === 'en' || saved === 'bn') return saved;
@@ -126,10 +128,10 @@ export const PreferencesProvider: React.FC<{ children: React.ReactNode }> = ({ c
   });
 
   useEffect(() => {
-    document.documentElement.classList.toggle('dark', theme === 'dark');
+    document.documentElement.classList.add('dark');
     document.documentElement.lang = language === 'bn' ? 'bn' : 'en';
-    localStorage.setItem('theme', theme);
-  }, [theme, language]);
+    localStorage.setItem('theme', 'dark');
+  }, [language]);
 
   useEffect(() => {
     localStorage.setItem('language', language);

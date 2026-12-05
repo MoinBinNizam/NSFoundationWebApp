@@ -16,8 +16,6 @@ import {
   Database,
   Scale,
   FileText,
-  Sun,
-  Moon,
   Languages,
   Menu,
   X,
@@ -36,7 +34,7 @@ export const Layout: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const { theme, setTheme, language, setLanguage, t } = usePreferences();
+  const { language, setLanguage, t } = usePreferences();
   const {
     isInstalled,
     hasNativePrompt,
@@ -266,7 +264,6 @@ export const Layout: React.FC = () => {
               <Languages size={15} className="text-blue-400 shrink-0" />
               <span className="w-7 sm:w-9 text-center font-bold tracking-wide shrink-0 text-[11px] sm:text-xs">{language === 'en' ? 'বাংলা' : 'EN'}</span>
             </button>
-            <button onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} className="btn btn-secondary btn-sm px-2 w-9 h-9 justify-center shrink-0" title={t('Switch color theme')} aria-label={t('Switch color theme')}>{theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}</button>
             <span className="badge badge-active hidden md:inline-flex text-[11px] py-1 min-w-[130px] justify-center text-center shrink-0">
               {t('System Operational')}
             </span>

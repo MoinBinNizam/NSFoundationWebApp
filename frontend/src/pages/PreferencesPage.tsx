@@ -3,9 +3,7 @@ import {
   CheckCircle2,
   Languages,
   Monitor,
-  Moon,
   Settings2,
-  Sun,
   Type,
   ZoomIn,
   Eye,
@@ -217,8 +215,6 @@ export const PreferencesPage: React.FC = () => {
   const {
     language,
     setLanguage,
-    theme,
-    setTheme,
     banglaFont,
     setBanglaFont,
     englishFont,
@@ -701,53 +697,6 @@ export const PreferencesPage: React.FC = () => {
             </div>
           </div>
         )}
-      </section>
-
-      {/* 5. Theme / Appearance */}
-      <section className="glass-card p-5 sm:p-6 space-y-4">
-        <div className="flex items-start gap-3">
-          <div className="rounded-xl bg-violet-500/10 border border-violet-500/20 p-2.5 text-violet-300">
-            {theme === 'dark' ? <Moon size={20} /> : <Sun size={20} />}
-          </div>
-          <div>
-            <h2 className="font-bold text-white text-base sm:text-lg">{t('Appearance')}</h2>
-            <p className="text-xs sm:text-sm text-gray-400 mt-0.5">
-              {t('Choose the colour theme that is most comfortable for your eyes.')}
-            </p>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-          <button
-            onClick={() => setTheme('dark')}
-            className={`rounded-xl border p-4 text-left transition-all ${
-              theme === 'dark'
-                ? 'border-violet-400 bg-violet-500/10 shadow-lg shadow-violet-500/10'
-                : 'border-white/10 bg-slate-900/60 hover:border-white/25'
-            }`}
-          >
-            <Moon size={18} className="text-violet-300 mb-2" />
-            <span className="font-semibold text-white block">{t('Dark theme')}</span>
-            <span className="text-xs text-gray-400 mt-1 block">
-              Default high-contrast dark palette for night & office use
-            </span>
-          </button>
-
-          <button
-            onClick={() => setTheme('light')}
-            className={`rounded-xl border p-4 text-left transition-all ${
-              theme === 'light'
-                ? 'border-violet-400 bg-violet-500/10 shadow-lg shadow-violet-500/10'
-                : 'border-white/10 bg-slate-900/60 hover:border-white/25'
-            }`}
-          >
-            <Sun size={18} className="text-amber-300 mb-2" />
-            <span className="font-semibold text-white block">{t('Light theme')}</span>
-            <span className="text-xs text-gray-400 mt-1 block">
-              Clean daylight appearance with calibrated contrast
-            </span>
-          </button>
-        </div>
       </section>
     </div>
   );
