@@ -134,6 +134,14 @@ export const MigrationPage: React.FC = () => {
   const [dryRunInvestments, setDryRunInvestments] = useState(false);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [showVisibilityModal, setShowVisibilityModal] = useState(false);
+  const [confirmAction, setConfirmAction] = useState<{
+    title: string;
+    targetLabel: string;
+    message: string;
+    confirmLabel: string;
+    isDanger?: boolean;
+    onConfirm: () => Promise<void>;
+  } | null>(null);
   const [syncResult, setSyncResult] = useState<{
     scope: string;
     message: string;
@@ -215,42 +223,7 @@ export const MigrationPage: React.FC = () => {
     loadHistory();
   }, [loadOverview, loadBatches, loadHistory]);
 
-  const handleSync = async (endpoint: string, dryRun: boolean, scopeName: string, force = false) => {
-    // If not dryRun and not force, check if already SYNCED in overview
-    if (!dryRun && !force) {
-      let isAlreadySynced = false;
-      let existingCount = 0;
-      if (endpoint === 'members' && overview?.members?.status === 'SYNCED') {
-        isAlreadySynced = true;
-        existingCount = overview.members.count;
-      } else if (endpoint === '2024' && overview?.year2024.status === 'SYNCED') {
-        isAlreadySynced = true;
-        existingCount = overview.year2024.paymentsCount;
-      } else if (endpoint === '2025' && overview?.year2025.status === 'SYNCED') {
-        isAlreadySynced = true;
-        existingCount = overview.year2025.paymentsCount;
-      } else if (endpoint === 'expenses' && overview?.expenses.status === 'SYNCED') {
-        isAlreadySynced = true;
-        existingCount = overview.expenses.count;
-      } else if (endpoint === 'investments' && overview?.investments.status === 'SYNCED') {
-        isAlreadySynced = true;
-        existingCount = overview.investments.projectsCount;
-      }
-
-      if (isAlreadySynced) {
-        const confirmPurgeAndResync = window.confirm(
-          `⚠️ ${t('Duplicate Warning')}: ${t(scopeName)} ${t('is already completely imported in the database')} (${existingCount} ${t('records')}).\n\n${t('To prevent duplicate records, direct re-import is blocked. Do you want to safely DELETE (Purge) the previous data and re-sync from scratch?')}`
-        );
-        if (!confirmPurgeAndResync) return;
-        force = true;
-      } else {
-        const confirmed = window.confirm(
-          `${t('Are you sure you want to run LIVE PRODUCTION synchronization for')} ${t(scopeName)}? ${t('This will write and update records in the live database.')}`
-        );
-        if (!confirmed) return;
-      }
-    }
-
+  const executeSync = async (endpoint: string, scopeName: string, dryRun: boolean, force: boolean) => {
     setActionLoading(scopeName);
     setSyncResult(null);
     try {
@@ -285,12 +258,55 @@ export const MigrationPage: React.FC = () => {
     }
   };
 
-  const handlePurge = async (endpoint: string, scopeName: string) => {
-    const confirmed = window.confirm(
-      `⚠️ ${t('Warning')}: ${t('Are you sure you want to DELETE and purge all imported records for')} ${t(scopeName)}? ${t('This will safely remove records for this scope and rebalance custody accounts. This action is audit logged.')}`
-    );
-    if (!confirmed) return;
+  const handleSync = async (endpoint: string, dryRun: boolean, scopeName: string, force = false) => {
+    if (!dryRun && !force) {
+      let isAlreadySynced = false;
+      let existingCount = 0;
 
+      if (endpoint === 'members' && overview?.members?.status === 'SYNCED') {
+        isAlreadySynced = true;
+        existingCount = overview.members.count;
+      } else if (endpoint === '2024' && overview?.year2024.status === 'SYNCED') {
+        isAlreadySynced = true;
+        existingCount = overview.year2024.paymentsCount;
+      } else if (endpoint === '2025' && overview?.year2025.status === 'SYNCED') {
+        isAlreadySynced = true;
+        existingCount = overview.year2025.paymentsCount;
+      } else if (endpoint === 'expenses' && overview?.expenses.status === 'SYNCED') {
+        isAlreadySynced = true;
+        existingCount = overview.expenses.count;
+      } else if (endpoint === 'investments' && overview?.investments.status === 'SYNCED') {
+        isAlreadySynced = true;
+        existingCount = overview.investments.projectsCount;
+      }
+
+      if (isAlreadySynced) {
+        setConfirmAction({
+          title: t('Duplicate Warning: Purge & Re-sync?'),
+          targetLabel: `${t(scopeName)} (${existingCount} ${t('records')})`,
+          message: t('To prevent duplicate records, direct re-import is blocked. Do you want to safely DELETE (Purge) the previous data and re-sync from scratch?'),
+          confirmLabel: t('Purge & Re-sync'),
+          isDanger: true,
+          onConfirm: () => executeSync(endpoint, scopeName, false, true),
+        });
+        return;
+      }
+
+      setConfirmAction({
+        title: t('Confirm Live Production Sync'),
+        targetLabel: t(scopeName),
+        message: `${t('Are you sure you want to run LIVE PRODUCTION synchronization for')} ${t(scopeName)}? ${t('This will write and update records in the live database.')}`,
+        confirmLabel: t('Run Live Sync'),
+        isDanger: false,
+        onConfirm: () => executeSync(endpoint, scopeName, false, false),
+      });
+      return;
+    }
+
+    await executeSync(endpoint, scopeName, dryRun, force);
+  };
+
+  const executePurge = async (endpoint: string, scopeName: string) => {
     setActionLoading(scopeName);
     setSyncResult(null);
     try {
@@ -305,6 +321,17 @@ export const MigrationPage: React.FC = () => {
     } finally {
       setActionLoading(null);
     }
+  };
+
+  const handlePurge = (endpoint: string, scopeName: string) => {
+    setConfirmAction({
+      title: t('Confirm Purge Scope'),
+      targetLabel: t(scopeName),
+      message: `${t('Are you sure you want to DELETE and purge all imported records for')} ${t(scopeName)}? ${t('This will safely remove records for this scope and rebalance custody accounts. This action is audit logged.')}`,
+      confirmLabel: t('Purge Records'),
+      isDanger: true,
+      onConfirm: () => executePurge(endpoint, scopeName),
+    });
   };
 
   const toggleModuleVisibility = async () => {
@@ -1440,18 +1467,18 @@ export const MigrationPage: React.FC = () => {
 
       {showVisibilityModal && (
         <div className="modal-overlay" role="dialog" aria-modal="true">
-          <div className="modal-content max-w-md space-y-4">
-            <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center shrink-0">
+          <div className="modal-content max-w-md p-6 sm:p-7 space-y-5">
+            <div className="flex items-start gap-3.5">
+              <div className="w-11 h-11 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center shrink-0">
                 {(overview?.isModuleEnabled ?? true) ? <EyeOff size={20} /> : <Eye size={20} />}
               </div>
-              <div>
-                <h3 className="text-lg font-bold text-white">
+              <div className="min-w-0">
+                <h3 className="text-lg font-bold text-white leading-snug">
                   {(overview?.isModuleEnabled ?? true)
                     ? t('Hide Migration Module?')
                     : t('Re-enable Migration Module?')}
                 </h3>
-                <p className="text-xs font-mono text-amber-300 mt-0.5">
+                <p className="text-xs font-mono text-amber-300 mt-1">
                   {t('Historical Migration & Database Sync')}
                 </p>
               </div>
@@ -1463,7 +1490,7 @@ export const MigrationPage: React.FC = () => {
                 : t('Do you want to re-enable the Historical Migration module in sidebar navigation?')}
             </p>
 
-            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-2">
+            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-4 border-t border-white/10">
               <button
                 type="button"
                 className="btn btn-secondary"
@@ -1487,6 +1514,53 @@ export const MigrationPage: React.FC = () => {
                   : (overview?.isModuleEnabled ?? true)
                     ? t('Confirm & Hide Module')
                     : t('Confirm & Enable Module')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {confirmAction && (
+        <div className="modal-overlay" role="dialog" aria-modal="true">
+          <div className="modal-content max-w-md p-6 sm:p-7 space-y-5">
+            <div className="flex items-start gap-3.5">
+              <div
+                className={`w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 ${
+                  confirmAction.isDanger
+                    ? 'bg-rose-500/15 border-rose-500/30 text-rose-400'
+                    : 'bg-blue-500/15 border-blue-500/30 text-blue-400'
+                }`}
+              >
+                <AlertTriangle size={20} />
+              </div>
+              <div className="min-w-0">
+                <h3 className="text-lg font-bold text-white leading-snug">{confirmAction.title}</h3>
+                <p className="text-xs font-mono text-rose-300 mt-1">{confirmAction.targetLabel}</p>
+              </div>
+            </div>
+
+            <p className="text-sm text-gray-300 leading-relaxed">{confirmAction.message}</p>
+
+            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-4 border-t border-white/10">
+              <button
+                type="button"
+                className="btn btn-secondary"
+                disabled={Boolean(actionLoading)}
+                onClick={() => setConfirmAction(null)}
+              >
+                {t('Cancel')}
+              </button>
+              <button
+                type="button"
+                className={`btn ${confirmAction.isDanger ? 'btn-danger' : 'btn-primary'}`}
+                disabled={Boolean(actionLoading)}
+                onClick={async () => {
+                  const fn = confirmAction.onConfirm;
+                  setConfirmAction(null);
+                  await fn();
+                }}
+              >
+                {actionLoading ? t('Updating...') : confirmAction.confirmLabel}
               </button>
             </div>
           </div>

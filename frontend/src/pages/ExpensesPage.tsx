@@ -608,7 +608,7 @@ export const ExpensesPage: React.FC = () => {
             </p>
             <div className="space-y-1.5">
               <label className="block text-xs font-medium text-gray-300">
-                Paying accountant custody
+                {t('Paying accountant custody')}
               </label>
               <select
                 required
@@ -618,34 +618,25 @@ export const ExpensesPage: React.FC = () => {
                 }
                 className="input-field w-full"
               >
-                <option value="">Select paying custody account...</option>
-                {groupedAccounts.moin.length > 0 && (
-                  <optgroup label={`${t("Accountant Moin's Custody")} (${money(groupedAccounts.moinTotal)})`}>
-                    {groupedAccounts.moin.map((item) => (
-                      <option key={item._id} value={item._id}>
-                        {item.name} ({money(item.derivedBalance)} available)
-                      </option>
-                    ))}
-                  </optgroup>
-                )}
-                {groupedAccounts.samrat.length > 0 && (
-                  <optgroup label={`${t("Accountant Samrat's Custody")} (${money(groupedAccounts.samratTotal)})`}>
-                    {groupedAccounts.samrat.map((item) => (
-                      <option key={item._id} value={item._id}>
-                        {item.name} ({money(item.derivedBalance)} available)
-                      </option>
-                    ))}
-                  </optgroup>
-                )}
-                {groupedAccounts.external.length > 0 && (
-                  <optgroup label={`${t("Investment / Partner Wallets")} (${money(groupedAccounts.externalTotal)})`}>
-                    {groupedAccounts.external.map((item) => (
-                      <option key={item._id} value={item._id}>
-                        {item.name} ({money(item.derivedBalance)} available)
-                      </option>
-                    ))}
-                  </optgroup>
-                )}
+                <option value="">{t('Select paying accountant...')}</option>
+                {(!isScopedAccountant || user?.accountantType === 'PRIMARY') && groupedAccounts.moin.length > 0 && (() => {
+                  const sortedMoin = [...groupedAccounts.moin].sort((a, b) => b.derivedBalance - a.derivedBalance);
+                  const bestMoin = sortedMoin[0];
+                  return (
+                    <option value={bestMoin._id}>
+                      {localizeMemberName('Moin Uddin', language)} ({t('Primary Accountant')}) — {money(groupedAccounts.moinTotal)} {t('available')}
+                    </option>
+                  );
+                })()}
+                {(!isScopedAccountant || user?.accountantType === 'ASSISTANT') && groupedAccounts.samrat.length > 0 && (() => {
+                  const sortedSamrat = [...groupedAccounts.samrat].sort((a, b) => b.derivedBalance - a.derivedBalance);
+                  const bestSamrat = sortedSamrat[0];
+                  return (
+                    <option value={bestSamrat._id}>
+                      {localizeMemberName('Nurul Amin Samrat', language)} ({t('Assistant Accountant')}) — {money(groupedAccounts.samratTotal)} {t('available')}
+                    </option>
+                  );
+                })()}
               </select>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">

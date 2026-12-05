@@ -141,6 +141,7 @@ export const ReceiptOcrManager: React.FC<ReceiptOcrManagerProps> = ({
   const [actionError, setActionError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [removingReceiptId, setRemovingReceiptId] = useState<string | null>(null);
+  const [pendingRemoveReceipt, setPendingRemoveReceipt] = useState<ReceiptItem | null>(null);
   const [linkingPhone, setLinkingPhone] = useState(false);
   const [phoneLinkSuccess, setPhoneLinkSuccess] = useState<string | null>(null);
   const [localLinkedPhones, setLocalLinkedPhones] = useState<Record<string, string[]>>({});
@@ -363,19 +364,21 @@ export const ReceiptOcrManager: React.FC<ReceiptOcrManagerProps> = ({
     }
   };
 
-  const handleRemoveReceipt = async (receipt: ReceiptItem) => {
+  const handleRemoveReceipt = (receipt: ReceiptItem) => {
     if (receipt.status === 'POSTED') return;
+    setPendingRemoveReceipt(receipt);
+  };
 
-    const confirmed = window.confirm(
-      `Permanently remove ${receipt.originalFilename} from the OCR queue? This deletes the uploaded source image or PDF and cannot be undone.`
-    );
-    if (!confirmed) return;
+  const executeRemoveReceipt = async () => {
+    const receipt = pendingRemoveReceipt;
+    if (!receipt || receipt.status === 'POSTED') return;
 
     setRemovingReceiptId(receipt.receiptId);
     setActionError(null);
 
     try {
       await apiRequest(`/payments/receipts/${receipt.receiptId}`, { method: 'DELETE' });
+      setPendingRemoveReceipt(null);
       if (selectedReceipt?.receiptId === receipt.receiptId) {
         closeReview();
       }
@@ -1544,6 +1547,50 @@ export const ReceiptOcrManager: React.FC<ReceiptOcrManagerProps> = ({
           </div>
         );
       })()}
+      {pendingRemoveReceipt && (
+        <div className="modal-overlay" role="dialog" aria-modal="true">
+          <div className="modal-content max-w-md p-6 sm:p-7 space-y-5">
+            <div className="flex items-start gap-3.5">
+              <div className="w-11 h-11 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-400 flex items-center justify-center shrink-0">
+                <Trash2 size={20} />
+              </div>
+              <div className="min-w-0">
+                <h3 className="text-lg font-bold text-white leading-snug">
+                  {t('Remove Receipt Image?')}
+                </h3>
+                <p className="text-xs font-mono text-rose-300 mt-1 break-all">
+                  {pendingRemoveReceipt.originalFilename}
+                </p>
+              </div>
+            </div>
+
+            <p className="text-sm text-gray-300 leading-relaxed">
+              {t('Permanently remove this uploaded receipt image or PDF from the OCR queue? This deletes the source file and cannot be undone.')}
+            </p>
+
+            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-4 border-t border-white/10">
+              <button
+                type="button"
+                className="btn btn-secondary"
+                disabled={removingReceiptId === pendingRemoveReceipt.receiptId}
+                onClick={() => setPendingRemoveReceipt(null)}
+              >
+                {t('Cancel')}
+              </button>
+              <button
+                type="button"
+                className="btn btn-danger"
+                disabled={removingReceiptId === pendingRemoveReceipt.receiptId}
+                onClick={() => void executeRemoveReceipt()}
+              >
+                {removingReceiptId === pendingRemoveReceipt.receiptId
+                  ? t('Removing...')
+                  : t('Remove Image')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

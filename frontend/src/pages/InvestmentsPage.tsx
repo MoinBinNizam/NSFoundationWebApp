@@ -358,6 +358,7 @@ export const InvestmentsPage: React.FC = () => {
   const [showInstallmentModal, setShowInstallmentModal] = useState(false);
   const [showWithdrawalModal, setShowWithdrawalModal] = useState(false);
   const [showReinvestModal, setShowReinvestModal] = useState(false);
+  const [showSyncExcelConfirm, setShowSyncExcelConfirm] = useState(false);
   const [selectedProjectForDetail, setSelectedProjectForDetail] = useState<InvestmentProjectItem | null>(null);
   const [projectDetailData, setProjectDetailData] = useState<{
     fundings: InvestmentFundingItem[];
@@ -800,15 +801,11 @@ export const InvestmentsPage: React.FC = () => {
   };
 
   // Handle One-Click Authoritative Sync from Excel
-  const handleSyncAuthoritativeExcel = async () => {
-    if (
-      !window.confirm(
-        'Are you sure you want to synchronize all 20 real investment projects from NS Foundation Investments.xlsx?\n\nThis will synchronize:\n- 20 authoritative projects with exact capital and ROIs\n- 5 Hungry Birds installment return batches (Due: ৳52,700)\n- Full withdrawal request for Zayn Farm (৳256,490)\n- Balanced custody movements & cached balances'
-      )
-    ) {
-      return;
-    }
+  const handleSyncAuthoritativeExcel = () => {
+    setShowSyncExcelConfirm(true);
+  };
 
+  const executeSyncAuthoritativeExcel = async () => {
     try {
       setActionLoading(true);
       setErrorMessage(null);
@@ -816,6 +813,7 @@ export const InvestmentsPage: React.FC = () => {
         method: 'POST',
         body: JSON.stringify({ dryRun: false }),
       });
+      setShowSyncExcelConfirm(false);
       setSuccessMessage(res.data?.message || 'Successfully synchronized authoritative investments from Excel!');
       await fetchOverviewData();
       await fetchProjects(1, searchFilter, statusFilter, categoryFilter, orgFilter);
@@ -3967,6 +3965,48 @@ export const InvestmentsPage: React.FC = () => {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+      {showSyncExcelConfirm && (
+        <div className="modal-overlay" role="dialog" aria-modal="true">
+          <div className="modal-content max-w-md p-6 sm:p-7 space-y-5">
+            <div className="flex items-start gap-3.5">
+              <div className="w-11 h-11 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center shrink-0">
+                <FileSpreadsheet size={20} />
+              </div>
+              <div className="min-w-0">
+                <h3 className="text-lg font-bold text-white leading-snug">
+                  {t('Synchronize Investments from Excel?')}
+                </h3>
+                <p className="text-xs font-mono text-emerald-300 mt-1">
+                  NS Foundation Investments.xlsx
+                </p>
+              </div>
+            </div>
+
+            <p className="text-sm text-gray-300 leading-relaxed">
+              {t('This will synchronize all 20 authoritative investment projects, Hungry Birds installment batches, Zayn Farm withdrawal state, and custody movements.')}
+            </p>
+
+            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-4 border-t border-white/10">
+              <button
+                type="button"
+                className="btn btn-secondary"
+                disabled={actionLoading}
+                onClick={() => setShowSyncExcelConfirm(false)}
+              >
+                {t('Cancel')}
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary"
+                disabled={actionLoading}
+                onClick={() => void executeSyncAuthoritativeExcel()}
+              >
+                {actionLoading ? t('Updating...') : t('Sync Excel (20 Projects)')}
+              </button>
+            </div>
           </div>
         </div>
       )}

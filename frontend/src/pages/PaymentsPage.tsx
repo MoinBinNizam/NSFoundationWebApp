@@ -413,6 +413,7 @@ export const PaymentsPage: React.FC = () => {
   // Accountant Signature State
   const [accountantSignature, setAccountantSignature] = useState<string | null>(null);
   const [showSignatureModal, setShowSignatureModal] = useState<boolean>(false);
+  const [showRemoveSignatureConfirm, setShowRemoveSignatureConfirm] = useState<boolean>(false);
   const [signaturePreview, setSignaturePreview] = useState<string | null>(null);
   const [signatureSaving, setSignatureSaving] = useState<boolean>(false);
   const [signatureError, setSignatureError] = useState<string | null>(null);
@@ -4063,7 +4064,7 @@ export const PaymentsPage: React.FC = () => {
                 <button
                   type="button"
                   disabled={signatureSaving}
-                  onClick={handleRemoveSignature}
+                  onClick={() => setShowRemoveSignatureConfirm(true)}
                   className="btn btn-outline-danger btn-sm text-xs"
                 >
                   <Trash2 size={14} className="mr-1" />
@@ -4095,6 +4096,52 @@ export const PaymentsPage: React.FC = () => {
                   )}
                 </button>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showRemoveSignatureConfirm && (
+        <div className="modal-overlay" role="dialog" aria-modal="true">
+          <div className="modal-content max-w-md p-6 sm:p-7 space-y-5">
+            <div className="flex items-start gap-3.5">
+              <div className="w-11 h-11 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-400 flex items-center justify-center shrink-0">
+                <Trash2 size={20} />
+              </div>
+              <div className="min-w-0">
+                <h3 className="text-lg font-bold text-white leading-snug">
+                  {t('Remove Accountant Signature?')}
+                </h3>
+                <p className="text-xs font-mono text-rose-300 mt-1">
+                  {t('Official Accountant Signature')}
+                </p>
+              </div>
+            </div>
+
+            <p className="text-sm text-gray-300 leading-relaxed">
+              {t('Are you sure you want to remove your saved signature image? It will no longer appear on printed or downloaded payment receipts until you upload a new one.')}
+            </p>
+
+            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-4 border-t border-white/10">
+              <button
+                type="button"
+                className="btn btn-secondary"
+                disabled={signatureSaving}
+                onClick={() => setShowRemoveSignatureConfirm(false)}
+              >
+                {t('Cancel')}
+              </button>
+              <button
+                type="button"
+                className="btn btn-danger"
+                disabled={signatureSaving}
+                onClick={async () => {
+                  await handleRemoveSignature();
+                  setShowRemoveSignatureConfirm(false);
+                }}
+              >
+                {signatureSaving ? t('Removing...') : t('Remove Signature')}
+              </button>
             </div>
           </div>
         </div>

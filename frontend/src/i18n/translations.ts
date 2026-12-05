@@ -2247,6 +2247,23 @@ export const bangla: Record<string, string> = {
   'Confirm & Enable Module': 'নিশ্চিত করুন ও চালু করুন',
   'Expense by accountant': 'হিসাবরক্ষক অনুযায়ী খরচ',
   'No accountant totals for these filters.': 'এই ফিল্টারে কোনো হিসাবরক্ষকের খরচের তথ্য নেই।',
+  'Remove Receipt Image?': 'রসিদের ছবি মুছে ফেলতে চান?',
+  'Removing...': 'মুছে ফেলা হচ্ছে...',
+  'Permanently remove this uploaded receipt image or PDF from the OCR queue? This deletes the source file and cannot be undone.': 'OCR কিউ থেকে এই আপলোডকৃত রসিদের ছবি বা PDF স্থায়ীভাবে মুছে ফেলতে চান? এটি মূল ফাইলটি ডিলিট করবে এবং পূর্বাবস্থায় ফেরানো যাবে না।',
+  'Remove Accountant Signature?': 'হিসাবরক্ষকের স্বাক্ষর মুছে ফেলতে চান?',
+  'Are you sure you want to remove your saved signature image? It will no longer appear on printed or downloaded payment receipts until you upload a new one.': 'আপনি কি সংরক্ষিত স্বাক্ষরের ছবিটি মুছে ফেলতে চান? নতুন স্বাক্ষর আপলোড না করা পর্যন্ত প্রিন্ট বা ডাউনলোডকৃত রসিদে স্বাক্ষর দেখাবে না।',
+  'Duplicate Warning: Purge & Re-sync?': 'ডুপ্লিকেট সতর্কতা: পুরোনো ডাটা মুছে পুনরায় সিঙ্ক করবেন?',
+  'Purge & Re-sync': 'মুছে পুনরায় সিঙ্ক করুন',
+  'Confirm Live Production Sync': 'লাইভ ডাটাবেস সিঙ্ক নিশ্চিত করুন',
+  'Run Live Sync': 'লাইভ সিঙ্ক চালান',
+  'Confirm Purge Scope': 'ডাটা পার্জ (মুছে ফেলা) নিশ্চিত করুন',
+  'Purge Records': 'রেকর্ড মুছে ফেলুন',
+  'Synchronize Investments from Excel?': 'এক্সেল থেকে বিনিয়োগ তথ্য সিঙ্ক করতে চান?',
+  'This will synchronize all 20 authoritative investment projects, Hungry Birds installment batches, Zayn Farm withdrawal state, and custody movements.': 'এর মাধ্যমে ২০টি অনুমোদিত বিনিয়োগ প্রকল্প, হাংরি বার্ডস কিস্তি ব্যাচ, জায়েন ফার্ম উত্তোলন ও কাস্টডি লেনদেন সিঙ্ক হবে।',
+  'Run Annual Reconciliation for All Members?': 'সকল সদস্যের বার্ষিক হিসাব সমন্বয় চালাতে চান?',
+  'Ensure all payment records and share counts are verified first. This will recalculate and update annual share ledgers for all active members.': 'নিশ্চিত করুন যে সকল পেমেন্ট এবং শেয়ার সংখ্যা যাচাই করা হয়েছে। এটি সকল সক্রিয় সদস্যের বার্ষিক শেয়ার লেজার পুনরায় হিসাব ও আপডেট করবে।',
+  'Select paying accountant...': 'পরিশোধকারী হিসাবরক্ষক নির্বাচন করুন...',
+  'available': 'উপলব্ধ',
 };
 
 export const englishFromBangla = Object.fromEntries(Object.entries(bangla).map(([english, bengali]) => [bengali, english]));

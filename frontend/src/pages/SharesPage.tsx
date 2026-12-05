@@ -122,6 +122,7 @@ export const SharesPage: React.FC<{ initialTab?: 'positions' | 'dues' | 'annual'
   const [selectedYear, setSelectedYear] = useState<number>(2024);
   const [loadingAnnual, setLoadingAnnual] = useState<boolean>(false);
   const [reconcilingMemberId, setReconcilingMemberId] = useState<string | null>(null);
+  const [pendingBulkReconcileYear, setPendingBulkReconcileYear] = useState<number | null>(null);
 
   // Dynamic summary across year accounts for current selected year
   const computedSummary = React.useMemo(() => {
@@ -379,10 +380,13 @@ export const SharesPage: React.FC<{ initialTab?: 'positions' | 'dues' | 'annual'
   };
 
   // Bulk annual reconciliation for all members
-  const handleBulkReconcile = async (year: number) => {
-    if (!window.confirm(t(`Are you sure you want to run annual reconciliation for ALL members for year ${year}? Ensure all payment records and share counts are verified first.`))) {
-      return;
-    }
+  const handleBulkReconcile = (year: number) => {
+    setPendingBulkReconcileYear(year);
+  };
+
+  const executeBulkReconcile = async () => {
+    if (pendingBulkReconcileYear === null) return;
+    const year = pendingBulkReconcileYear;
     setSubmitting(true);
     setFormError(null);
     try {
@@ -390,6 +394,7 @@ export const SharesPage: React.FC<{ initialTab?: 'positions' | 'dues' | 'annual'
         method: 'POST',
         body: JSON.stringify({ year, memberId: 'ALL' }),
       });
+      setPendingBulkReconcileYear(null);
       fetchPositions();
       fetchAnnual();
     } catch (err: unknown) {
@@ -1352,6 +1357,48 @@ export const SharesPage: React.FC<{ initialTab?: 'positions' | 'dues' | 'annual'
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+      {pendingBulkReconcileYear !== null && (
+        <div className="modal-overlay" role="dialog" aria-modal="true">
+          <div className="modal-content max-w-md p-6 sm:p-7 space-y-5">
+            <div className="flex items-start gap-3.5">
+              <div className="w-11 h-11 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center shrink-0">
+                <CalendarCheck size={20} />
+              </div>
+              <div className="min-w-0">
+                <h3 className="text-lg font-bold text-white leading-snug">
+                  {t('Run Annual Reconciliation for All Members?')}
+                </h3>
+                <p className="text-xs font-mono text-amber-300 mt-1">
+                  {t('Year')}: {pendingBulkReconcileYear}
+                </p>
+              </div>
+            </div>
+
+            <p className="text-sm text-gray-300 leading-relaxed">
+              {t('Ensure all payment records and share counts are verified first. This will recalculate and update annual share ledgers for all active members.')}
+            </p>
+
+            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-4 border-t border-white/10">
+              <button
+                type="button"
+                className="btn btn-secondary"
+                disabled={submitting}
+                onClick={() => setPendingBulkReconcileYear(null)}
+              >
+                {t('Cancel')}
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary"
+                disabled={submitting}
+                onClick={() => void executeBulkReconcile()}
+              >
+                {submitting ? t('Reconciling...') : t('Run Reconciliation')}
+              </button>
+            </div>
           </div>
         </div>
       )}
