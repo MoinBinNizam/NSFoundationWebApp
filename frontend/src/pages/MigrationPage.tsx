@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { ModuleHeader } from '../components/ModuleHeader';
 import { formatMoney } from '../utils/formatters';
 import {
   AlertTriangle,
@@ -23,7 +24,6 @@ import {
 import { apiRequest } from '../services/api';
 import { usePreferences } from '../context/PreferencesContext';
 import { useAuth } from '../context/AuthContext';
-import { BrandLogo } from '../components/BrandLogo';
 
 type Status = 'VERIFIED' | 'REVIEW_REQUIRED' | 'UNRESOLVED';
 interface Batch {
@@ -377,55 +377,49 @@ export const MigrationPage: React.FC = () => {
   return (
     <div className="space-y-6 max-w-7xl pb-12">
       {/* Top Banner */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 glass-card p-6 border-b border-white/10">
-        <div className="flex items-center gap-4">
-          <BrandLogo size="lg" className="rounded-2xl shadow-xl ring-2 ring-emerald-500/20 shrink-0" />
-          <div>
-            <div className="flex items-center gap-2 text-emerald-400 text-xs font-bold uppercase tracking-wider">
-              <ShieldCheck size={16} />
-              <span>{t('Production Historical Data Migration & Synchronization Engine')}</span>
-            </div>
-            <h1 className="text-2xl font-black text-white mt-1">
-              {t('Historical Migration & Database Sync')}
-            </h1>
-            <p className="text-sm text-gray-300 mt-1 max-w-3xl">
-              {t(
-                'Authoritative one-click historical data import and reconciliation engine. Directly sync 2024, 2025, Expenses, and Investments into the production database with dry-run verification.'
-              )}
-            </p>
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2.5 shrink-0 self-start lg:self-center">
-          <button
-            className={`btn flex items-center gap-2 ${
-              (overview?.isModuleEnabled ?? true)
-                ? 'bg-amber-600/80 hover:bg-amber-500 text-white border-amber-400/30'
-                : 'bg-emerald-600 hover:bg-emerald-500 text-white border-emerald-400/30'
-            }`}
-            onClick={toggleModuleVisibility}
-            disabled={actionLoading === 'module-toggle'}
-            title={t('Toggle visibility of this migration module in navigation')}
-          >
-            {(overview?.isModuleEnabled ?? true) ? <EyeOff size={16} /> : <Eye size={16} />}
-            <span>
-              {(overview?.isModuleEnabled ?? true)
-                ? t('Mark Migration Done & Hide Module')
-                : t('Re-enable Module in Sidebar')}
-            </span>
-          </button>
-          <button
-            className="btn btn-secondary flex items-center gap-2 shrink-0"
-            onClick={() => {
-              loadOverview();
-              loadBatches();
-              loadHistory();
-            }}
-            disabled={overviewLoading || historyLoading}
-          >
-            <RefreshCw size={16} className={overviewLoading ? 'animate-spin' : ''} />
-            <span>{t('Refresh Database Status')}</span>
-          </button>
-        </div>
+      <div className="glass-card p-6 border-b border-white/10">
+        <ModuleHeader
+          icon={<Database size={22} />}
+          eyebrow={t('Production Historical Data Migration & Synchronization Engine')}
+          title={t('Historical Migration & Database Sync')}
+          subtitle={t(
+            'Authoritative one-click historical data import and reconciliation engine. Directly sync 2024, 2025, Expenses, and Investments into the production database with dry-run verification.'
+          )}
+          accentColor="emerald"
+          actions={
+            <>
+              <button
+                className={`btn flex items-center gap-2 ${
+                  (overview?.isModuleEnabled ?? true)
+                    ? 'bg-amber-600/80 hover:bg-amber-500 text-white border-amber-400/30'
+                    : 'bg-emerald-600 hover:bg-emerald-500 text-white border-emerald-400/30'
+                }`}
+                onClick={toggleModuleVisibility}
+                disabled={actionLoading === 'module-toggle'}
+                title={t('Toggle visibility of this migration module in navigation')}
+              >
+                {(overview?.isModuleEnabled ?? true) ? <EyeOff size={16} /> : <Eye size={16} />}
+                <span>
+                  {(overview?.isModuleEnabled ?? true)
+                    ? t('Mark Migration Done & Hide Module')
+                    : t('Re-enable Module in Sidebar')}
+                </span>
+              </button>
+              <button
+                className="btn btn-secondary flex items-center gap-2 shrink-0"
+                onClick={() => {
+                  loadOverview();
+                  loadBatches();
+                  loadHistory();
+                }}
+                disabled={overviewLoading || historyLoading}
+              >
+                <RefreshCw size={16} className={overviewLoading ? 'animate-spin' : ''} />
+                <span>{t('Refresh Database Status')}</span>
+              </button>
+            </>
+          }
+        />
       </div>
 
       {/* Tabs */}

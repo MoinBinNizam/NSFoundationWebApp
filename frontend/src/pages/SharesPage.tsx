@@ -3,6 +3,7 @@ import { apiRequest } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
 import { TableScrollControls } from '../components/TableScrollControls';
+import { ModuleHeader } from '../components/ModuleHeader';
 import { formatMoney as taka } from '../utils/formatters';
 import {
   PieChart,
@@ -421,29 +422,27 @@ export const SharesPage: React.FC<{ initialTab?: 'positions' | 'dues' | 'annual'
   return (
     <div className="space-y-6">
       {/* Header Title */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-            {t('Shares & Annual Account Management')}
-          </h1>
-          <p className="text-gray-400 text-sm mt-1">
-            {t('Authoritative share positions, post-2024 share locks, peer transfers, and annual reconciliations.')}
-          </p>
-        </div>
-
-        {canModify && (
-          <div className="flex gap-2.5 shrink-0 self-start sm:self-auto">
-            <button onClick={() => handleOpenAdjust()} className="btn btn-secondary text-xs">
-              <Plus size={16} />
-              <span>{t('Adjust Shares')}</span>
-            </button>
-            <button onClick={() => handleOpenTransfer()} className="btn btn-primary text-xs">
-              <ArrowRightLeft size={16} />
-              <span>{t('Transfer Shares')}</span>
-            </button>
-          </div>
-        )}
-      </div>
+      <ModuleHeader
+        icon={<PieChart size={22} />}
+        eyebrow={t('Shares & Capital')}
+        title={t('Shares & Annual Account Management')}
+        subtitle={t('Authoritative share positions, post-2024 share locks, peer transfers, and annual reconciliations.')}
+        accentColor="blue"
+        actions={
+          canModify ? (
+            <>
+              <button onClick={() => handleOpenAdjust()} className="btn btn-secondary text-xs">
+                <Plus size={16} />
+                <span>{t('Adjust Shares')}</span>
+              </button>
+              <button onClick={() => handleOpenTransfer()} className="btn btn-primary text-xs">
+                <ArrowRightLeft size={16} />
+                <span>{t('Transfer Shares')}</span>
+              </button>
+            </>
+          ) : undefined
+        }
+      />
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">

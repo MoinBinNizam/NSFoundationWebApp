@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { formatMoney } from "../utils/formatters";
+import { ModuleHeader } from "../components/ModuleHeader";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -895,25 +896,18 @@ export const SettingsPage: React.FC = () => {
 
   return (
     <div className="space-y-6 sm:space-y-8 max-w-6xl mx-auto pb-10">
-      <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2 text-blue-400">
-            <Settings2 size={18} />
-            <span className="text-xs font-bold uppercase tracking-wider">
-              {t("Administration · Rulebook")}
-            </span>
-          </div>
-          <h1 className="mt-1 text-2xl sm:text-3xl font-extrabold text-white">
-            {t("Settings")}
-          </h1>
-          <p className="mt-1 text-sm text-gray-400">
-            {t("Set the live financial rules used across NS Foundation.")}
-          </p>
-        </div>
-        <span className="badge badge-active self-start sm:self-auto">
-          <ShieldCheck size={13} /> {t("Admin only")}
-        </span>
-      </header>
+      <ModuleHeader
+        icon={<Settings2 size={22} />}
+        eyebrow={t("Administration · Rulebook")}
+        title={t("Settings")}
+        subtitle={t("Set the live financial rules used across NS Foundation.")}
+        accentColor="blue"
+        actions={
+          <span className="badge badge-active">
+            <ShieldCheck size={13} /> {t("Admin only")}
+          </span>
+        }
+      />
 
       {error && (
         <div className="rounded-xl border border-rose-500/35 bg-rose-500/10 px-4 py-3 text-sm text-rose-200 flex gap-2">

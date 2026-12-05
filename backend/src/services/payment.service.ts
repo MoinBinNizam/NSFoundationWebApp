@@ -709,32 +709,17 @@ export class PaymentService {
     const paymentDate = input.paymentDate ? new Date(input.paymentDate) : new Date();
     const currentYearMonth = toYearMonth(paymentDate);
 
-    // Resolve Primary Accountant Moin Uddin for 2025+ collections or when entered by non-accountant staff
+    // Resolve Primary Accountant Moin Uddin only when receiverId is not explicitly specified
     let finalReceiverId = receiverId;
-    const [moinUser, samratUser] = await Promise.all([
-      User.findOne({
+    if (!finalReceiverId) {
+      const moinUser = await User.findOne({
         $or: [
           { accountantType: AccountantType.PRIMARY },
           { email: 'admin@nsfoundation.org' },
           { designation: MemberDesignation.ACCOUNTANT },
         ],
-      }).select('_id').lean(),
-      User.findOne({
-        $or: [
-          { accountantType: AccountantType.ASSISTANT },
-          { email: 'assistant@nsfoundation.org' },
-          { designation: MemberDesignation.ASSISTANT_ACCOUNTANT },
-        ],
-      }).select('_id').lean(),
-    ]);
-
-    const is2025OrLater = paymentDate >= new Date('2025-01-01');
-    const isExplicitSamrat = samratUser && String(finalReceiverId || '') === String(samratUser._id);
-
-    if (moinUser) {
-      if (is2025OrLater && !isExplicitSamrat) {
-        finalReceiverId = String(moinUser._id);
-      } else if (!finalReceiverId || (!isExplicitSamrat && String(finalReceiverId) !== String(moinUser._id))) {
+      }).select('_id').lean();
+      if (moinUser) {
         finalReceiverId = String(moinUser._id);
       }
     }
@@ -1293,6 +1278,12 @@ export class PaymentService {
       return 0;
     });
 
+    // When scoped/filtered to a specific accountant, return only that accountant in byAccountant
+    const scopedByAccountant =
+      filters.receiverId && filters.receiverId !== 'ALL'
+        ? enrichedAccountants.filter((a) => String(a._id) === String(filters.receiverId))
+        : enrichedAccountants;
+
     const dueSummary = dueLedgers.reduce(
       (summary, ledger) => {
         summary.principal += Math.max(0, Number(ledger.principalDue || 0) - Number(ledger.principalPaid || 0));
@@ -1326,7 +1317,7 @@ export class PaymentService {
         acc[item._id] = { total: item.total, count: item.count };
         return acc;
       }, {}),
-      byAccountant: enrichedAccountants,
+      byAccountant: scopedByAccountant,
     };
   }
 

@@ -9,6 +9,7 @@ import {
   Eye,
 } from 'lucide-react';
 import { BanglaFont, EnglishFont, FontSize, usePreferences } from '../context/PreferencesContext';
+import { ModuleHeader } from '../components/ModuleHeader';
 
 interface FontOption {
   id: BanglaFont;
@@ -236,22 +237,15 @@ export const PreferencesPage: React.FC = () => {
   return (
     <div className="space-y-6 sm:space-y-8 max-w-4xl mx-auto pb-16">
       {/* Header */}
-      <header>
-        <div className="flex items-center gap-2 text-blue-400">
-          <Settings2 size={18} />
-          <span className="text-xs font-bold uppercase tracking-wider">
-            {t('Personal Settings')}
-          </span>
-        </div>
-        <h1 className="mt-1 text-2xl sm:text-3xl font-extrabold text-white">
-          {t('Language & Appearance')}
-        </h1>
-        <p className="mt-1 text-sm text-gray-400">
-          {t(
-            'Personalize language, popular Bengali fonts, font scale, and color themes for this device.'
-          )}
-        </p>
-      </header>
+      <ModuleHeader
+        icon={<Settings2 size={22} />}
+        eyebrow={t('Personal Settings')}
+        title={t('Language & Appearance')}
+        subtitle={t(
+          'Personalize language, popular Bengali fonts, font scale, and color themes for this device.'
+        )}
+        accentColor="blue"
+      />
 
       {/* 1. Language Selection */}
       <section className="glass-card p-5 sm:p-6 space-y-4">

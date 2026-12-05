@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { ModuleHeader } from '../components/ModuleHeader';
 import {
   FileDown,
   FileText,
@@ -436,61 +437,54 @@ export const DocumentsPage: React.FC = () => {
       <ModuleGuide moduleKey="REPORTING" defaultOpen={false} />
 
       {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <div className="text-blue-400 text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">
-            <FileText size={14} />
-            <span>{t('Statements & Reports')}</span>
+      <ModuleHeader
+        icon={<FileText size={22} />}
+        eyebrow={t('Statements & Reports')}
+        title={t('Statements, Reports & Audit Pack')}
+        subtitle={t('Exports use authoritative records. Pending transferred-share entitlement is never included.')}
+        accentColor="blue"
+        actions={
+          <div className="inline-flex items-center gap-1.5 bg-slate-900/90 p-1.5 rounded-2xl border border-white/10 shadow-lg shrink-0">
+            <Calendar size={15} className="text-blue-400 ml-1.5" />
+            <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">{t('Year:') || 'Year:'}</span>
+            <button
+              type="button"
+              title={t('Previous Year')}
+              onClick={() => setYear(String(Number(year || '2024') - 1))}
+              className="p-1 text-gray-400 hover:text-white hover:bg-white/10 rounded-md transition"
+            >
+              <ChevronLeft size={15} />
+            </button>
+            <select
+              aria-label={t('Year')}
+              className="bg-slate-950 text-xs text-white font-semibold py-1 px-2 border border-white/15 rounded-lg focus:outline-none cursor-pointer"
+              value={year}
+              onChange={(e) => setYear(e.target.value)}
+            >
+              {AVAILABLE_YEARS.map((yr) => (
+                <option key={yr} value={String(yr)} className="bg-slate-900 text-white">
+                  {yr}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              title={t('Next Year')}
+              onClick={() => setYear(String(Number(year || '2024') + 1))}
+              className="p-1 text-gray-400 hover:text-white hover:bg-white/10 rounded-md transition"
+            >
+              <ChevronRight size={15} />
+            </button>
+            <button
+              type="button"
+              onClick={() => setYear(String(new Date().getFullYear()))}
+              className="text-[11px] font-semibold text-blue-400 hover:text-blue-300 px-2.5 py-1 rounded-lg bg-blue-500/10 hover:bg-blue-500/20 transition whitespace-nowrap"
+            >
+              {t('Current Year')}
+            </button>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-white mt-1">
-            {t('Statements, Reports & Audit Pack')}
-          </h1>
-          <p className="text-sm text-gray-400 mt-1 max-w-3xl">
-            {t('Exports use authoritative records. Pending transferred-share entitlement is never included.')}
-          </p>
-        </div>
-
-        {/* Global Year Filter Controls */}
-        <div className="inline-flex items-center gap-1.5 bg-slate-900/90 p-1.5 rounded-2xl border border-white/10 shadow-lg shrink-0">
-          <Calendar size={15} className="text-blue-400 ml-1.5" />
-          <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">{t('Year:') || 'Year:'}</span>
-          <button
-            type="button"
-            title={t('Previous Year')}
-            onClick={() => setYear(String(Number(year || '2024') - 1))}
-            className="p-1 text-gray-400 hover:text-white hover:bg-white/10 rounded-md transition"
-          >
-            <ChevronLeft size={15} />
-          </button>
-          <select
-            aria-label={t('Year')}
-            className="bg-slate-950 text-xs text-white font-semibold py-1 px-2 border border-white/15 rounded-lg focus:outline-none cursor-pointer"
-            value={year}
-            onChange={(e) => setYear(e.target.value)}
-          >
-            {AVAILABLE_YEARS.map((yr) => (
-              <option key={yr} value={String(yr)} className="bg-slate-900 text-white">
-                {yr}
-              </option>
-            ))}
-          </select>
-          <button
-            type="button"
-            title={t('Next Year')}
-            onClick={() => setYear(String(Number(year || '2024') + 1))}
-            className="p-1 text-gray-400 hover:text-white hover:bg-white/10 rounded-md transition"
-          >
-            <ChevronRight size={15} />
-          </button>
-          <button
-            type="button"
-            onClick={() => setYear(String(new Date().getFullYear()))}
-            className="text-[11px] font-semibold text-blue-400 hover:text-blue-300 px-2.5 py-1 rounded-lg bg-blue-500/10 hover:bg-blue-500/20 transition whitespace-nowrap"
-          >
-            {t('Current Year')}
-          </button>
-        </div>
-      </div>
+        }
+      />
 
       {/* Notices */}
       {error && (

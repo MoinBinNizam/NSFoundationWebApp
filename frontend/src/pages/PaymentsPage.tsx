@@ -5,6 +5,7 @@ import { usePreferences } from '../context/PreferencesContext';
 import { useLogo } from '../context/LogoContext';
 import { BrandLogo } from '../components/BrandLogo';
 import { ModuleGuide } from '../components/ModuleGuide';
+import { ModuleHeader } from '../components/ModuleHeader';
 import { TableScrollControls } from '../components/TableScrollControls';
 import { GoverningBodyStructureSection } from '../components/GoverningBodyStructureSection';
 import { formatMoney } from '../utils/formatters';
@@ -338,6 +339,7 @@ export const PaymentsPage: React.FC = () => {
   const { t, language } = usePreferences();
   const canEdit = canAccess('PAYMENTS', 'edit');
   const isAdmin = (user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN') && canEdit;
+  const isScopedAccountant = user?.role === 'ACCOUNTANT' && (user?.accountantType === 'PRIMARY' || user?.accountantType === 'ASSISTANT');
 
   // Active Top-level Tab
   const [activeTab, setActiveTab] = useState<'analytics' | 'ledger' | 'rules' | 'ocr'>('analytics');
@@ -1221,99 +1223,101 @@ export const PaymentsPage: React.FC = () => {
       )}
 
       {/* Header & Primary Action */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-            Contributions & Payments
-          </h1>
-          <p className="text-gray-400 text-sm mt-1">
-            Dual-accountant collection registry, payment allocation engine, and gateway cashout management.
-          </p>
-        </div>
-
-        {canEdit && (
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              onClick={() => setActiveTab('ocr')}
-              className={`btn shrink-0 self-start sm:self-auto border transition-all flex items-center gap-2 ${
-                activeTab === 'ocr'
-                  ? 'bg-blue-600/20 border-blue-500 text-blue-400'
-                  : 'btn-secondary border-blue-500/30 text-blue-400 hover:bg-blue-500/10'
-              }`}
-            >
-              <Sparkles size={18} />
-              <span>Upload Receipt (OCR)</span>
-            </button>
-
-            <button
-              onClick={() => {
-                const availableReceivers = custodyAccounts
-                  .filter((c) => c.holderId)
-                  .map((c) => c.holderId!)
-                  .filter((v, i, a) => a.findIndex((t) => t._id === v._id) === i);
-
-                const moinReceiver = availableReceivers.find(
-                  (r) => r.accountantType === 'PRIMARY' || (r.name || '').toLowerCase().includes('moin')
-                );
-                const userReceiver = availableReceivers.find((r) => r._id === user?.id);
-                const initialReceiverId =
-                  (userReceiver?.accountantType === 'ASSISTANT' ? userReceiver._id : undefined) ||
-                  moinReceiver?._id ||
-                  userReceiver?._id ||
-                  availableReceivers[0]?._id ||
-                  '';
-
-                const receiverCustodies = custodyAccounts.filter(
-                  (c) => !initialReceiverId || c.holderId?._id === initialReceiverId
-                );
-                const defaultCustodyAccount =
-                  receiverCustodies.find((c) => c.channel === 'BANK' || c.name.toLowerCase().includes('ibbl')) ||
-                  receiverCustodies[0] ||
-                  custodyAccounts[0];
-
-                setCollectError(null);
-                setAllocationPreview(null);
-                setEditingPayment(null);
-                setFormData({
-                  memberId: '',
-                  custodyAccountId: defaultCustodyAccount?._id || '',
-                  receiverId: initialReceiverId,
-                  paymentDate: new Date().toISOString().split('T')[0],
-                  totalAmount: '',
-                  paymentMethod: paymentMethodForAccount(defaultCustodyAccount),
-                  cashoutChargePaid: '0',
-                  penaltyWaiverAmount: '0',
-                  cashoutWaiverAmount: '0',
-                  waiverReason: '',
-                  transactionReference: '',
-                  notes: '',
-                });
-                setShowCollectModal(true);
-              }}
-              className="btn btn-primary shrink-0 self-start sm:self-auto shadow-lg shadow-blue-500/20"
-            >
-              <Plus size={18} />
-              <span>{t('Collect Payment')}</span>
-            </button>
-
-            {(user?.role === 'ACCOUNTANT' || user?.accountantType || user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN') && (
+      <ModuleHeader
+        icon={<CreditCard size={22} />}
+        eyebrow={t('Contributions & Collections')}
+        title={t('Contributions & Payments')}
+        subtitle={
+          isScopedAccountant
+            ? t('Accountant-scoped collection registry, payment allocation engine, and gateway cashout management.')
+            : t('Dual-accountant collection registry, payment allocation engine, and gateway cashout management.')
+        }
+        accentColor="blue"
+        actions={
+          canEdit ? (
+            <>
               <button
-                type="button"
-                onClick={() => {
-                  setSignaturePreview(accountantSignature || user?.signatureImage || null);
-                  setSignatureError(null);
-                  setShowSignatureModal(true);
-                }}
-                className="btn btn-secondary shrink-0 self-start sm:self-auto flex items-center gap-2 border border-white/10 hover:border-blue-400"
-                title={t('Add or update official accountant signature for reports and invoices')}
+                onClick={() => setActiveTab('ocr')}
+                className={`btn shrink-0 border transition-all flex items-center gap-2 ${
+                  activeTab === 'ocr'
+                    ? 'bg-blue-600/20 border-blue-500 text-blue-400'
+                    : 'btn-secondary border-blue-500/30 text-blue-400 hover:bg-blue-500/10'
+                }`}
               >
-                <FileSignature size={18} className={accountantSignature ? 'text-emerald-400' : 'text-gray-400'} />
-                <span>{accountantSignature ? t('Accountant Signature') : t('Add Signature')}</span>
+                <Sparkles size={18} />
+                <span>{t('Upload Receipt (OCR)')}</span>
               </button>
-            )}
-          </div>
-        )}
-      </div>
+
+              <button
+                onClick={() => {
+                  const availableReceivers = custodyAccounts
+                    .filter((c) => c.holderId)
+                    .map((c) => c.holderId!)
+                    .filter((v, i, a) => a.findIndex((t) => t._id === v._id) === i);
+
+                  const moinReceiver = availableReceivers.find(
+                    (r) => r.accountantType === 'PRIMARY' || (r.name || '').toLowerCase().includes('moin')
+                  );
+                  const userReceiver = availableReceivers.find((r) => r._id === user?.id);
+                  const initialReceiverId =
+                    (userReceiver?.accountantType === 'ASSISTANT' ? userReceiver._id : undefined) ||
+                    moinReceiver?._id ||
+                    userReceiver?._id ||
+                    availableReceivers[0]?._id ||
+                    '';
+
+                  const receiverCustodies = custodyAccounts.filter(
+                    (c) => !initialReceiverId || c.holderId?._id === initialReceiverId
+                  );
+                  const defaultCustodyAccount =
+                    receiverCustodies.find((c) => c.channel === 'BANK' || c.name.toLowerCase().includes('ibbl')) ||
+                    receiverCustodies[0] ||
+                    custodyAccounts[0];
+
+                  setCollectError(null);
+                  setAllocationPreview(null);
+                  setEditingPayment(null);
+                  setFormData({
+                    memberId: '',
+                    custodyAccountId: defaultCustodyAccount?._id || '',
+                    receiverId: initialReceiverId,
+                    paymentDate: new Date().toISOString().split('T')[0],
+                    totalAmount: '',
+                    paymentMethod: paymentMethodForAccount(defaultCustodyAccount),
+                    cashoutChargePaid: '0',
+                    penaltyWaiverAmount: '0',
+                    cashoutWaiverAmount: '0',
+                    waiverReason: '',
+                    transactionReference: '',
+                    notes: '',
+                  });
+                  setShowCollectModal(true);
+                }}
+                className="btn btn-primary shrink-0 shadow-lg shadow-blue-500/20"
+              >
+                <Plus size={18} />
+                <span>{t('Collect Payment')}</span>
+              </button>
+
+              {(user?.role === 'ACCOUNTANT' || user?.accountantType || user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSignaturePreview(accountantSignature || user?.signatureImage || null);
+                    setSignatureError(null);
+                    setShowSignatureModal(true);
+                  }}
+                  className="btn btn-secondary shrink-0 flex items-center gap-2 border border-white/10 hover:border-blue-400"
+                  title={t('Add or update official accountant signature for reports and invoices')}
+                >
+                  <FileSignature size={18} className={accountantSignature ? 'text-emerald-400' : 'text-gray-400'} />
+                  <span>{accountantSignature ? t('Accountant Signature') : t('Add Signature')}</span>
+                </button>
+              )}
+            </>
+          ) : undefined
+        }
+      />
 
       {/* Navigation Tabs */}
       <div className="flex border-b border-white/10 gap-2 overflow-x-auto">
@@ -1589,12 +1593,15 @@ export const PaymentsPage: React.FC = () => {
                 <select
                   aria-label={t('Receiver:')}
                   className="form-select text-xs py-1.5 px-3 min-w-[140px]"
-                  value={accountantFilter}
+                  value={isScopedAccountant && user?.id ? user.id : accountantFilter}
                   onChange={(e) => setAccountantFilter(e.target.value)}
+                  disabled={isScopedAccountant}
                 >
-                  <option value="ALL">{t('All Accountants (Admin)')}</option>
+                  {!isScopedAccountant && (
+                    <option value="ALL">{t('All Accountants (Admin)')}</option>
+                  )}
                   {custodyAccounts
-                    .filter((c) => c.holderId)
+                    .filter((c) => c.holderId && (!isScopedAccountant || c.holderId._id === user?.id))
                     .map((c) => c.holderId!)
                     .filter((v, i, a) => a.findIndex((t) => t._id === v._id) === i)
                     .map((acc) => (
@@ -1800,28 +1807,40 @@ export const PaymentsPage: React.FC = () => {
                       </div>
                       <div>
                         <h2 className="text-base font-extrabold text-white uppercase tracking-wider flex items-center gap-2">
-                          <span>{language === 'bn' ? 'যুগ্ম হিসাবরক্ষক আদায় ও হেফাজত তহবিল সমন্বয়' : 'Dual Accountant Collection & Custody Alignment'}</span>
+                          <span>
+                            {isScopedAccountant
+                              ? (language === 'bn' ? 'আমার আদায় ও হেফাজত তহবিল সারসংক্ষেপ' : 'My Collection & Custody Summary')
+                              : (language === 'bn' ? 'যুগ্ম হিসাবরক্ষক আদায় ও হেফাজত তহবিল সমন্বয়' : 'Dual Accountant Collection & Custody Alignment')}
+                          </span>
                           <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-300 border border-blue-500/30">
                             RBAC Verified
                           </span>
                         </h2>
                         <p className="text-xs text-slate-400 mt-0.5">
-                          {language === 'bn'
-                            ? 'সংগঠনের আর্থিক নীতিমালা অনুযায়ী শুধুমাত্র প্রধান হিসাবরক্ষক ও সহকারী হিসাবরক্ষকের আদায় এবং হেফাজত তহবিল'
-                            : 'Official collections & liquid custody exclusively administered by Primary & Assistant Accountants'}
+                          {isScopedAccountant
+                            ? (language === 'bn'
+                                ? 'সংগঠনের আর্থিক নীতিমালা অনুযায়ী আপনার নিজস্ব আদায় এবং হেফাজত তহবিল'
+                                : 'Your official collections & liquid custody summary')
+                            : (language === 'bn'
+                                ? 'সংগঠনের আর্থিক নীতিমালা অনুযায়ী শুধুমাত্র প্রধান হিসাবরক্ষক ও সহকারী হিসাবরক্ষকের আদায় এবং হেফাজত তহবিল'
+                                : 'Official collections & liquid custody exclusively administered by Primary & Assistant Accountants')}
                         </p>
                       </div>
                     </div>
 
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-[11px] font-bold text-blue-300 bg-blue-950/50 border border-blue-500/30 px-3 py-1 rounded-lg flex items-center gap-1.5">
-                        <Crown size={12} className="text-blue-400" />
-                        <span>{language === 'bn' ? 'প্রধান: মঈন উদ্দীন' : 'Primary: Moin Uddin'}</span>
-                      </span>
-                      <span className="text-[11px] font-bold text-purple-300 bg-purple-950/50 border border-purple-500/30 px-3 py-1 rounded-lg flex items-center gap-1.5">
-                        <Key size={12} className="text-purple-400" />
-                        <span>{language === 'bn' ? 'সহকারী: নুরুল ইসলাম সম্রাট' : 'Assistant: Nurul Islam Samrat'}</span>
-                      </span>
+                      {(!isScopedAccountant || user?.accountantType === 'PRIMARY') && (
+                        <span className="text-[11px] font-bold text-blue-300 bg-blue-950/50 border border-blue-500/30 px-3 py-1 rounded-lg flex items-center gap-1.5">
+                          <Crown size={12} className="text-blue-400" />
+                          <span>{language === 'bn' ? 'প্রধান: মঈন উদ্দীন' : 'Primary: Moin Uddin'}</span>
+                        </span>
+                      )}
+                      {(!isScopedAccountant || user?.accountantType === 'ASSISTANT') && (
+                        <span className="text-[11px] font-bold text-purple-300 bg-purple-950/50 border border-purple-500/30 px-3 py-1 rounded-lg flex items-center gap-1.5">
+                          <Key size={12} className="text-purple-400" />
+                          <span>{language === 'bn' ? 'সহকারী: নুরুল আমিন সম্রাট' : 'Assistant: Nurul Amin Samrat'}</span>
+                        </span>
+                      )}
                     </div>
                   </div>
 

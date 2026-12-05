@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
 import { groupCustodyAccounts } from '../utils/custodyUtils';
 import { ModuleGuide } from '../components/ModuleGuide';
+import { ModuleHeader } from '../components/ModuleHeader';
 import { TableScrollControls } from '../components/TableScrollControls';
 import { formatMoney } from '../utils/formatters';
 import {
@@ -240,6 +241,7 @@ interface InvestmentStats {
 export const InvestmentsPage: React.FC = () => {
   const { user } = useAuth();
   const { t, language } = usePreferences();
+  const isScopedAccountant = user?.role === 'ACCOUNTANT' && (user?.accountantType === 'PRIMARY' || user?.accountantType === 'ASSISTANT');
   const isAccountant =
     user?.role === 'ADMIN' ||
     user?.role === 'SUPER_ADMIN' ||
@@ -972,122 +974,116 @@ export const InvestmentsPage: React.FC = () => {
       )}
 
       {/* Page Header */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold tracking-tight text-white flex items-center gap-2.5">
-              <TrendingUp className="w-7 h-7 text-emerald-400" />
-              {t('Investment Management')}
-            </h1>
-          </div>
-          <p className="text-sm text-gray-400 mt-1">
-            {t('Common pooled project investments, multi-accountant co-funding, maturity returns, and wallet reinvestments.')}
-          </p>
-        </div>
+      <ModuleHeader
+        icon={<TrendingUp className="w-6 h-6" />}
+        eyebrow={t('Investments & Portfolio')}
+        title={t('Investment Management')}
+        subtitle={t('Common pooled project investments, multi-accountant co-funding, maturity returns, and wallet reinvestments.')}
+        accentColor="emerald"
+        actions={
+          <>
+            <button
+              onClick={() => {
+                fetchOverviewData();
+                fetchProjects(1, searchFilter, statusFilter, categoryFilter, orgFilter, accountantFilter);
+              }}
+              disabled={loading}
+              className="px-3 py-2 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded-lg text-sm font-medium transition-colors border border-gray-700 flex items-center gap-1.5"
+              title={t('Refresh')}
+            >
+              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+              {t('Refresh')}
+            </button>
 
-        {/* Top Actions */}
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            onClick={() => {
-              fetchOverviewData();
-              fetchProjects(1, searchFilter, statusFilter, categoryFilter, orgFilter, accountantFilter);
-            }}
-            disabled={loading}
-            className="px-3 py-2 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded-lg text-sm font-medium transition-colors border border-gray-700 flex items-center gap-1.5"
-            title={t('Refresh')}
-          >
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-            {t('Refresh')}
-          </button>
+            {isAccountant && (
+              <>
+                {/* One-Click Sync from Excel Button (Super Admin migration utility only) */}
+                {user?.role === 'SUPER_ADMIN' && (
+                  <button
+                    onClick={handleSyncAuthoritativeExcel}
+                    disabled={actionLoading}
+                    className="px-3.5 py-2 bg-emerald-700/30 hover:bg-emerald-600/50 text-emerald-300 border border-emerald-500/40 rounded-lg text-sm font-medium transition-all shadow-lg shadow-emerald-900/20 flex items-center gap-2"
+                    title={t('Synchronize all 20 real projects from NS Foundation Investments.xlsx')}
+                  >
+                    <FileSpreadsheet className="w-4 h-4 text-emerald-400" />
+                    {t('Sync Excel (20 Projects)')}
+                  </button>
+                )}
 
-          {isAccountant && (
-            <>
-              {/* One-Click Sync from Excel Button (Super Admin migration utility only) */}
-              {user?.role === 'SUPER_ADMIN' && (
+                {/* Record Installment Return Button */}
                 <button
-                  onClick={handleSyncAuthoritativeExcel}
-                  disabled={actionLoading}
-                  className="px-3.5 py-2 bg-emerald-700/30 hover:bg-emerald-600/50 text-emerald-300 border border-emerald-500/40 rounded-lg text-sm font-medium transition-all shadow-lg shadow-emerald-900/20 flex items-center gap-2"
-                  title={t('Synchronize all 20 real projects from NS Foundation Investments.xlsx')}
+                  onClick={() => {
+                    setInstallmentForm({
+                      projectId: projects.find((p) => p.status === 'ACTIVE' || p.projectId === 'PRJ-2024-5')?._id || (projects[0]?._id || ''),
+                      installmentNumber: '',
+                      batchTitle: '',
+                      date: new Date().toISOString().split('T')[0],
+                      amount: '',
+                      principalReturned: '',
+                      actualProfit: '',
+                      actualLoss: '0',
+                      paymentMethod: 'BANK_TRANSFER',
+                      senderName: '',
+                      receiverId: '',
+                      destinationCustodyAccountId: '',
+                      notes: '',
+                    });
+                    setShowInstallmentModal(true);
+                  }}
+                  className="px-3.5 py-2 bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 rounded-lg text-sm font-medium transition-all shadow-lg shadow-amber-900/20 flex items-center gap-2"
                 >
-                  <FileSpreadsheet className="w-4 h-4 text-emerald-400" />
-                  {t('Sync Excel (20 Projects)')}
+                  <Receipt className="w-4 h-4 text-amber-400" />
+                  {t('Record Installment')}
                 </button>
-              )}
 
-              {/* Record Installment Return Button */}
-              <button
-                onClick={() => {
-                  setInstallmentForm({
-                    projectId: projects.find((p) => p.status === 'ACTIVE' || p.projectId === 'PRJ-2024-5')?._id || (projects[0]?._id || ''),
-                    installmentNumber: '',
-                    batchTitle: '',
-                    date: new Date().toISOString().split('T')[0],
-                    amount: '',
-                    principalReturned: '',
-                    actualProfit: '',
-                    actualLoss: '0',
-                    paymentMethod: 'BANK_TRANSFER',
-                    senderName: '',
-                    receiverId: '',
-                    destinationCustodyAccountId: '',
-                    notes: '',
-                  });
-                  setShowInstallmentModal(true);
-                }}
-                className="px-3.5 py-2 bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 rounded-lg text-sm font-medium transition-all shadow-lg shadow-amber-900/20 flex items-center gap-2"
-              >
-                <Receipt className="w-4 h-4 text-amber-400" />
-                {t('Record Installment')}
-              </button>
+                {/* Request Withdrawal Button */}
+                <button
+                  onClick={() => {
+                    setWithdrawalForm({
+                      projectId: '',
+                      orgName: 'Zayn Farm',
+                      amount: '256490',
+                      date: new Date().toISOString().split('T')[0],
+                      notes: 'Requested full withdrawal of BDT 256,490 (all past principal + accumulated profits) from Zayn Farm.',
+                    });
+                    setShowWithdrawalModal(true);
+                  }}
+                  className="px-3 py-2 bg-purple-600/20 hover:bg-purple-600/30 text-purple-300 border border-purple-500/30 rounded-lg text-sm font-medium transition-colors flex items-center gap-1.5"
+                  title={t('Request project or organization withdrawal (e.g. Zayn Farm ৳256,490)')}
+                >
+                  <Clock className="w-4 h-4 text-purple-400" />
+                  {t('Request Withdrawal')}
+                </button>
 
-              {/* Request Withdrawal Button */}
-              <button
-                onClick={() => {
-                  setWithdrawalForm({
-                    projectId: '',
-                    orgName: 'Zayn Farm',
-                    amount: '256490',
-                    date: new Date().toISOString().split('T')[0],
-                    notes: 'Requested full withdrawal of BDT 256,490 (all past principal + accumulated profits) from Zayn Farm.',
-                  });
-                  setShowWithdrawalModal(true);
-                }}
-                className="px-3 py-2 bg-purple-600/20 hover:bg-purple-600/30 text-purple-300 border border-purple-500/30 rounded-lg text-sm font-medium transition-colors flex items-center gap-1.5"
-                title={t('Request project or organization withdrawal (e.g. Zayn Farm ৳256,490)')}
-              >
-                <Clock className="w-4 h-4 text-purple-400" />
-                {t('Request Withdrawal')}
-              </button>
+                <button
+                  onClick={() => setShowCreateModal(true)}
+                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-sm font-medium transition-all shadow-lg shadow-emerald-600/20 flex items-center gap-2"
+                >
+                  <Plus className="w-4 h-4" />
+                  {t('New Project')}
+                </button>
 
-              <button
-                onClick={() => setShowCreateModal(true)}
-                className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-sm font-medium transition-all shadow-lg shadow-emerald-600/20 flex items-center gap-2"
-              >
-                <Plus className="w-4 h-4" />
-                {t('New Project')}
-              </button>
+                <button
+                  onClick={() => setShowFundModal(true)}
+                  className="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-sm font-medium transition-all shadow-lg shadow-indigo-600/20 flex items-center gap-2"
+                >
+                  <ArrowDownLeft className="w-4 h-4" />
+                  {t('Fund Project')}
+                </button>
 
-              <button
-                onClick={() => setShowFundModal(true)}
-                className="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-sm font-medium transition-all shadow-lg shadow-indigo-600/20 flex items-center gap-2"
-              >
-                <ArrowDownLeft className="w-4 h-4" />
-                {t('Fund Project')}
-              </button>
-
-              <button
-                onClick={() => setShowReinvestModal(true)}
-                className="px-3 py-2 bg-gray-800 hover:bg-gray-700 text-gray-300 border border-gray-700 rounded-lg text-sm font-medium transition-colors flex items-center gap-1.5"
-                title={t('Reinvest')}
-              >
-                <Repeat className="w-4 h-4 text-emerald-400" />
-                {t('Reinvest')}
-              </button>
-            </>
-          )}
-        </div>
-      </div>
+                <button
+                  onClick={() => setShowReinvestModal(true)}
+                  className="px-3 py-2 bg-gray-800 hover:bg-gray-700 text-gray-300 border border-gray-700 rounded-lg text-sm font-medium transition-colors flex items-center gap-1.5"
+                  title={t('Reinvest')}
+                >
+                  <Repeat className="w-4 h-4 text-emerald-400" />
+                  {t('Reinvest')}
+                </button>
+              </>
+            )}
+          </>
+        }
+      />
 
       {/* Portfolio Summary Metrics */}
       {stats && (
@@ -1429,14 +1425,19 @@ export const InvestmentsPage: React.FC = () => {
           {/* Accountant Filter */}
           <div>
             <select
-              value={accountantFilter}
+              value={isScopedAccountant && user?.accountantType ? user.accountantType : accountantFilter}
               onChange={(e) => setAccountantFilter(e.target.value)}
-              className="w-full bg-[#1F2937] border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-200 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              disabled={isScopedAccountant}
+              className="w-full bg-[#1F2937] border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:opacity-75"
             >
-              <option value="">{t('All Accountants')}</option>
-              <option value="PRIMARY">Moin Uddin ({t('Primary Accountant')})</option>
-              <option value="ASSISTANT">Nurul Amin Samrat ({t('Assistant Accountant')})</option>
-              <option value="WALLET">{t('Wallet Reinvestment')}</option>
+              {!isScopedAccountant && <option value="">{t('All Accountants')}</option>}
+              {(!isScopedAccountant || user?.accountantType === 'PRIMARY') && (
+                <option value="PRIMARY">Moin Uddin ({t('Primary Accountant')})</option>
+              )}
+              {(!isScopedAccountant || user?.accountantType === 'ASSISTANT') && (
+                <option value="ASSISTANT">Nurul Amin Samrat ({t('Assistant Accountant')})</option>
+              )}
+              {!isScopedAccountant && <option value="WALLET">{t('Wallet Reinvestment')}</option>}
             </select>
           </div>
 

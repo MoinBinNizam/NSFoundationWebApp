@@ -1,8 +1,10 @@
 import { Request, Response, NextFunction } from 'express';
 import { InvestmentService } from '../services/investment.service.js';
 import { ReinvestmentService } from '../services/reinvestment.service.js';
+import { CustodyAccount } from '../models/CustodyAccount.js';
 import { IUser } from '../types/models.js';
 import { createError } from '../middlewares/error.js';
+import { isScopedAccountant } from '../middlewares/auth.js';
 
 interface AuthenticatedRequest extends Request {
   user?: IUser;
@@ -32,17 +34,22 @@ export class InvestmentController {
   /**
    * GET /api/investments/projects
    */
-  static async listProjects(req: Request, res: Response, next: NextFunction) {
+  static async listProjects(req: AuthenticatedRequest, res: Response, next: NextFunction) {
     try {
       const { status, category, externalEntity, org, accountant, search, page, limit, asOfDate } = req.query;
       const targetOrg = org || externalEntity;
+      const effectiveAccountant = isScopedAccountant(req.user)
+        ? String(req.user!.accountantType)
+        : accountant
+        ? String(accountant)
+        : undefined;
 
       const result = await InvestmentService.getProjects({
         status: status ? String(status) : undefined,
         category: category ? String(category) : undefined,
         externalEntity: targetOrg ? String(targetOrg) : undefined,
         org: targetOrg ? String(targetOrg) : undefined,
-        accountant: accountant ? String(accountant) : undefined,
+        accountant: effectiveAccountant,
         search: search ? String(search) : undefined,
         page: page !== undefined ? Number(page) : undefined,
         limit: limit !== undefined ? Number(limit) : undefined,
@@ -166,6 +173,16 @@ export class InvestmentController {
 
       if (!req.user) {
         return next(createError('Authentication required', 401));
+      }
+
+      if (isScopedAccountant(req.user)) {
+        const userIdStr = String((req.user as any)._id);
+        for (const f of fundings) {
+          const acc = await CustodyAccount.findById(f.custodyAccountId).select('holderId').lean();
+          if (!acc || String(acc.holderId) !== userIdStr) {
+            return next(createError('Forbidden: Accountants can only fund projects from their own custody accounts.', 403));
+          }
+        }
       }
 
       const result = await InvestmentService.fundProject(

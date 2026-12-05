@@ -5,6 +5,7 @@ import { GatewayRate } from '../models/GatewayRate.js';
 import { Member } from '../models/Member.js';
 import { IUser } from '../types/models.js';
 import { createError } from '../middlewares/error.js';
+import { isScopedAccountant } from '../middlewares/auth.js';
 
 import { ShareHistory } from '../models/ShareHistory.js';
 import { getMonthlyShareValue } from '../services/settings.service.js';
@@ -109,8 +110,18 @@ export class PaymentController {
       }
 
       const actingUser = req.user!;
-      // Receiver defaults to acting user if not specified by admin
-      const finalReceiverId = receiverId || (actingUser as unknown as { _id: string })._id;
+      const scoped = isScopedAccountant(actingUser);
+      // Receiver defaults to acting user if not specified by admin; scoped accountants can only collect into their own custody
+      const finalReceiverId = scoped
+        ? String((actingUser as unknown as { _id: string })._id)
+        : (receiverId || (actingUser as unknown as { _id: string })._id);
+
+      if (scoped) {
+        const acc = await CustodyAccount.findById(custodyAccountId).select('holderId').lean();
+        if (!acc || String(acc.holderId) !== finalReceiverId) {
+          return next(createError('Forbidden: Accountants can only record collections into their own custody accounts.', 403));
+        }
+      }
 
       const result = await PaymentService.recordPayment(
         {
@@ -159,9 +170,17 @@ export class PaymentController {
       if (!req.body.memberId || !req.body.custodyAccountId || !req.body.totalAmount || !req.body.paymentMethod) {
         return next(createError('memberId, custodyAccountId, totalAmount, and paymentMethod are required', 400));
       }
+      const scoped = isScopedAccountant(req.user);
+      const userIdStr = String((req.user as any)._id);
+      if (scoped) {
+        const acc = await CustodyAccount.findById(req.body.custodyAccountId).select('holderId').lean();
+        if (!acc || String(acc.holderId) !== userIdStr) {
+          return next(createError('Forbidden: Accountants can only assign replacements to their own custody accounts.', 403));
+        }
+      }
       const result = await PaymentService.replacePayment(req.params.id, {
         memberId: req.body.memberId,
-        receiverId: req.body.receiverId || (req.user as any)._id,
+        receiverId: scoped ? userIdStr : (req.body.receiverId || userIdStr),
         custodyAccountId: req.body.custodyAccountId,
         paymentDate: req.body.paymentDate,
         totalAmount: Number(req.body.totalAmount),
@@ -192,14 +211,19 @@ export class PaymentController {
   /**
    * GET /api/payments
    */
-  static async listPayments(req: Request, res: Response, next: NextFunction) {
+  static async listPayments(req: AuthenticatedRequest, res: Response, next: NextFunction) {
     try {
       const { page, limit, search, receiverId, paymentMethod, year, month, day, memberId } = req.query;
+      const effectiveReceiverId = isScopedAccountant(req.user)
+        ? String((req.user as any)._id)
+        : receiverId
+        ? String(receiverId)
+        : undefined;
       const result = await PaymentService.getPayments({
         page: page ? Number(page) : undefined,
         limit: limit ? Number(limit) : undefined,
         search: search ? String(search) : undefined,
-        receiverId: receiverId ? String(receiverId) : undefined,
+        receiverId: effectiveReceiverId,
         paymentMethod: paymentMethod ? String(paymentMethod) : undefined,
         year: year ? String(year) : undefined,
         month: month ? String(month) : undefined,
@@ -241,13 +265,18 @@ export class PaymentController {
   /**
    * GET /api/payments/stats
    */
-  static async getContributionStats(req: Request, res: Response, next: NextFunction) {
+  static async getContributionStats(req: AuthenticatedRequest, res: Response, next: NextFunction) {
     try {
       const { timeframe, date, receiverId, paymentMethod } = req.query;
+      const effectiveReceiverId = isScopedAccountant(req.user)
+        ? String((req.user as any)._id)
+        : receiverId
+        ? String(receiverId)
+        : undefined;
       const stats = await PaymentService.getPaymentStats({
         timeframe: (timeframe as 'all' | 'daily' | 'monthly' | 'yearly') || 'all',
         date: date ? String(date) : undefined,
-        receiverId: receiverId ? String(receiverId) : undefined,
+        receiverId: effectiveReceiverId,
         paymentMethod: paymentMethod ? String(paymentMethod) : undefined,
       });
 
@@ -277,12 +306,13 @@ export class PaymentController {
   /**
    * GET /api/payments/custody-accounts
    */
-  static async getCustodyAccounts(req: Request, res: Response, next: NextFunction) {
+  static async getCustodyAccounts(req: AuthenticatedRequest, res: Response, next: NextFunction) {
     try {
       const { holderId } = req.query;
       const filter: Record<string, unknown> = { isActive: true };
-      if (holderId) {
-        filter.holderId = holderId;
+      const effectiveHolderId = isScopedAccountant(req.user) ? String((req.user as any)._id) : holderId;
+      if (effectiveHolderId) {
+        filter.holderId = effectiveHolderId;
       }
       const accounts = await CustodyAccount.find(filter)
         .populate('holderId', 'name email accountantType')

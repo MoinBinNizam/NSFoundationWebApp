@@ -3,6 +3,7 @@ import { apiRequest, getApiUrl, getAuthToken } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
 import { ModuleGuide } from '../components/ModuleGuide';
+import { ModuleHeader } from '../components/ModuleHeader';
 import { TableScrollControls } from '../components/TableScrollControls';
 import { formatMoney } from '../utils/formatters';
 import {
@@ -139,6 +140,7 @@ export const CustodyPage: React.FC = () => {
   const { user, canAccess } = useAuth();
   const canEdit = canAccess('CUSTODY', 'edit');
   const isAdmin = (user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN') && canEdit;
+  const isScopedAccountant = user?.role === 'ACCOUNTANT' && (user?.accountantType === 'PRIMARY' || user?.accountantType === 'ASSISTANT');
   const { t, language } = usePreferences();
   const isAccountant = (user?.role === 'ADMIN' || user?.role === 'ACCOUNTANT') && canEdit;
 
@@ -148,6 +150,7 @@ export const CustodyPage: React.FC = () => {
   // Data states
   const [summary, setSummary] = useState<CustodySummary | null>(null);
   const [accounts, setAccounts] = useState<CustodyAccountItem[]>([]);
+  const [transferDestinations, setTransferDestinations] = useState<CustodyAccountItem[]>([]);
   const [movements, setMovements] = useState<CustodyMovementItem[]>([]);
   const [transfers, setTransfers] = useState<FundTransferItem[]>([]);
   const groupedCustody = groupCustodyAccounts(accounts);
@@ -220,12 +223,14 @@ export const CustodyPage: React.FC = () => {
   const fetchCustodyOverview = useCallback(async () => {
     try {
       setLoading(true);
-      const [sumRes, accRes] = await Promise.all([
+      const [sumRes, accRes, destRes] = await Promise.all([
         apiRequest<CustodySummary>('/custody/summary'),
         apiRequest<CustodyAccountItem[]>('/custody/accounts'),
+        apiRequest<CustodyAccountItem[]>('/custody/transfer-destinations').catch(() => ({ data: [] as CustodyAccountItem[] })),
       ]);
       setSummary(sumRes.data);
       setAccounts(accRes.data);
+      setTransferDestinations(destRes.data || []);
     } catch (err: unknown) {
       console.error('Failed to fetch custody summary:', err);
       setErrorMessage((err as Error).message || 'Failed to load custody data');
@@ -315,7 +320,8 @@ export const CustodyPage: React.FC = () => {
   const handleExecuteTransfer = async (e: React.FormEvent) => {
     e.preventDefault();
     const parsedAmount = Number(transferForm.amount);
-    if (!transferForm.fromAccountantId || !transferForm.toAccountantId || !transferForm.sourceAccountId || !transferForm.destinationAccountId || !transferForm.reason.trim()) {
+    const submitFromAccountantId = isScopedAccountant && user?.id ? user.id : transferForm.fromAccountantId;
+    if (!submitFromAccountantId || !transferForm.toAccountantId || !transferForm.sourceAccountId || !transferForm.destinationAccountId || !transferForm.reason.trim()) {
       setErrorMessage(t('Please select both accountants and accounts, then enter amount and reason'));
       return;
     }
@@ -345,7 +351,7 @@ export const CustodyPage: React.FC = () => {
         body: JSON.stringify({
           sourceAccountId: transferForm.sourceAccountId,
           destinationAccountId: transferForm.destinationAccountId,
-          fromAccountantId: transferForm.fromAccountantId,
+          fromAccountantId: submitFromAccountantId,
           toAccountantId: transferForm.toAccountantId,
           amount: parseFloat(transferForm.amount),
           date: transferForm.date,
@@ -501,18 +507,23 @@ export const CustodyPage: React.FC = () => {
   };
 
   // Selected source account for transfer preview
-  const selectedSourceAccount = accounts.find((a) => a._id === transferForm.sourceAccountId);
-  const selectedDestAccount = accounts.find((a) => a._id === transferForm.destinationAccountId);
+  const effectiveFromAccountantId = isScopedAccountant && user?.id ? user.id : transferForm.fromAccountantId;
   const accountantAccounts = accounts.filter((account) => account.accountType === 'ACCOUNTANT_CUSTODY' && account.holderId?._id);
+  const destAccountantAccounts = (transferDestinations.length > 0 ? transferDestinations : accountantAccounts).filter(
+    (account) => account.accountType === 'ACCOUNTANT_CUSTODY' && account.holderId?._id
+  );
+  const selectedSourceAccount = accounts.find((a) => a._id === transferForm.sourceAccountId);
+  const selectedDestAccount = destAccountantAccounts.find((a) => a._id === transferForm.destinationAccountId);
   const accountants = Array.from(new Map(accountantAccounts.map((account) => [account.holderId!._id, account.holderId!])).values());
-  const sourceOptions = accountantAccounts.filter((account) => account.holderId?._id === transferForm.fromAccountantId);
-  const destinationOptions = accountantAccounts.filter((account) => account.holderId?._id === transferForm.toAccountantId);
+  const toAccountants = Array.from(new Map(destAccountantAccounts.map((account) => [account.holderId!._id, account.holderId!])).values());
+  const sourceOptions = accountantAccounts.filter((account) => account.holderId?._id === effectiveFromAccountantId);
+  const destinationOptions = destAccountantAccounts.filter((account) => account.holderId?._id === transferForm.toAccountantId);
   const sourceCombinedBalance = sourceOptions.reduce((total, account) => total + account.derivedBalance, 0);
   const channelForMethod: Record<string, string> = { BANK_TRANSFER: 'BANK', BKASH: 'BKASH', NAGAD: 'NAGAD', CASH: 'CASH' };
   const chooseDefaultAccounts = (fromId: string, toId: string, method: string) => {
     const preferredChannel = channelForMethod[method];
     const from = accountantAccounts.filter((account) => account.holderId?._id === fromId);
-    const to = accountantAccounts.filter((account) => account.holderId?._id === toId);
+    const to = destAccountantAccounts.filter((account) => account.holderId?._id === toId);
     return {
       sourceAccountId: from.find((account) => account.channel === preferredChannel && account.derivedBalance > 0)?._id || from.find((account) => account.derivedBalance > 0)?._id || '',
       destinationAccountId: to.find((account) => account.channel === preferredChannel)?._id || to[0]?._id || '',
@@ -567,61 +578,55 @@ export const CustodyPage: React.FC = () => {
       )}
 
       {/* Page Header */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold tracking-tight text-white flex items-center gap-2.5">
-              <Wallet className="w-7 h-7 text-indigo-400" />
-              {t('Accountant Custody Ledger')}
-            </h1>
-          </div>
-          <p className="text-sm text-gray-400 mt-1">
-            {t('Authoritative multi-custodian balances, cross-channel transfers, and real-time transaction ledger.')}
-          </p>
-        </div>
-
-        {/* Header Action Buttons */}
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            onClick={() => fetchCustodyOverview()}
-            disabled={loading}
-            className="px-3 py-2 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded-lg text-sm font-medium transition-colors border border-gray-700 flex items-center gap-1.5"
-            title="{t('Refresh Custody Balances')}"
-          >
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-            {t('Refresh')}
-          </button>
-
-          {isAccountant && (
+      <ModuleHeader
+        icon={<Wallet className="w-6 h-6" />}
+        eyebrow={t('Custody & Liquidity')}
+        title={t('Accountant Custody Ledger')}
+        subtitle={t('Authoritative multi-custodian balances, cross-channel transfers, and real-time transaction ledger.')}
+        accentColor="indigo"
+        actions={
+          <>
             <button
-              onClick={() => setShowTransferModal(true)}
-              className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-sm font-medium transition-all shadow-lg shadow-indigo-600/20 flex items-center gap-2"
+              onClick={() => fetchCustodyOverview()}
+              disabled={loading}
+              className="px-3 py-2 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded-lg text-sm font-medium transition-colors border border-gray-700 flex items-center gap-1.5"
+              title={t('Refresh Custody Balances')}
             >
-              <ArrowRightLeft className="w-4 h-4" />
-              {t('Transfer Funds')}
+              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+              {t('Refresh')}
             </button>
-          )}
 
-          {isAdmin && (
-            <>
+            {isAccountant && (
               <button
-                onClick={() => setShowReconcileModal(true)}
-                className="px-3.5 py-2 bg-purple-600/20 hover:bg-purple-600/30 text-purple-300 border border-purple-500/30 rounded-lg text-sm font-medium transition-colors flex items-center gap-1.5"
+                onClick={() => setShowTransferModal(true)}
+                className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-sm font-medium transition-all shadow-lg shadow-indigo-600/20 flex items-center gap-2"
               >
-                <SlidersHorizontal className="w-4 h-4" />
-                {t('Reconcile')}
+                <ArrowRightLeft className="w-4 h-4" />
+                {t('Transfer Funds')}
               </button>
-              <button
-                onClick={() => setShowNewAccountModal(true)}
-                className="px-3.5 py-2 bg-gray-800 hover:bg-gray-700 text-gray-200 border border-gray-700 rounded-lg text-sm font-medium transition-colors flex items-center gap-1.5"
-              >
-                <Plus className="w-4 h-4" />
-                {t('Add Account')}
-              </button>
-            </>
-          )}
-        </div>
-      </div>
+            )}
+
+            {isAdmin && (
+              <>
+                <button
+                  onClick={() => setShowReconcileModal(true)}
+                  className="px-3.5 py-2 bg-purple-600/20 hover:bg-purple-600/30 text-purple-300 border border-purple-500/30 rounded-lg text-sm font-medium transition-colors flex items-center gap-1.5"
+                >
+                  <SlidersHorizontal className="w-4 h-4" />
+                  {t('Reconcile')}
+                </button>
+                <button
+                  onClick={() => setShowNewAccountModal(true)}
+                  className="px-3.5 py-2 bg-gray-800 hover:bg-gray-700 text-gray-200 border border-gray-700 rounded-lg text-sm font-medium transition-colors flex items-center gap-1.5"
+                >
+                  <Plus className="w-4 h-4" />
+                  {t('Add Account')}
+                </button>
+              </>
+            )}
+          </>
+        }
+      />
 
       {/* Custody Summary Metrics (SRS 15.3, 17) */}
       {summary && (
@@ -648,6 +653,7 @@ export const CustodyPage: React.FC = () => {
           </div>
 
           {/* Moin Custody Total */}
+          {(!isScopedAccountant || user?.accountantType === 'PRIMARY') && (
           <div className="p-4 rounded-xl bg-gradient-to-br from-[#1e1b2e] to-[#131124] border border-purple-500/20 relative overflow-hidden">
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-gray-400 uppercase tracking-wider">
@@ -666,8 +672,10 @@ export const CustodyPage: React.FC = () => {
               Cash + Islami Bank + bKash
             </div>
           </div>
+          )}
 
           {/* Samrat Custody Total */}
+          {(!isScopedAccountant || user?.accountantType === 'ASSISTANT') && (
           <div className="p-4 rounded-xl bg-gradient-to-br from-[#1a2333] to-[#101926] border border-blue-500/20 relative overflow-hidden">
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-gray-400 uppercase tracking-wider">
@@ -686,6 +694,7 @@ export const CustodyPage: React.FC = () => {
               Cash + Nagad + bKash
             </div>
           </div>
+          )}
 
           {/* Channels Breakdown */}
           <div className="p-4 rounded-xl bg-[#111827] border border-white/10 flex flex-col justify-between">
@@ -903,6 +912,7 @@ export const CustodyPage: React.FC = () => {
             </div>
 
             {/* Category 1: Accountant Moin's Custody */}
+            {(!isScopedAccountant || user?.accountantType === 'PRIMARY') && (
             <div className="space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-purple-500/20">
                 <div className="flex items-center gap-2.5">
@@ -929,8 +939,10 @@ export const CustodyPage: React.FC = () => {
                 {groupedAccounts.moin.map((acc) => renderAccountCard(acc))}
               </div>
             </div>
+            )}
 
             {/* Category 2: Accountant Samrat's Custody */}
+            {(!isScopedAccountant || user?.accountantType === 'ASSISTANT') && (
             <div className="space-y-4 pt-2">
               <div className="flex items-center justify-between pb-3 border-b border-blue-500/20">
                 <div className="flex items-center gap-2.5">
@@ -957,6 +969,7 @@ export const CustodyPage: React.FC = () => {
                 {groupedAccounts.samrat.map((acc) => renderAccountCard(acc))}
               </div>
             </div>
+            )}
 
             {/* Category 3: Investment / Partner Wallets */}
             {groupedAccounts.external.length > 0 && (
@@ -1412,12 +1425,12 @@ export const CustodyPage: React.FC = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-semibold text-gray-300 uppercase tracking-wider mb-1.5">Transfer from accountant</label>
-                  <select value={transferForm.fromAccountantId} onChange={(e) => {
+                  <select value={effectiveFromAccountantId} onChange={(e) => {
                     const fromAccountantId = e.target.value;
                     const defaults = chooseDefaultAccounts(fromAccountantId, transferForm.toAccountantId, transferForm.paymentMethod);
                     setTransferForm({ ...transferForm, fromAccountantId, ...defaults });
-                  }} className="w-full bg-[#1F2937] border border-gray-700 rounded-lg px-3 py-2.5 text-sm text-gray-200" required>
-                    <option value="">Select sending accountant...</option>
+                  }} disabled={isScopedAccountant} className="w-full bg-[#1F2937] border border-gray-700 rounded-lg px-3 py-2.5 text-sm text-gray-200 disabled:opacity-75" required>
+                    {!isScopedAccountant && <option value="">Select sending accountant...</option>}
                     {accountants.map((accountant) => <option key={accountant._id} value={accountant._id}>{accountant.name}</option>)}
                   </select>
                 </div>
@@ -1425,20 +1438,20 @@ export const CustodyPage: React.FC = () => {
                   <label className="block text-xs font-semibold text-gray-300 uppercase tracking-wider mb-1.5">Transfer to accountant</label>
                   <select value={transferForm.toAccountantId} onChange={(e) => {
                     const toAccountantId = e.target.value;
-                    const defaults = chooseDefaultAccounts(transferForm.fromAccountantId, toAccountantId, transferForm.paymentMethod);
+                    const defaults = chooseDefaultAccounts(effectiveFromAccountantId, toAccountantId, transferForm.paymentMethod);
                     setTransferForm({ ...transferForm, toAccountantId, ...defaults });
                   }} className="w-full bg-[#1F2937] border border-gray-700 rounded-lg px-3 py-2.5 text-sm text-gray-200" required>
                     <option value="">Select receiving accountant...</option>
-                    {accountants.filter((accountant) => accountant._id !== transferForm.fromAccountantId).map((accountant) => <option key={accountant._id} value={accountant._id}>{accountant.name}</option>)}
+                    {toAccountants.filter((accountant) => accountant._id !== effectiveFromAccountantId).map((accountant) => <option key={accountant._id} value={accountant._id}>{accountant.name}</option>)}
                   </select>
                 </div>
               </div>
-              {transferForm.fromAccountantId && <p className="-mt-2 text-xs text-emerald-300">Sending accountant's combined available custody: BDT {sourceCombinedBalance.toLocaleString()}</p>}
+              {effectiveFromAccountantId && <p className="-mt-2 text-xs text-emerald-300">Sending accountant's combined available custody: BDT {sourceCombinedBalance.toLocaleString()}</p>}
               <div>
                 <label className="block text-xs font-semibold text-gray-300 uppercase tracking-wider mb-1.5">Payment method</label>
                 <select value={transferForm.paymentMethod} onChange={(e) => {
                   const paymentMethod = e.target.value;
-                  const defaults = chooseDefaultAccounts(transferForm.fromAccountantId, transferForm.toAccountantId, paymentMethod);
+                  const defaults = chooseDefaultAccounts(effectiveFromAccountantId, transferForm.toAccountantId, paymentMethod);
                   setTransferForm({ ...transferForm, paymentMethod, ...defaults });
                 }} className="w-full bg-[#1F2937] border border-gray-700 rounded-lg px-3 py-2.5 text-sm text-gray-200">
                   <option value="BANK_TRANSFER">Bank transfer</option><option value="BKASH">bKash</option><option value="NAGAD">Nagad</option><option value="CASH">Cash</option>
@@ -1493,7 +1506,7 @@ export const CustodyPage: React.FC = () => {
                       .filter((acc) => acc._id !== transferForm.sourceAccountId)
                       .map((acc) => (
                         <option key={acc._id} value={acc._id}>
-                          {acc.name} ({acc.channel}) — Current: BDT {acc.derivedBalance.toLocaleString()}
+                          {acc.name} ({acc.channel}){typeof acc.derivedBalance === 'number' && !isScopedAccountant ? ` — Current: BDT ${acc.derivedBalance.toLocaleString()}` : ''}
                         </option>
                       ))}
                   </optgroup>

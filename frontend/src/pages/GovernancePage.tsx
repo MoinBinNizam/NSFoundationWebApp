@@ -13,6 +13,7 @@ import {
   ArrowRight,
 } from 'lucide-react';
 import { apiRequest } from '../services/api';
+import { ModuleHeader } from '../components/ModuleHeader';
 import { useAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
 import { ModuleGuide } from '../components/ModuleGuide';
@@ -153,13 +154,13 @@ export const GovernancePage: React.FC = () => {
     <div className="space-y-6 max-w-7xl pb-12">
       <ModuleGuide moduleKey="GOVERNANCE" defaultOpen={false} />
 
-      <header>
-        <div className="text-blue-400 text-xs font-bold uppercase tracking-wide">{t('Governance controls')}</div>
-        <h1 className="text-2xl font-extrabold text-white mt-1">{t('Annual Closing, Policy & Member Exit')}</h1>
-        <p className="text-sm text-gray-400 mt-1">
-          {t('Transferred-share accumulated entitlement remains pending organizational decision and is never calculated here.')}
-        </p>
-      </header>
+      <ModuleHeader
+        icon={<BookOpenCheck size={22} />}
+        eyebrow={t('Governance controls')}
+        title={t('Annual Closing, Policy & Member Exit')}
+        subtitle={t('Transferred-share accumulated entitlement remains pending organizational decision and is never calculated here.')}
+        accentColor="blue"
+      />
 
       {error && (
         <div className="p-4 rounded-xl bg-rose-950/40 border border-rose-500/30 text-rose-300 text-xs flex items-center gap-2">

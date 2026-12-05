@@ -116,6 +116,18 @@ export function requireAccountant(...types: AccountantType[]) {
 }
 
 /**
+ * Returns true when the authenticated user is a scoped Accountant (Primary or Assistant)
+ * rather than a Super Admin / Admin. Used to enforce strict per-accountant data & form isolation.
+ */
+export function isScopedAccountant(user?: IUser | null): boolean {
+  return Boolean(
+    user &&
+      user.role === UserRole.ACCOUNTANT &&
+      (user.accountantType === AccountantType.PRIMARY || user.accountantType === AccountantType.ASSISTANT)
+  );
+}
+
+/**
  * Investment data and operations are reserved for organization administrators
  * and the designated primary accountant (Moin). This is deliberately separate
  * from general accountant permissions so the assistant accountant cannot gain

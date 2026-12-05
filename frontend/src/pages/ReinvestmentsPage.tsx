@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
 import { formatMoney as money } from '../utils/formatters';
 import { TableScrollControls } from '../components/TableScrollControls';
+import { ModuleHeader } from '../components/ModuleHeader';
 import {
   ArrowRight,
   BanknoteArrowDown,
@@ -411,14 +412,19 @@ export const ReinvestmentsPage: React.FC = () => {
   ];
 
   return <div className="space-y-6">
-    <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-      <div>
-        <div className="flex items-center gap-2 text-emerald-400"><Repeat2 size={20} /><span className="text-xs font-bold uppercase tracking-wider">{t('Reinvestment Operations')}</span></div>
-        <h1 className="mt-1 text-2xl sm:text-3xl font-extrabold text-white">{t('Project Wallets & Reinvestment')}</h1>
-        <p className="mt-1 text-sm text-gray-400">{t('Keep external partner proceeds separate, trace their lineage, and reinvest or liquidate them with a complete ledger trail.')}</p>
-      </div>
-      <button onClick={load} disabled={loading} className="btn-secondary inline-flex items-center justify-center gap-2"><RefreshCw size={16} className={loading ? 'animate-spin' : ''} />{t('Refresh')}</button>
-    </div>
+    <ModuleHeader
+      icon={<Repeat2 size={22} />}
+      eyebrow={t('Reinvestment Operations')}
+      title={t('Project Wallets & Reinvestment')}
+      subtitle={t('Keep external partner proceeds separate, trace their lineage, and reinvest or liquidate them with a complete ledger trail.')}
+      accentColor="emerald"
+      actions={
+        <button onClick={load} disabled={loading} className="btn-secondary inline-flex items-center justify-center gap-2">
+          <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
+          {t('Refresh')}
+        </button>
+      }
+    />
 
     {error && <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">{error}</div>}
     {notice && <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200">{notice}</div>}

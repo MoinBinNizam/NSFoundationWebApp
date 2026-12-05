@@ -13,6 +13,7 @@ import {
 import { apiRequest } from '../services/api';
 import { usePreferences } from '../context/PreferencesContext';
 import { ModuleGuide } from '../components/ModuleGuide';
+import { ModuleHeader } from '../components/ModuleHeader';
 import { TableScrollControls } from '../components/TableScrollControls';
 import { formatMoney as money } from '../utils/formatters';
 
@@ -238,47 +239,41 @@ export const DuesPage: React.FC = () => {
       )}
 
       {/* Header Section with Quick Actions */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-widest text-amber-300">
-            {t('Payment overview')}
-          </p>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-white mt-1">
-            {t('Outstanding Dues')}
-          </h1>
-          <p className="text-sm text-gray-400 mt-1">
-            {t(
-              'Automated comprehensive calculation of member share contributions, collected capital, and active dues from 2024 to date.'
-            )}
-          </p>
-        </div>
+      <ModuleHeader
+        icon={<FileText size={22} />}
+        eyebrow={t('Payment overview')}
+        title={t('Outstanding Dues')}
+        subtitle={t(
+          'Automated comprehensive calculation of member share contributions, collected capital, and active dues from 2024 to date.'
+        )}
+        accentColor="amber"
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={() => setGroupModalOpen(true)}
+              className="btn btn-secondary flex items-center gap-2 bg-gradient-to-r from-blue-600/20 to-indigo-600/20 hover:from-blue-600/30 hover:to-indigo-600/30 border border-blue-500/30 text-blue-200 text-sm font-semibold shadow-md"
+            >
+              <MessageCircle size={16} className="text-blue-400" />
+              <span>{t('Group Notice')} (WhatsApp / Messenger)</span>
+            </button>
 
-        {/* Global Notice Action Buttons */}
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => setGroupModalOpen(true)}
-            className="btn btn-secondary flex items-center gap-2 bg-gradient-to-r from-blue-600/20 to-indigo-600/20 hover:from-blue-600/30 hover:to-indigo-600/30 border border-blue-500/30 text-blue-200 text-sm font-semibold shadow-md"
-          >
-            <MessageCircle size={16} className="text-blue-400" />
-            <span>{t('Group Notice')} (WhatsApp / Messenger)</span>
-          </button>
-
-          <button
-            type="button"
-            disabled={!data?.rows.length}
-            onClick={() => {
-              if (!data?.rows.length) return;
-              const text = generateAllDuesSummaryText(data.rows, data.summary.total);
-              void copyText(text, t('All dues summary copied to clipboard!'));
-            }}
-            className="btn btn-secondary flex items-center gap-2 border border-slate-700 bg-slate-800/80 hover:bg-slate-700 text-gray-200 text-sm font-semibold"
-          >
-            <FileText size={16} className="text-amber-400" />
-            <span>{t('Copy All Dues Summary')}</span>
-          </button>
-        </div>
-      </div>
+            <button
+              type="button"
+              disabled={!data?.rows.length}
+              onClick={() => {
+                if (!data?.rows.length) return;
+                const text = generateAllDuesSummaryText(data.rows, data.summary.total);
+                void copyText(text, t('All dues summary copied to clipboard!'));
+              }}
+              className="btn btn-secondary flex items-center gap-2 border border-slate-700 bg-slate-800/80 hover:bg-slate-700 text-gray-200 text-sm font-semibold"
+            >
+              <FileText size={16} className="text-amber-400" />
+              <span>{t('Copy All Dues Summary')}</span>
+            </button>
+          </>
+        }
+      />
 
       {/* Filter Bar */}
       <div className="glass-card p-4 flex flex-col lg:flex-row gap-3 items-stretch lg:items-center">

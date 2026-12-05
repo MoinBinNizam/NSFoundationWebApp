@@ -4,6 +4,7 @@ import { useAuth } from "../context/AuthContext";
 import { usePreferences } from "../context/PreferencesContext";
 import { groupCustodyAccounts } from "../utils/custodyUtils";
 import { ModuleGuide } from "../components/ModuleGuide";
+import { ModuleHeader } from "../components/ModuleHeader";
 import { TableScrollControls } from "../components/TableScrollControls";
 import { formatMoney as money } from "../utils/formatters";
 import {
@@ -92,7 +93,8 @@ const today = () => new Date().toISOString().slice(0, 10);
 
 export const ExpensesPage: React.FC = () => {
   const expensesTableRef = useRef<HTMLDivElement>(null);
-  const { canAccess } = useAuth();
+  const { user, canAccess } = useAuth();
+  const isScopedAccountant = user?.role === 'ACCOUNTANT' && (user?.accountantType === 'PRIMARY' || user?.accountantType === 'ASSISTANT');
   const { t } = usePreferences();
   const canCreate = canAccess("EXPENSES", "edit");
   const [expenses, setExpenses] = useState<Expense[]>([]);
@@ -279,31 +281,24 @@ export const ExpensesPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <ModuleGuide moduleKey="EXPENSES" defaultOpen={false} />
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <div className="flex items-center gap-2 text-rose-400">
-            <ReceiptText size={20} />
-            <span className="text-xs font-bold uppercase tracking-wider">
-              {t('Operational Finance')}
-            </span>
-          </div>
-          <h1 className="mt-1 text-2xl sm:text-3xl font-extrabold text-white">
-            {t('Expense Management')}
-          </h1>
-          <p className="mt-1 text-sm text-gray-400">
-            {t('Record and review operational cash-out events without mixing them with investments, transfers, or member contributions.')}
-          </p>
-        </div>
-        {canCreate && (
-          <button
-            onClick={() => setFormOpen(true)}
-            className="inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 rounded-lg border border-rose-400/30 bg-rose-500/15 px-4 py-2.5 text-sm font-semibold text-rose-100 shadow-sm transition-colors hover:bg-rose-500/25"
-          >
-            <Plus size={17} />
-            <span>{t('Record expense')}</span>
-          </button>
-        )}
-      </div>
+      <ModuleHeader
+        icon={<ReceiptText size={22} />}
+        eyebrow={t('Operational Finance')}
+        title={t('Expense Management')}
+        subtitle={t('Record and review operational cash-out events without mixing them with investments, transfers, or member contributions.')}
+        accentColor="rose"
+        actions={
+          canCreate ? (
+            <button
+              onClick={() => setFormOpen(true)}
+              className="inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 rounded-lg border border-rose-400/30 bg-rose-500/15 px-4 py-2.5 text-sm font-semibold text-rose-100 shadow-sm transition-colors hover:bg-rose-500/25"
+            >
+              <Plus size={17} />
+              <span>{t('Record expense')}</span>
+            </button>
+          ) : undefined
+        }
+      />
       {error && <Alert color="red" text={error} />}
       {notice && <Alert color="emerald" text={notice} />}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -431,14 +426,14 @@ export const ExpensesPage: React.FC = () => {
               }}
               className="form-select w-full"
             >
-              <option value="">{t('All Accounts')}</option>
-              {groupedAccounts.moin.length > 0 && (
+              {!isScopedAccountant && <option value="">{t('All Accounts')}</option>}
+              {(!isScopedAccountant || user?.accountantType === 'PRIMARY') && groupedAccounts.moin.length > 0 && (
                 <option value={groupedAccounts.moin.map((a) => a._id).join(',')}>
                   Moin Uddin — {money(groupedAccounts.moinTotal)}
                   {groupedAccounts.moinTotal <= 0 ? ` (${t('Low Balance')})` : ''}
                 </option>
               )}
-              {groupedAccounts.samrat.length > 0 && (
+              {(!isScopedAccountant || user?.accountantType === 'ASSISTANT') && groupedAccounts.samrat.length > 0 && (
                 <option value={groupedAccounts.samrat.map((a) => a._id).join(',')}>
                   Nurul Amin Samrat — {money(groupedAccounts.samratTotal)}
                   {groupedAccounts.samratTotal <= 0 ? ` (${t('Low Balance')})` : ''}

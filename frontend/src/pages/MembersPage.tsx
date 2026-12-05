@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
 import { useLogo } from '../context/LogoContext';
 import { ModuleGuide } from '../components/ModuleGuide';
+import { ModuleHeader } from '../components/ModuleHeader';
 import { BrandLogo } from '../components/BrandLogo';
 import { TableScrollControls } from '../components/TableScrollControls';
 import {
@@ -1469,64 +1470,58 @@ export const MembersPage: React.FC = () => {
       )}
 
       {/* Header & Title */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2 text-blue-400">
-            <Users size={18} />
-            <span className="text-xs font-bold uppercase tracking-wider">{t('Membership · Registry')}</span>
-          </div>
-          <h1 className="mt-1 text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-            {t('Member Management')}
-          </h1>
-          <p className="mt-1 text-xs sm:text-sm text-gray-400">
-            {t(
-              'Registry of cooperative society members, share allocations, dropped member exits, and refund payment vouchers.'
+      <ModuleHeader
+        icon={<Users size={22} />}
+        eyebrow={t('Membership · Registry')}
+        title={t('Member Management')}
+        subtitle={t(
+          'Registry of cooperative society members, share allocations, dropped member exits, and refund payment vouchers.'
+        )}
+        accentColor="blue"
+        actions={
+          <>
+            <button
+              onClick={fetchData}
+              className="btn btn-secondary btn-sm flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider"
+            >
+              <RefreshCw size={14} className={loading ? 'animate-spin text-blue-400' : 'text-gray-400'} />
+              <span>{t('Refresh')}</span>
+            </button>
+
+            {activeTab === 'ROSTER' && canEdit && (
+              <>
+                <button
+                  onClick={() => {
+                    setShowImport(true);
+                    setImportPreview(null);
+                    setFormError('');
+                  }}
+                  className="btn btn-secondary btn-sm text-xs font-bold uppercase tracking-wider"
+                >
+                  {t('Import CSV')}
+                </button>
+                <button
+                  onClick={handleOpenAddModal}
+                  className="btn btn-primary btn-sm flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider shrink-0"
+                >
+                  <Plus size={16} />
+                  <span>{t('Add Member')}</span>
+                </button>
+              </>
             )}
-          </p>
-        </div>
 
-        <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
-          <button
-            onClick={fetchData}
-            className="btn btn-secondary btn-sm flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider"
-          >
-            <RefreshCw size={14} className={loading ? 'animate-spin text-blue-400' : 'text-gray-400'} />
-            <span>{t('Refresh')}</span>
-          </button>
-
-          {activeTab === 'ROSTER' && canEdit && (
-            <>
+            {activeTab === 'GOVERNING_BODY' && canEdit && (
               <button
-                onClick={() => {
-                  setShowImport(true);
-                  setImportPreview(null);
-                  setFormError('');
-                }}
-                className="btn btn-secondary btn-sm text-xs font-bold uppercase tracking-wider"
-              >
-                {t('Import CSV')}
-              </button>
-              <button
-                onClick={handleOpenAddModal}
-                className="btn btn-primary btn-sm flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider shrink-0"
+                onClick={openAddBoardModal}
+                className="btn btn-primary btn-sm flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider shrink-0 bg-indigo-600 hover:bg-indigo-500 shadow-indigo-600/30"
               >
                 <Plus size={16} />
-                <span>{t('Add Member')}</span>
+                <span>{isBn ? 'পর্ষদ সদস্য যোগ করুন' : 'Add Board Member'}</span>
               </button>
-            </>
-          )}
-
-          {activeTab === 'GOVERNING_BODY' && canEdit && (
-            <button
-              onClick={openAddBoardModal}
-              className="btn btn-primary btn-sm flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider shrink-0 bg-indigo-600 hover:bg-indigo-500 shadow-indigo-600/30"
-            >
-              <Plus size={16} />
-              <span>{isBn ? 'পর্ষদ সদস্য যোগ করুন' : 'Add Board Member'}</span>
-            </button>
-          )}
-        </div>
-      </div>
+            )}
+          </>
+        }
+      />
 
       {/* 2. TAB NAVIGATION (ROSTER vs GOVERNING BODY vs DROPPED EXITS) */}
       <div className="flex items-center gap-2 border-b border-white/10 pb-1 overflow-x-auto">

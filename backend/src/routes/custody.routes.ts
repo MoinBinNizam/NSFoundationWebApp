@@ -23,6 +23,7 @@ router.use(authenticate);
 
 // Reading custody data & ledger movements
 router.get('/accounts', requireModuleAccess('CUSTODY', 'view'), CustodyController.listAccounts);
+router.get('/transfer-destinations', requireModuleAccess('CUSTODY', 'view'), CustodyController.listTransferDestinations);
 router.get('/accounts/:id/balance', requireModuleAccess('CUSTODY', 'view'), CustodyController.getAccountBalance);
 router.get('/summary', requireModuleAccess('CUSTODY', 'view'), CustodyController.getCustodySummary);
 router.get('/movements', requireModuleAccess('CUSTODY', 'view'), CustodyController.listMovements);

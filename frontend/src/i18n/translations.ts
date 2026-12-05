@@ -2227,6 +2227,11 @@ export const bangla: Record<string, string> = {
   'Co-Investor Breakdown': 'যৌথ বিনিয়োগকারী বণ্টন',
   'Exact capital contributed across these projects': 'এই প্রকল্পগুলোতে একাউন্টেন্টের নিজস্ব বিনিয়োগ',
   'Total funded capital including co-investors': 'সহ-বিনিয়োগকারীসহ প্রকল্পগুলোর মোট মূলধন',
+  'Custody & Liquidity': 'হেফাজত ও তারল্য',
+  'Investments & Portfolio': 'বিনিয়োগ ও পোর্টফোলিও',
+  'Contributions & Collections': 'জমা ও আদায়',
+  'Accountant-scoped collection registry, payment allocation engine, and gateway cashout management.': 'হিসাবরক্ষক-ভিত্তিক আদায় নিবন্ধন, পেমেন্ট বরাদ্দ ইঞ্জিন এবং গেটওয়ে ক্যাশআউট ব্যবস্থাপনা।',
+  'Shares & Capital': 'শেয়ার ও মূলধন',
 };
 
 export const englishFromBangla = Object.fromEntries(Object.entries(bangla).map(([english, bengali]) => [bengali, english]));

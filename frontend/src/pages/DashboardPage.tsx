@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
 import { useNavigate } from 'react-router-dom';
 import { ModuleGuide } from '../components/ModuleGuide';
+import { ModuleHeader } from '../components/ModuleHeader';
 import { GoverningBodyStructureSection } from '../components/GoverningBodyStructureSection';
 import { formatMoney as money } from '../utils/formatters';
 import {
@@ -383,22 +384,17 @@ export const DashboardPage: React.FC = () => {
       <ModuleGuide moduleKey="DASHBOARD" defaultOpen={false} />
 
       {/* Header Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2 text-blue-400">
-            <BarChart3 size={17} />
-            <span className="text-xs font-bold uppercase tracking-wider">{t('Analytics')}</span>
-          </div>
-          <h1 className="mt-0.5 text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-            {view === 'dashboard' ? t('NS Foundation Dashboard') : t('Society Reports Workspace')}
-          </h1>
-          <p className="mt-0.5 text-xs sm:text-sm text-gray-400">
-            {view === 'dashboard'
-              ? t('Real-time financial overview derived directly from immutable ledger projections.')
-              : t('Search, sort, filter, and export auditable reports across all financial operations.')}
-          </p>
-        </div>
-      </div>
+      <ModuleHeader
+        icon={<BarChart3 size={22} />}
+        eyebrow={t('Analytics')}
+        title={view === 'dashboard' ? t('NS Foundation Dashboard') : t('Society Reports Workspace')}
+        subtitle={
+          view === 'dashboard'
+            ? t('Real-time financial overview derived directly from immutable ledger projections.')
+            : t('Search, sort, filter, and export auditable reports across all financial operations.')
+        }
+        accentColor="blue"
+      />
 
       {/* Primary Top Bar: Navigation Tabs + Embedded Reporting Period Replacement + Refresh */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-white/10 pb-2.5">

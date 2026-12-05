@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
 import { groupCustodyAccounts } from '../utils/custodyUtils';
 import { TableScrollControls } from '../components/TableScrollControls';
+import { ModuleHeader } from '../components/ModuleHeader';
 import { formatMoney as money } from '../utils/formatters';
 import {
   PieChart,
@@ -455,45 +456,37 @@ export const DistributionPage: React.FC = () => {
   return (
     <div className="space-y-6 sm:space-y-8 max-w-7xl mx-auto pb-12">
       {/* Header Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2 text-blue-400">
-            <PieChart size={18} />
-            <span className="text-xs font-bold uppercase tracking-wider">
-              {t('Governance & Settlement')}
-            </span>
-          </div>
-          <h1 className="mt-1 text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-            {t('Final Distribution & Annual Settlement')}
-          </h1>
-          <p className="mt-1 text-xs sm:text-sm text-gray-400">
-            {t('2024-to-end-year payout using the January 2025 final share baseline, member principal paid, expenses, and service charges.')}
-          </p>
-        </div>
+      <ModuleHeader
+        icon={<PieChart size={22} />}
+        eyebrow={t('Governance & Settlement')}
+        title={t('Final Distribution & Annual Settlement')}
+        subtitle={t('2024-to-end-year payout using the January 2025 final share baseline, member principal paid, expenses, and service charges.')}
+        accentColor="blue"
+        actions={
+          <>
+            {activeTab === 'workspace' && preview && (
+              <button
+                onClick={() => setShowCreateModal(true)}
+                className="btn btn-primary btn-sm flex items-center gap-2 text-xs font-bold uppercase tracking-wider shadow-lg shadow-blue-600/25"
+              >
+                <Sparkles size={15} />
+                <span>{t('Generate Draft Batch')}</span>
+              </button>
+            )}
 
-        <div className="flex items-center gap-2.5 self-start sm:self-auto">
-          {activeTab === 'workspace' && preview && (
             <button
-              onClick={() => setShowCreateModal(true)}
-              className="btn btn-primary btn-sm flex items-center gap-2 text-xs font-bold uppercase tracking-wider shadow-lg shadow-blue-600/25"
+              onClick={activeTab === 'workspace' ? loadPreview : loadBatches}
+              className="btn btn-secondary btn-sm flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider"
             >
-              <Sparkles size={15} />
-              <span>Generate Draft Batch</span>
+              <RefreshCw
+                size={14}
+                className={loadingPreview || loadingBatches ? 'animate-spin text-blue-400' : 'text-gray-400'}
+              />
+              <span>{t('Refresh')}</span>
             </button>
-          )}
-
-          <button
-            onClick={activeTab === 'workspace' ? loadPreview : loadBatches}
-            className="btn btn-secondary btn-sm flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider"
-          >
-            <RefreshCw
-              size={14}
-              className={loadingPreview || loadingBatches ? 'animate-spin text-blue-400' : 'text-gray-400'}
-            />
-            <span>Refresh</span>
-          </button>
-        </div>
-      </div>
+          </>
+        }
+      />
 
       {/* Primary Top Navigation Tabs (Identical to Contributions & Payments) */}
       <div className="flex border-b border-white/10 gap-2 sm:gap-4 overflow-x-auto no-scrollbar">

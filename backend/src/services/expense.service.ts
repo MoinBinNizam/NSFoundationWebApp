@@ -95,11 +95,11 @@ export class ExpenseService {
   }
 
   static async getExpenses(query: {
-    page?: number; limit?: number; search?: string; category?: string; custodyAccountId?: string; startDate?: string; endDate?: string;
+    page?: number; limit?: number; search?: string; category?: string; custodyAccountId?: string; holderId?: string; startDate?: string; endDate?: string;
   }) {
     const page = Math.max(1, Number(query.page) || 1);
     const limit = Math.max(1, Math.min(100, Number(query.limit) || 20));
-    const filter = this.toFilter(query);
+    const filter = await this.toFilterAsync(query);
     const [expenses, total] = await Promise.all([
       Expense.find(filter)
         .populate('custodyAccountId', 'name channel accountNumber holderId')
@@ -122,8 +122,10 @@ export class ExpenseService {
     return expense;
   }
 
-  static async getExpenseStats(query: { startDate?: string; endDate?: string; category?: string; custodyAccountId?: string }) {
-    const filter = this.toFilter(query);
+  static async getExpenseStats(query: { startDate?: string; endDate?: string; category?: string; custodyAccountId?: string; holderId?: string }) {
+    const filter = await this.toFilterAsync(query);
+    const custodyAccFilter: Record<string, unknown> = { accountType: AccountType.ACCOUNTANT_CUSTODY, isActive: true };
+    if (query.holderId) custodyAccFilter.holderId = query.holderId;
     const [summary, categories, accounts, monthlyTrend, currentMonth, custodyAccounts] = await Promise.all([
       Expense.aggregate([{ $match: filter }, { $group: { _id: null, totalExpense: { $sum: '$amount' }, count: { $sum: 1 }, averageExpense: { $avg: '$amount' } } }]),
       Expense.aggregate([{ $match: filter }, { $group: { _id: '$category', total: { $sum: '$amount' }, count: { $sum: 1 } } }, { $sort: { total: -1 } }]),
@@ -136,8 +138,8 @@ export class ExpenseService {
         { $project: { total: 1, count: 1, name: '$account.name', channel: '$account.channel', holderId: '$account.holderId' } },
       ]),
       Expense.aggregate([{ $match: filter }, { $group: { _id: { $dateToString: { format: '%Y-%m', date: '$date' } }, total: { $sum: '$amount' }, count: { $sum: 1 } } }, { $sort: { _id: 1 } }]),
-      Expense.aggregate([{ $match: { date: { $gte: new Date(new Date().getFullYear(), new Date().getMonth(), 1) } } }, { $group: { _id: null, total: { $sum: '$amount' } } }]),
-      CustodyAccount.find({ accountType: AccountType.ACCOUNTANT_CUSTODY, isActive: true })
+      Expense.aggregate([{ $match: { ...filter, date: { $gte: new Date(new Date().getFullYear(), new Date().getMonth(), 1) } } }, { $group: { _id: null, total: { $sum: '$amount' } } }]),
+      CustodyAccount.find(custodyAccFilter)
         .populate('holderId', 'name email accountantType')
         .lean(),
     ]);
@@ -189,10 +191,23 @@ export class ExpenseService {
     };
   }
 
-  private static toFilter(query: { search?: string; category?: string; custodyAccountId?: string; startDate?: string; endDate?: string }): Record<string, unknown> {
+  private static async toFilterAsync(query: { search?: string; category?: string; custodyAccountId?: string; holderId?: string; startDate?: string; endDate?: string }): Promise<Record<string, unknown>> {
     const filter: Record<string, unknown> = {};
     if (query.category?.trim()) filter.category = query.category.trim();
-    if (query.custodyAccountId) {
+    if (query.holderId) {
+      const ownedAccounts = await CustodyAccount.find({ holderId: query.holderId }).select('_id').lean();
+      const ownedIds = ownedAccounts.map((a) => a._id);
+      if (query.custodyAccountId) {
+        const requestedIds = query.custodyAccountId
+          .split(',')
+          .map((id) => id.trim())
+          .filter((id) => Types.ObjectId.isValid(id) && ownedIds.some((oid) => String(oid) === id))
+          .map((id) => new Types.ObjectId(id));
+        filter.custodyAccountId = { $in: requestedIds.length > 0 ? requestedIds : ownedIds };
+      } else {
+        filter.custodyAccountId = { $in: ownedIds };
+      }
+    } else if (query.custodyAccountId) {
       const ids = query.custodyAccountId
         .split(',')
         .map((id) => id.trim())

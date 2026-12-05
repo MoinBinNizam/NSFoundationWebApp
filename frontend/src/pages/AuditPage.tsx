@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ModuleHeader } from '../components/ModuleHeader';
 import {
   ShieldCheck,
   RefreshCw,
@@ -112,21 +113,19 @@ export const AuditPage: React.FC = () => {
   return (
     <div className="space-y-6 max-w-7xl pb-10">
       {/* Header */}
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <div className="text-blue-400 text-xs font-bold uppercase tracking-wide">
-            {t('Administrator workspace')}
-          </div>
-          <h1 className="text-2xl font-extrabold text-white mt-1">{t('Audit & Security Log')}</h1>
-          <p className="text-sm text-gray-400 mt-1">
-            {t('Append-only operational evidence and read-only financial integrity checks.')}
-          </p>
-        </div>
-        <button className="btn btn-primary shrink-0 self-start sm:self-auto" onClick={verify} disabled={running}>
-          <ShieldCheck size={16} />
-          <span>{running ? t('Running integrity check…') : t('Run System Integrity Audit')}</span>
-        </button>
-      </header>
+      <ModuleHeader
+        icon={<ShieldCheck size={22} />}
+        eyebrow={t('Administrator workspace')}
+        title={t('Audit & Security Log')}
+        subtitle={t('Append-only operational evidence and read-only financial integrity checks.')}
+        accentColor="blue"
+        actions={
+          <button className="btn btn-primary shrink-0" onClick={verify} disabled={running}>
+            <ShieldCheck size={16} />
+            <span>{running ? t('Running integrity check…') : t('Run System Integrity Audit')}</span>
+          </button>
+        }
+      />
 
       {error && <div className="alert alert-error">{error}</div>}
 

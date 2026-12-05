@@ -1,7 +1,9 @@
 import { Request, Response, NextFunction } from 'express';
 import { CustodyService } from '../services/custody.service.js';
-import { IUser } from '../types/models.js';
+import { CustodyAccount } from '../models/CustodyAccount.js';
+import { AccountType, IUser } from '../types/models.js';
 import { createError } from '../middlewares/error.js';
+import { isScopedAccountant } from '../middlewares/auth.js';
 import { ReceiptStorageService } from '../services/ocr/storage/receipt-storage.service.js';
 import { assertNonNegativeNumber, assertPositiveNumber, assertValidObjectId } from '../utils/validation.js';
 import path from 'path';
@@ -35,12 +37,13 @@ export class CustodyController {
    * GET /api/custody/accounts
    * Returns list of custody accounts with real-time derived balances
    */
-  static async listAccounts(req: Request, res: Response, next: NextFunction) {
+  static async listAccounts(req: AuthenticatedRequest, res: Response, next: NextFunction) {
     try {
       const { holderId, accountType, channel, isActive } = req.query;
+      const scopedHolderId = isScopedAccountant(req.user) ? String((req.user as any)._id) : (holderId ? String(holderId) : undefined);
 
       const accounts = await CustodyService.getCustodyAccounts({
-        holderId: holderId ? String(holderId) : undefined,
+        holderId: scopedHolderId,
         accountType: accountType ? String(accountType) : undefined,
         channel: channel ? String(channel) : undefined,
         isActive: isActive !== undefined ? isActive === 'true' : undefined,
@@ -50,6 +53,27 @@ export class CustodyController {
         success: true,
         data: accounts,
       });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * GET /api/custody/transfer-destinations
+   * Returns active custody accounts eligible as transfer destinations without exposing other accountants' balances to scoped users.
+   */
+  static async listTransferDestinations(_req: AuthenticatedRequest, res: Response, next: NextFunction) {
+    try {
+      const accounts = await CustodyAccount.find({
+        isActive: true,
+        accountType: AccountType.ACCOUNTANT_CUSTODY,
+      })
+        .select('_id name channel accountType holderId')
+        .populate('holderId', 'name email accountantType')
+        .sort({ name: 1 })
+        .lean();
+
+      res.status(200).json({ success: true, data: accounts });
     } catch (error) {
       next(error);
     }
@@ -77,9 +101,10 @@ export class CustodyController {
    * GET /api/custody/summary
    * Returns society-wide custody summary metrics
    */
-  static async getCustodySummary(_req: Request, res: Response, next: NextFunction) {
+  static async getCustodySummary(req: AuthenticatedRequest, res: Response, next: NextFunction) {
     try {
-      const summary = await CustodyService.getCustodySummary();
+      const scopedHolderId = isScopedAccountant(req.user) ? String((req.user as any)._id) : undefined;
+      const summary = await CustodyService.getCustodySummary(scopedHolderId);
 
       res.status(200).json({
         success: true,
@@ -94,14 +119,16 @@ export class CustodyController {
    * GET /api/custody/movements
    * Searchable and filterable Custody Movement ledger
    */
-  static async listMovements(req: Request, res: Response, next: NextFunction) {
+  static async listMovements(req: AuthenticatedRequest, res: Response, next: NextFunction) {
     try {
       const { page, limit, accountId, movementType, sourceType, startDate, endDate } = req.query;
+      const scopedHolderId = isScopedAccountant(req.user) ? String((req.user as any)._id) : undefined;
 
       const result = await CustodyService.getMovements({
         page: page ? Number(page) : undefined,
         limit: limit ? Number(limit) : undefined,
         accountId: accountId ? String(accountId) : undefined,
+        holderId: scopedHolderId,
         movementType: movementType ? String(movementType) : undefined,
         sourceType: sourceType ? String(sourceType) : undefined,
         startDate: startDate ? String(startDate) : undefined,
@@ -139,11 +166,20 @@ export class CustodyController {
         return next(createError('Authentication required', 401));
       }
 
+      let effectiveFromAccountantId = fromAccountantId;
+      if (isScopedAccountant(req.user)) {
+        effectiveFromAccountantId = String((req.user as any)._id);
+        const srcAccount = await CustodyAccount.findById(sourceAccountId).select('holderId').lean();
+        if (!srcAccount || String(srcAccount.holderId) !== effectiveFromAccountantId) {
+          return next(createError('Forbidden: Accountants can only transfer funds from their own custody accounts.', 403));
+        }
+      }
+
       const result = await CustodyService.transferFunds(
         {
           sourceAccountId,
           destinationAccountId,
-          fromAccountantId,
+          fromAccountantId: effectiveFromAccountantId,
           toAccountantId,
           amount: parsedAmount,
           date,
@@ -170,14 +206,16 @@ export class CustodyController {
    * GET /api/custody/transfers
    * List fund transfer vouchers history
    */
-  static async listTransfers(req: Request, res: Response, next: NextFunction) {
+  static async listTransfers(req: AuthenticatedRequest, res: Response, next: NextFunction) {
     try {
       const { page, limit, search } = req.query;
+      const scopedHolderId = isScopedAccountant(req.user) ? String((req.user as any)._id) : undefined;
 
       const result = await CustodyService.getTransfers({
         page: page ? Number(page) : undefined,
         limit: limit ? Number(limit) : undefined,
         search: search ? String(search) : undefined,
+        holderId: scopedHolderId,
       });
 
       res.status(200).json({

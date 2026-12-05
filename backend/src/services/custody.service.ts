@@ -93,10 +93,10 @@ export class CustodyService {
   }
 
   /**
-   * Custody Summary Metrics for society-wide reporting
+   * Custody Summary Metrics for society-wide or accountant-scoped reporting
    */
-  static async getCustodySummary() {
-    const accounts = await this.getCustodyAccounts({ isActive: true });
+  static async getCustodySummary(holderId?: string) {
+    const accounts = await this.getCustodyAccounts({ isActive: true, holderId });
 
     let totalLiquidFunds = 0;
     let totalMoinCustody = 0;
@@ -147,6 +147,7 @@ export class CustodyService {
     page?: number;
     limit?: number;
     accountId?: string;
+    holderId?: string;
     movementType?: string;
     sourceType?: string;
     startDate?: string;
@@ -158,7 +159,19 @@ export class CustodyService {
 
     const filter: Record<string, unknown> = {};
 
-    if (query.accountId) {
+    if (query.holderId) {
+      const ownedAccounts = await CustodyAccount.find({ holderId: query.holderId }).select('_id').lean();
+      const ownedIds = ownedAccounts.map((a) => a._id);
+      if (query.accountId) {
+        const requestedId = String(query.accountId);
+        if (!ownedIds.some((id) => String(id) === requestedId)) {
+          return { movements: [], pagination: { total: 0, page, limit, totalPages: 1 } };
+        }
+        filter.custodyAccountId = new mongoose.Types.ObjectId(requestedId);
+      } else {
+        filter.custodyAccountId = { $in: ownedIds };
+      }
+    } else if (query.accountId) {
       filter.custodyAccountId = new mongoose.Types.ObjectId(query.accountId);
     }
     if (query.movementType) {
@@ -375,6 +388,7 @@ export class CustodyService {
     page?: number;
     limit?: number;
     search?: string;
+    holderId?: string;
   }) {
     const page = Math.max(1, Number(query.page) || 1);
     const limit = Math.max(1, Math.min(100, Number(query.limit) || 15));
@@ -382,12 +396,32 @@ export class CustodyService {
 
     const filter: Record<string, unknown> = {};
 
+    if (query.holderId) {
+      const ownedAccounts = await CustodyAccount.find({ holderId: query.holderId }).select('_id').lean();
+      const ownedIds = ownedAccounts.map((a) => a._id);
+      filter.$and = [
+        {
+          $or: [
+            { sourceAccountId: { $in: ownedIds } },
+            { destinationAccountId: { $in: ownedIds } },
+          ],
+        },
+      ];
+    }
+
     if (query.search && query.search.trim()) {
       const term = query.search.trim();
-      filter.$or = [
-        { transferNumber: { $regex: term, $options: 'i' } },
-        { purpose: { $regex: term, $options: 'i' } },
-      ];
+      const searchCond = {
+        $or: [
+          { transferNumber: { $regex: term, $options: 'i' } },
+          { purpose: { $regex: term, $options: 'i' } },
+        ],
+      };
+      if (Array.isArray(filter.$and)) {
+        (filter.$and as unknown[]).push(searchCond);
+      } else {
+        filter.$or = searchCond.$or;
+      }
     }
 
     const [transfers, total] = await Promise.all([
