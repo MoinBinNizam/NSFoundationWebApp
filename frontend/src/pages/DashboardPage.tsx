@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
 import { useNavigate } from 'react-router-dom';
 import { ModuleGuide } from '../components/ModuleGuide';
+import { GoverningBodyStructureSection } from '../components/GoverningBodyStructureSection';
 import { formatMoney as money } from '../utils/formatters';
 import {
   Activity,
@@ -894,6 +895,8 @@ export const DashboardPage: React.FC = () => {
             />
 
             <DashboardAlerts alerts={dashboard?.alerts} onOpenReport={openReport} showInvestments={isPrimary} />
+
+            <GoverningBodyStructureSection className="order-5" />
 
             {/* 3. Operational Focus: Top Overdue Members & Active Investment Projects */}
             <div className="order-3 grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8">

@@ -2240,11 +2240,11 @@ export function translateText(value: string, language: Language): string {
   // ENGLISH MODE: Ensure any Bengali text (names, roles, dues metrics) translates to clean English
   if (language !== 'bn') {
     if (trimmed === 'মঈন উদ্দীন' || trimmed === 'মঈন উদ্দিন' || trimmed === 'মঈন') return 'Moin Uddin';
-    if (trimmed === 'নুরুল ইসলাম সম্রাট' || trimmed === 'নুরুল আমিন সম্রাট' || trimmed === 'সম্রাট') return 'Nurul Islam Samrat';
-    if (trimmed === 'সালাউদ্দিন শুভ' || trimmed === 'শুভ') return 'Salahuddin Shuvo';
-    if (trimmed === 'মো: শহিদুল ইসলাম' || trimmed === 'শহিদুল ইসলাম') return 'Md. Shahidul Islam';
+    if (trimmed === 'নুরুল আমিন সম্রাট' || trimmed === 'নুরুল ইসলাম সম্রাট' || trimmed === 'সম্রাট') return 'Nurul Amin Samrat';
+    if (trimmed === 'সালাহ উদ্দিন শুভ' || trimmed === 'সালাউদ্দিন শুভ' || trimmed === 'শুভ') return 'Salah Uddin Shuvo';
+    if (trimmed === 'সফিকুল ইসলাম' || trimmed === 'মো: শহিদুল ইসলাম' || trimmed === 'শহিদুল ইসলাম') return 'Safiqul Islam';
     if (trimmed === 'নাঈম ইসলাম') return 'Nayem Islam';
-    if (trimmed === 'আব্দুল মান্নান খান') return 'Abdul Mannan Khan';
+    if (trimmed === 'আব্দুল হান্নান খান' || trimmed === 'আব্দুল মান্নান খান') return 'Abdul Hannan Khan';
 
     if (trimmed === 'প্রধান হিসাবরক্ষক' || trimmed === 'প্রধান: মঈন উদ্দিন' || trimmed === 'প্রধান: মঈন উদ্দীন') return 'Primary Accountant';
     if (trimmed === 'সহকারী হিসাবরক্ষক' || trimmed === 'সহকারী: নুরুল ইসলাম সম্রাট' || trimmed === 'সহকারী: সম্রাট') return 'Assistant Accountant';

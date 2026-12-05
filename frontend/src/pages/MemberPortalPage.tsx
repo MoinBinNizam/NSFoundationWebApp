@@ -23,6 +23,7 @@ import { apiRequest, getApiUrl, getAuthToken } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
 import { useLogo } from '../context/LogoContext';
+import { GoverningBodyStructureSection } from '../components/GoverningBodyStructureSection';
 import { formatMoney as money } from '../utils/formatters';
 import { downloadMemberReportImage } from '../utils/report-image';
 import { PwaInstallCard } from '../components/PwaInstallCard';
@@ -961,6 +962,8 @@ export const MemberPortalPage: React.FC = () => {
           </div>
         )}
       </section>
+
+      <GoverningBodyStructureSection />
 
       {/* MEMBER DEPOSIT SUBMISSION MODAL */}
       {showDepositModal && (

@@ -22,8 +22,8 @@ import {
 const router = Router();
 const csvUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 2 * 1024 * 1024 }, fileFilter: (_req, file, callback) => callback(null, file.mimetype.includes('csv') || file.originalname.toLowerCase().endsWith('.csv')) });
 
-// Governing Body Executive Roles & Structure routes
-router.get('/governing-body', authenticate, requireModuleAccess('MEMBERS', 'view'), getGoverningBodyHandler);
+// Governing Body Executive Roles & Structure routes (readable by all authenticated users for dashboard & receipts)
+router.get('/governing-body', authenticate, getGoverningBodyHandler);
 router.post(
   '/governing-body',
   authenticate,
