@@ -3163,8 +3163,9 @@ export const PaymentsPage: React.FC = () => {
                   <label className="form-label">{t('Receiving Accountant')}</label>
                   <select
                     required
-                    className="form-select"
-                    value={formData.receiverId}
+                    disabled={isScopedAccountant}
+                    className="form-select disabled:opacity-75"
+                    value={isScopedAccountant && user?.id ? user.id : formData.receiverId}
                     onChange={(e) => {
                       const newReceiverId = e.target.value;
                       const accs = custodyAccounts.filter(
@@ -3181,7 +3182,7 @@ export const PaymentsPage: React.FC = () => {
                     }}
                   >
                     {custodyAccounts
-                      .filter((c) => c.holderId)
+                      .filter((c) => c.holderId && (!isScopedAccountant || c.holderId._id === user?.id))
                       .map((c) => c.holderId!)
                       .filter((v, i, a) => a.findIndex((t) => t._id === v._id) === i)
                       .sort((a, b) => {
@@ -3193,7 +3194,7 @@ export const PaymentsPage: React.FC = () => {
                         const isPrimary = acc.accountantType === 'PRIMARY' || (acc.name || '').toLowerCase().includes('moin');
                         return (
                           <option key={acc._id} value={acc._id}>
-                            {acc.name} ({isPrimary ? (language === 'bn' ? 'প্রধান হিসাবরক্ষক' : 'Primary Accountant') : (language === 'bn' ? 'সহকারী হিসাবরক্ষক' : 'Assistant Accountant')})
+                            {localizeMemberName(acc.name, language)} ({isPrimary ? (language === 'bn' ? 'প্রধান হিসাবরক্ষক' : 'Primary Accountant') : (language === 'bn' ? 'সহকারী হিসাবরক্ষক' : 'Assistant Accountant')})
                           </option>
                         );
                       })}

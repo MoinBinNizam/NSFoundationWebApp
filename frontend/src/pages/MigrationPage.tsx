@@ -133,6 +133,7 @@ export const MigrationPage: React.FC = () => {
   const [dryRunExpenses, setDryRunExpenses] = useState(false);
   const [dryRunInvestments, setDryRunInvestments] = useState(false);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
+  const [showVisibilityModal, setShowVisibilityModal] = useState(false);
   const [syncResult, setSyncResult] = useState<{
     scope: string;
     message: string;
@@ -308,25 +309,20 @@ export const MigrationPage: React.FC = () => {
 
   const toggleModuleVisibility = async () => {
     const isCurrentlyEnabled = overview?.isModuleEnabled ?? true;
-    const confirmed = window.confirm(
-      isCurrentlyEnabled
-        ? `${t('Are you sure all historical data has been imported? Deactivating this module will remove it from the sidebar navigation to keep regular operations clean and user-friendly. You can re-enable it anytime from System Settings.')}`
-        : `${t('Do you want to re-enable the Historical Migration module in sidebar navigation?')}`
-    );
-    if (!confirmed) return;
-
     setActionLoading('module-toggle');
     try {
       const res = await apiRequest<any>('/migrations/module-visibility', {
         method: 'PUT',
         body: JSON.stringify({ enabled: !isCurrentlyEnabled }),
       });
-      setNotice(res.data?.message || t('Module visibility updated successfully.'));
+      setNotice(
+        isCurrentlyEnabled
+          ? t('Historical Migration module is now hidden from navigation sidebar. You can turn it back ON anytime from Settings.')
+          : (res.data?.message || t('Module visibility updated successfully.'))
+      );
+      setShowVisibilityModal(false);
       await loadOverview();
       await refreshPermissions();
-      if (isCurrentlyEnabled) {
-        window.alert(t('Historical Migration module is now hidden from navigation sidebar. You can turn it back ON anytime from Settings.'));
-      }
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -397,7 +393,7 @@ export const MigrationPage: React.FC = () => {
                     ? 'bg-amber-600/80 hover:bg-amber-500 text-white border-amber-400/30'
                     : 'bg-emerald-600 hover:bg-emerald-500 text-white border-emerald-400/30'
                 }`}
-                onClick={toggleModuleVisibility}
+                onClick={() => setShowVisibilityModal(true)}
                 disabled={actionLoading === 'module-toggle'}
                 title={t('Toggle visibility of this migration module in navigation')}
               >
@@ -1439,6 +1435,61 @@ export const MigrationPage: React.FC = () => {
               </div>
             </section>
           )}
+        </div>
+      )}
+
+      {showVisibilityModal && (
+        <div className="modal-overlay" role="dialog" aria-modal="true">
+          <div className="modal-content max-w-md space-y-4">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center shrink-0">
+                {(overview?.isModuleEnabled ?? true) ? <EyeOff size={20} /> : <Eye size={20} />}
+              </div>
+              <div>
+                <h3 className="text-lg font-bold text-white">
+                  {(overview?.isModuleEnabled ?? true)
+                    ? t('Hide Migration Module?')
+                    : t('Re-enable Migration Module?')}
+                </h3>
+                <p className="text-xs font-mono text-amber-300 mt-0.5">
+                  {t('Historical Migration & Database Sync')}
+                </p>
+              </div>
+            </div>
+
+            <p className="text-sm text-gray-300 leading-relaxed">
+              {(overview?.isModuleEnabled ?? true)
+                ? t('Are you sure all historical data has been imported? Deactivating this module will remove it from the sidebar navigation to keep regular operations clean and user-friendly. You can re-enable it anytime from System Settings.')
+                : t('Do you want to re-enable the Historical Migration module in sidebar navigation?')}
+            </p>
+
+            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-2">
+              <button
+                type="button"
+                className="btn btn-secondary"
+                disabled={actionLoading === 'module-toggle'}
+                onClick={() => setShowVisibilityModal(false)}
+              >
+                {t('Cancel')}
+              </button>
+              <button
+                type="button"
+                className={`btn ${
+                  (overview?.isModuleEnabled ?? true)
+                    ? 'bg-amber-600 hover:bg-amber-500 text-white'
+                    : 'btn-primary'
+                }`}
+                disabled={actionLoading === 'module-toggle'}
+                onClick={toggleModuleVisibility}
+              >
+                {actionLoading === 'module-toggle'
+                  ? t('Updating...')
+                  : (overview?.isModuleEnabled ?? true)
+                    ? t('Confirm & Hide Module')
+                    : t('Confirm & Enable Module')}
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

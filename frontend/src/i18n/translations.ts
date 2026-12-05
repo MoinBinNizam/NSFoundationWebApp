@@ -2240,6 +2240,13 @@ export const bangla: Record<string, string> = {
   'VICE_PRESIDENT': 'সহ-সভাপতি',
   'TREASURER': 'কোষাধ্যক্ষ',
   'EXECUTIVE_MEMBER': 'কার্যনির্বাহী সদস্য',
+  'Hide Migration Module?': 'মাইগ্রেশন মডিউল লুকাতে চান?',
+  'Re-enable Migration Module?': 'মাইগ্রেশন মডিউল পুনরায় চালু করতে চান?',
+  'Updating...': 'আপডেট হচ্ছে...',
+  'Confirm & Hide Module': 'নিশ্চিত করুন ও লুকান',
+  'Confirm & Enable Module': 'নিশ্চিত করুন ও চালু করুন',
+  'Expense by accountant': 'হিসাবরক্ষক অনুযায়ী খরচ',
+  'No accountant totals for these filters.': 'এই ফিল্টারে কোনো হিসাবরক্ষকের খরচের তথ্য নেই।',
 };
 
 export const englishFromBangla = Object.fromEntries(Object.entries(bangla).map(([english, bengali]) => [bengali, english]));

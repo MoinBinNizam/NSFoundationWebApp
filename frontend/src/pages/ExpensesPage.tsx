@@ -4,6 +4,7 @@ import { useAuth } from "../context/AuthContext";
 import { usePreferences } from "../context/PreferencesContext";
 import { groupCustodyAccounts } from "../utils/custodyUtils";
 import { ModuleGuide } from "../components/ModuleGuide";
+import { localizeMemberName } from "../i18n/translations";
 import { ModuleHeader } from "../components/ModuleHeader";
 import { TableScrollControls } from "../components/TableScrollControls";
 import { formatMoney as money } from "../utils/formatters";
@@ -95,7 +96,7 @@ export const ExpensesPage: React.FC = () => {
   const expensesTableRef = useRef<HTMLDivElement>(null);
   const { user, canAccess } = useAuth();
   const isScopedAccountant = user?.role === 'ACCOUNTANT' && (user?.accountantType === 'PRIMARY' || user?.accountantType === 'ASSISTANT');
-  const { t } = usePreferences();
+  const { t, language } = usePreferences();
   const canCreate = canAccess("EXPENSES", "edit");
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [stats, setStats] = useState<Stats | null>(null);
@@ -341,8 +342,8 @@ export const ExpensesPage: React.FC = () => {
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <p className="font-bold text-white text-base" data-localization-skip>
-                      {acc.accountantName}
+                    <p className="font-bold text-white text-base">
+                      {localizeMemberName(acc.accountantName, language)}
                     </p>
                     <p className="text-xs text-gray-400">
                       {acc.accountantType === 'PRIMARY' ? t('Primary Accountant') : t('Assistant Accountant')} · {acc.count} {t('Expense transactions')}
@@ -581,13 +582,13 @@ export const ExpensesPage: React.FC = () => {
             tone="violet"
           />
           <Breakdown
-            title="Expense by paying account"
-            empty="No account totals for these filters."
-            items={stats.byAccount.map((item) => ({
-              label: item.name || "Unknown account",
-              amount: item.total,
-              count: item.count,
-              caption: item.channel,
+            title="Expense by accountant"
+            empty="No accountant totals for these filters."
+            items={(stats.byAccountant || []).map((acc) => ({
+              label: localizeMemberName(acc.accountantName, language),
+              amount: acc.totalSpent,
+              count: acc.count,
+              caption: acc.accountantType === 'PRIMARY' ? t('Primary Accountant') : t('Assistant Accountant'),
             }))}
             icon={Landmark}
             tone="blue"
