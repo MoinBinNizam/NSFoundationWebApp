@@ -883,12 +883,20 @@ export const SettingsPage: React.FC = () => {
     const targetLabel = selectedEntry?.isUserOverride
       ? selectedEntry.displayName || selectedEntry.email || t("User")
       : t(selectedRoleKey);
+    const sanitizedModules: Record<string, { canView: boolean; canEdit: boolean }> = {};
+    for (const def of MODULE_DEFINITIONS) {
+      const val = current.modules[def.key];
+      sanitizedModules[def.key] = {
+        canView: Boolean(val?.canView || val?.canEdit),
+        canEdit: Boolean(val?.canEdit),
+      };
+    }
     try {
       await apiRequest("/settings/permissions", {
         method: "POST",
         body: JSON.stringify({
           roleOrDesignation: selectedRoleKey,
-          modules: current.modules,
+          modules: sanitizedModules,
         }),
       });
       const msg = `${t("Permissions saved successfully for")} ${targetLabel}.`;

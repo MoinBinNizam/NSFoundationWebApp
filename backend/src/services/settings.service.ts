@@ -436,7 +436,7 @@ export async function getModulePermissions() {
       (u.designation && DEFAULT_DESIGNATION_PERMISSIONS[u.designation]) ||
       getDefaultModulesFor(u.role);
     const baseModules = baseRoleDoc
-      ? { ...fallbackDefaults, ...baseRoleDoc.modules }
+      ? { ...fallbackDefaults, ...pickValidModules(baseRoleDoc.modules) }
       : fallbackDefaults;
 
     return {
@@ -446,7 +446,7 @@ export async function getModulePermissions() {
       userRole: u.role,
       userDesignation: u.designation || null,
       accountantType: u.accountantType || null,
-      modules: existing ? { ...baseModules, ...existing.modules } : baseModules,
+      modules: existing ? { ...baseModules, ...pickValidModules(existing.modules) } : baseModules,
       updatedAt: existing?.updatedAt || null,
       isCustomized: !!existing,
       isUserOverride: true,
