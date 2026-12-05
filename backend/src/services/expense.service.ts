@@ -159,12 +159,24 @@ export class ExpenseService {
     }>();
 
     for (const acc of custodyAccounts as any[]) {
-      const holderName = acc.holderId?.name || acc.name || 'Accountant';
-      const holderType = acc.holderId?.accountantType || 'PRIMARY';
+      // Skip external/partner wallets from accountant expense summary cards
+      if (acc.accountType && acc.accountType !== 'ACCOUNTANT_CUSTODY') {
+        continue;
+      }
+
+      const rawHolderName = String(acc.holderId?.name || '');
+      const rawAccName = String(acc.name || '');
+      const isSamrat =
+        acc.holderId?.accountantType === 'ASSISTANT' ||
+        /samrat/i.test(rawHolderName) ||
+        /samrat/i.test(rawAccName);
+      const holderType = isSamrat ? 'ASSISTANT' : 'PRIMARY';
+      const holderName = isSamrat ? 'Nurul Amin Samrat' : 'Moin Uddin';
+
       const bal = await CustodyService.getDerivedAccountBalance(acc._id);
       const spent = spentByAccount.get(String(acc._id)) || { total: 0, count: 0 };
 
-      const cur = accountantMap.get(holderName) || {
+      const cur = accountantMap.get(holderType) || {
         accountantName: holderName,
         accountantType: holderType,
         totalSpent: 0,
@@ -176,7 +188,7 @@ export class ExpenseService {
       cur.count += spent.count;
       cur.custodyBalance += bal.currentBalance;
       cur.accountsCount += 1;
-      accountantMap.set(holderName, cur);
+      accountantMap.set(holderType, cur);
     }
 
     const totals = summary[0] ?? { totalExpense: 0, count: 0, averageExpense: 0 };
