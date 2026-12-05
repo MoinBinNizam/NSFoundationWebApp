@@ -5,6 +5,7 @@ import { usePreferences } from '../context/PreferencesContext';
 import { formatMoney as money } from '../utils/formatters';
 import { TableScrollControls } from '../components/TableScrollControls';
 import { ModuleHeader } from '../components/ModuleHeader';
+import { ModuleGuide } from '../components/ModuleGuide';
 import {
   ArrowRight,
   BanknoteArrowDown,
@@ -412,6 +413,7 @@ export const ReinvestmentsPage: React.FC = () => {
   ];
 
   return <div className="space-y-6">
+    <ModuleGuide moduleKey="REINVESTMENTS" defaultOpen={false} />
     <ModuleHeader
       icon={<Repeat2 size={22} />}
       eyebrow={t('Reinvestment Operations')}

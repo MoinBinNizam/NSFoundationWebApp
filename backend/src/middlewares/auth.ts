@@ -173,9 +173,11 @@ export function requireModuleAccess(moduleKey: string, action: 'view' | 'edit' =
 
       const designation = req.user.designation;
       const role = req.user.role;
+      const userKey = `USER:${String(req.user._id)}`;
 
-      // Check dynamic ModulePermission in database
+      // Check dynamic ModulePermission in database (user-specific override takes precedence over designation/role)
       const permDoc =
+        (await ModulePermission.findOne({ roleOrDesignation: userKey }).lean()) ||
         (designation ? await ModulePermission.findOne({ roleOrDesignation: designation }).lean() : null) ||
         (await ModulePermission.findOne({ roleOrDesignation: role }).lean());
 

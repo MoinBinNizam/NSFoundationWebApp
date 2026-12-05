@@ -52,6 +52,7 @@ export interface ModuleHeaderProps {
   subtitle?: React.ReactNode;
   actions?: React.ReactNode;
   accentColor?: ModuleAccentColor;
+  layout?: 'responsive' | 'stacked';
 }
 
 /**
@@ -65,26 +66,33 @@ export const ModuleHeader: React.FC<ModuleHeaderProps> = ({
   subtitle,
   actions,
   accentColor = 'blue',
+  layout = 'responsive',
 }) => {
   const accent = ACCENT_MAP[accentColor] || ACCENT_MAP.blue;
 
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-      <div className="flex items-start gap-3.5 min-w-0">
+    <div
+      className={
+        layout === 'stacked'
+          ? 'flex flex-col gap-4'
+          : 'flex flex-col xl:flex-row xl:items-center justify-between gap-4'
+      }
+    >
+      <div className="flex items-start gap-3.5 min-w-0 flex-1">
         <div
           className={`w-11 h-11 sm:w-12 sm:h-12 rounded-xl border flex items-center justify-center shrink-0 shadow-lg ${accent.badge}`}
         >
           {icon}
         </div>
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <p className={`text-[11px] uppercase tracking-[0.2em] font-bold ${accent.eyebrow}`}>
             {eyebrow}
           </p>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-white mt-1 leading-tight break-words">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-white mt-1 leading-tight">
             {title}
           </h1>
           {subtitle && (
-            <p className="text-sm text-gray-400 mt-1 leading-relaxed">
+            <p className="text-xs sm:text-sm text-gray-400 mt-1 leading-relaxed max-w-3xl">
               {subtitle}
             </p>
           )}
@@ -92,7 +100,13 @@ export const ModuleHeader: React.FC<ModuleHeaderProps> = ({
       </div>
 
       {actions && (
-        <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 shrink-0">
+        <div
+          className={
+            layout === 'stacked'
+              ? 'flex flex-wrap items-center gap-2 sm:gap-2.5'
+              : 'flex flex-wrap items-center gap-2 sm:gap-2.5 xl:justify-end'
+          }
+        >
           {actions}
         </div>
       )}

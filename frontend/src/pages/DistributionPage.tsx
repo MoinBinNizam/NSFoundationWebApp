@@ -5,6 +5,7 @@ import { usePreferences } from '../context/PreferencesContext';
 import { groupCustodyAccounts } from '../utils/custodyUtils';
 import { TableScrollControls } from '../components/TableScrollControls';
 import { ModuleHeader } from '../components/ModuleHeader';
+import { ModuleGuide } from '../components/ModuleGuide';
 import { formatMoney as money } from '../utils/formatters';
 import {
   PieChart,
@@ -455,6 +456,7 @@ export const DistributionPage: React.FC = () => {
 
   return (
     <div className="space-y-6 sm:space-y-8 max-w-7xl mx-auto pb-12">
+      <ModuleGuide moduleKey="DISTRIBUTION" defaultOpen={false} />
       {/* Header Banner */}
       <ModuleHeader
         icon={<PieChart size={22} />}

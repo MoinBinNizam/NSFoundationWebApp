@@ -45,14 +45,20 @@ export const LoginPage: React.FC = () => {
     }
   };
 
-  const handleQuickLogin = async (role: 'ADMIN' | 'ACCOUNTANT' | 'MEMBER') => {
+  const handleQuickLogin = async (role: 'ADMIN' | 'ACCOUNTANT' | 'ASSISTANT' | 'INVESTOR' | 'MEMBER') => {
     setError(null);
     let targetEmail = 'admin@nsfoundation.org';
     let targetPassword = 'Admin@123456';
 
     if (role === 'ACCOUNTANT') {
+      targetEmail = 'accountant@nsfoundation.org';
+      targetPassword = 'Accountant@123456';
+    } else if (role === 'ASSISTANT') {
       targetEmail = 'assistant@nsfoundation.org';
       targetPassword = 'Assistant@123456';
+    } else if (role === 'INVESTOR') {
+      targetEmail = 'investor@nsfoundation.org';
+      targetPassword = 'Investor@123456';
     } else if (role === 'MEMBER') {
       targetEmail = 'member@nsfoundation.org';
       targetPassword = 'Member@123456';
@@ -78,7 +84,7 @@ export const LoginPage: React.FC = () => {
       <div className="absolute -top-40 -left-40 w-96 h-96 bg-blue-600/15 rounded-full blur-3xl pointer-events-none" />
       <div className="absolute -bottom-40 -right-40 w-96 h-96 bg-emerald-600/15 rounded-full blur-3xl pointer-events-none" />
 
-      <div className="max-w-md w-full relative z-10">
+      <div className="max-w-lg w-full relative z-10">
         {/* Brand Heading */}
         <div className="text-center mb-8">
           <div className="inline-block mb-3">
@@ -198,39 +204,61 @@ export const LoginPage: React.FC = () => {
                 {language === 'bn' ? 'টেস্টের জন্য উন্মুক্ত' : 'Instant Sign-In'}
               </span>
             </p>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
               <button
                 type="button"
                 disabled={submitting}
                 className="flex flex-col items-center justify-center p-2.5 bg-slate-800/80 hover:bg-slate-800 border border-slate-700/80 hover:border-blue-500/50 rounded-xl text-xs font-medium text-slate-200 transition-all hover:text-white"
                 onClick={() => handleQuickLogin('ADMIN')}
-                title="Log in as Primary Admin (Moin)"
+                title="Log in as Admin User"
               >
                 <ShieldCheck size={16} className="text-blue-400 mb-1" />
-                <span className="text-[11px] font-bold text-white truncate w-full text-center">{language === 'bn' ? 'অ্যাডমিন' : 'Admin'}</span>
+                <span className="text-[11px] font-bold text-white truncate w-full text-center">{language === 'bn' ? 'অ্যাডমিন ইউজার' : 'Admin User'}</span>
+                <span className="text-[9px] text-slate-400 truncate w-full text-center">Full Access</span>
+              </button>
+              <button
+                type="button"
+                disabled={submitting}
+                className="flex flex-col items-center justify-center p-2.5 bg-slate-800/80 hover:bg-slate-800 border border-slate-700/80 hover:border-indigo-500/50 rounded-xl text-xs font-medium text-slate-200 transition-all hover:text-white"
+                onClick={() => handleQuickLogin('ACCOUNTANT')}
+                title="Log in as Primary Accountant User"
+              >
+                <ShieldCheck size={16} className="text-indigo-400 mb-1" />
+                <span className="text-[11px] font-bold text-white truncate w-full text-center">{language === 'bn' ? 'অ্যাকাউন্ট্যান্ট' : 'Accountant User'}</span>
                 <span className="text-[9px] text-slate-400 truncate w-full text-center">Primary</span>
               </button>
               <button
                 type="button"
                 disabled={submitting}
                 className="flex flex-col items-center justify-center p-2.5 bg-slate-800/80 hover:bg-slate-800 border border-slate-700/80 hover:border-emerald-500/50 rounded-xl text-xs font-medium text-slate-200 transition-all hover:text-white"
-                onClick={() => handleQuickLogin('ACCOUNTANT')}
-                title="Log in as Assistant Accountant (Samrat)"
+                onClick={() => handleQuickLogin('ASSISTANT')}
+                title="Log in as Assistant Accountant User"
               >
                 <ShieldCheck size={16} className="text-emerald-400 mb-1" />
-                <span className="text-[11px] font-bold text-white truncate w-full text-center">{language === 'bn' ? 'হিসাবরক্ষক' : 'Accountant'}</span>
-                <span className="text-[9px] text-slate-400 truncate w-full text-center">Samrat</span>
+                <span className="text-[11px] font-bold text-white truncate w-full text-center">{language === 'bn' ? 'সহকারী অ্যাকাউন্ট্যান্ট' : 'Asst. Accountant'}</span>
+                <span className="text-[9px] text-slate-400 truncate w-full text-center">Assistant</span>
               </button>
               <button
                 type="button"
                 disabled={submitting}
-                className="flex flex-col items-center justify-center p-2.5 bg-slate-800/80 hover:bg-slate-800 border border-slate-700/80 hover:border-violet-500/50 rounded-xl text-xs font-medium text-slate-200 transition-all hover:text-white"
+                className="flex flex-col items-center justify-center p-2.5 bg-slate-800/80 hover:bg-slate-800 border border-slate-700/80 hover:border-amber-500/50 rounded-xl text-xs font-medium text-slate-200 transition-all hover:text-white"
+                onClick={() => handleQuickLogin('INVESTOR')}
+                title="Log in as Investment Moderator"
+              >
+                <ShieldCheck size={16} className="text-amber-400 mb-1" />
+                <span className="text-[11px] font-bold text-white truncate w-full text-center">{language === 'bn' ? 'ইনভেস্টমেন্ট মডারেটর' : 'Investment Mod'}</span>
+                <span className="text-[9px] text-slate-400 truncate w-full text-center">Investments</span>
+              </button>
+              <button
+                type="button"
+                disabled={submitting}
+                className="col-span-2 sm:col-span-2 flex flex-col items-center justify-center p-2.5 bg-slate-800/80 hover:bg-slate-800 border border-slate-700/80 hover:border-violet-500/50 rounded-xl text-xs font-medium text-slate-200 transition-all hover:text-white"
                 onClick={() => handleQuickLogin('MEMBER')}
                 title="Log in as General Member"
               >
                 <ShieldCheck size={16} className="text-violet-400 mb-1" />
-                <span className="text-[11px] font-bold text-white truncate w-full text-center">{language === 'bn' ? 'সদস্য' : 'Member'}</span>
-                <span className="text-[9px] text-slate-400 truncate w-full text-center">Portal Demo</span>
+                <span className="text-[11px] font-bold text-white truncate w-full text-center">{language === 'bn' ? 'সাধারণ সদস্য' : 'General Member'}</span>
+                <span className="text-[9px] text-slate-400 truncate w-full text-center">Member Portal</span>
               </button>
             </div>
           </div>

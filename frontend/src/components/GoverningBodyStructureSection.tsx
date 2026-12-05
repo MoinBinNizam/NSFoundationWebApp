@@ -22,7 +22,7 @@ export interface GoverningBodyMemberItem {
 const BN_NAME_MAP: Record<string, string> = {
   'salah uddin shuvo': 'সালাহ উদ্দিন শুভ',
   'salahuddin shuvo': 'সালাহ উদ্দিন শুভ',
-  'safiqul islam': 'সফিকুল ইসলাম',
+  'safiqul islam': 'শফিকুল ইসলাম',
   'moin uddin': 'মঈন উদ্দীন',
   'nurul amin samrat': 'নুরুল আমিন সম্রাট',
   'nurul islam samrat': 'নুরুল আমিন সম্রাট',

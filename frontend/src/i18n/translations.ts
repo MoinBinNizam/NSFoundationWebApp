@@ -2232,6 +2232,11 @@ export const bangla: Record<string, string> = {
   'Contributions & Collections': 'জমা ও আদায়',
   'Accountant-scoped collection registry, payment allocation engine, and gateway cashout management.': 'হিসাবরক্ষক-ভিত্তিক আদায় নিবন্ধন, পেমেন্ট বরাদ্দ ইঞ্জিন এবং গেটওয়ে ক্যাশআউট ব্যবস্থাপনা।',
   'Shares & Capital': 'শেয়ার ও মূলধন',
+  'Safiqul Islam': 'শফিকুল ইসলাম',
+  'User-Wise RBAC Override': 'ইউজার-ভিত্তিক RBAC নিয়ন্ত্রণ',
+  'Select an individual user to override their role permissions:': 'নির্দিষ্ট ইউজারের আলাদা মডিউল অনুমতি নির্ধারণ করতে নির্বাচন করুন:',
+  '-- Select Individual User --': '-- নির্দিষ্ট ইউজার নির্বাচন করুন --',
+  'INVESTMENT_MANAGER': 'ইনভেস্টমেন্ট মডারেটর',
 };
 
 export const englishFromBangla = Object.fromEntries(Object.entries(bangla).map(([english, bengali]) => [bengali, english]));
@@ -2247,7 +2252,7 @@ export function translateText(value: string, language: Language): string {
     if (trimmed === 'মঈন উদ্দীন' || trimmed === 'মঈন উদ্দিন' || trimmed === 'মঈন') return 'Moin Uddin';
     if (trimmed === 'নুরুল আমিন সম্রাট' || trimmed === 'নুরুল ইসলাম সম্রাট' || trimmed === 'সম্রাট') return 'Nurul Amin Samrat';
     if (trimmed === 'সালাহ উদ্দিন শুভ' || trimmed === 'সালাউদ্দিন শুভ' || trimmed === 'শুভ') return 'Salah Uddin Shuvo';
-    if (trimmed === 'সফিকুল ইসলাম' || trimmed === 'মো: শহিদুল ইসলাম' || trimmed === 'শহিদুল ইসলাম') return 'Safiqul Islam';
+    if (trimmed === 'শফিকুল ইসলাম' || trimmed === 'সফিকুল ইসলাম' || trimmed === 'মো: শহিদুল ইসলাম' || trimmed === 'শহিদুল ইসলাম') return 'Safiqul Islam';
     if (trimmed === 'নাঈম ইসলাম') return 'Nayem Islam';
     if (trimmed === 'আব্দুল হান্নান খান' || trimmed === 'আব্দুল মান্নান খান') return 'Abdul Hannan Khan';
 

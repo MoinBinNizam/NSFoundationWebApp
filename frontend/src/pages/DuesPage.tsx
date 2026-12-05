@@ -222,7 +222,7 @@ export const DuesPage: React.FC = () => {
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-10">
-      <ModuleGuide moduleKey="PAYMENTS" defaultOpen={false} />
+      <ModuleGuide moduleKey="DUES" defaultOpen={false} />
 
       {/* Toast Notification */}
       {toastMessage && (

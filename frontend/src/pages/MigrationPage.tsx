@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ModuleHeader } from '../components/ModuleHeader';
+import { ModuleGuide } from '../components/ModuleGuide';
 import { formatMoney } from '../utils/formatters';
 import {
   AlertTriangle,
@@ -376,8 +377,9 @@ export const MigrationPage: React.FC = () => {
 
   return (
     <div className="space-y-6 max-w-7xl pb-12">
+      <ModuleGuide moduleKey="MIGRATION" defaultOpen={false} />
       {/* Top Banner */}
-      <div className="glass-card p-6 border-b border-white/10">
+      <div className="glass-card p-5 sm:p-6 border-b border-white/10">
         <ModuleHeader
           icon={<Database size={22} />}
           eyebrow={t('Production Historical Data Migration & Synchronization Engine')}
@@ -386,10 +388,11 @@ export const MigrationPage: React.FC = () => {
             'Authoritative one-click historical data import and reconciliation engine. Directly sync 2024, 2025, Expenses, and Investments into the production database with dry-run verification.'
           )}
           accentColor="emerald"
+          layout="stacked"
           actions={
             <>
               <button
-                className={`btn flex items-center gap-2 ${
+                className={`btn btn-sm sm:btn inline-flex items-center justify-center gap-2 whitespace-nowrap ${
                   (overview?.isModuleEnabled ?? true)
                     ? 'bg-amber-600/80 hover:bg-amber-500 text-white border-amber-400/30'
                     : 'bg-emerald-600 hover:bg-emerald-500 text-white border-emerald-400/30'
@@ -406,7 +409,7 @@ export const MigrationPage: React.FC = () => {
                 </span>
               </button>
               <button
-                className="btn btn-secondary flex items-center gap-2 shrink-0"
+                className="btn btn-sm sm:btn btn-secondary inline-flex items-center justify-center gap-2 shrink-0 whitespace-nowrap"
                 onClick={() => {
                   loadOverview();
                   loadBatches();

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { formatMoney } from "../utils/formatters";
 import { ModuleHeader } from "../components/ModuleHeader";
+import { ModuleGuide } from "../components/ModuleGuide";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -97,6 +98,10 @@ export interface RoleModulePermissions {
   modules: Record<string, { canView: boolean; canEdit: boolean }>;
   isCustomized: boolean;
   updatedAt: string | null;
+  displayName?: string;
+  email?: string;
+  userRole?: string;
+  isUserOverride?: boolean;
 }
 
 export const MODULE_DEFINITIONS = [
@@ -896,6 +901,7 @@ export const SettingsPage: React.FC = () => {
 
   return (
     <div className="space-y-6 sm:space-y-8 max-w-6xl mx-auto pb-10">
+      <ModuleGuide moduleKey="SETTINGS" defaultOpen={false} />
       <ModuleHeader
         icon={<Settings2 size={22} />}
         eyebrow={t("Administration · Rulebook")}
@@ -1021,7 +1027,15 @@ export const SettingsPage: React.FC = () => {
               <Save size={16} />
               {savingPermissions
                 ? t("Saving...")
-                : `${t("Save")} ${t(selectedRoleKey)} ${t("Permissions")}`}
+                : (() => {
+                    const selectedEntry = permissionsList.find(
+                      (p) => p.roleOrDesignation === selectedRoleKey,
+                    );
+                    const targetLabel = selectedEntry?.isUserOverride
+                      ? selectedEntry.displayName || selectedEntry.email || t("User")
+                      : t(selectedRoleKey);
+                    return `${t("Save")} ${targetLabel} ${t("Permissions")}`;
+                  })()}
             </button>
           )}
         </div>
@@ -1035,6 +1049,7 @@ export const SettingsPage: React.FC = () => {
             "VICE_PRESIDENT",
             "ACCOUNTANT",
             "ASSISTANT_ACCOUNTANT",
+            "INVESTMENT_MANAGER",
             "GENERAL_SECRETARY",
             "TREASURER",
             "CONVENER",
@@ -1060,6 +1075,37 @@ export const SettingsPage: React.FC = () => {
             );
           })}
         </div>
+
+        {/* User-Wise RBAC Override Selector */}
+        {permissionsList.some((p) => p.isUserOverride) && (
+          <div className="mt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3 rounded-xl bg-slate-900/50 border border-indigo-500/20">
+            <div className="min-w-0">
+              <p className="text-xs font-bold text-indigo-300 uppercase tracking-wider">
+                {t("User-Wise RBAC Override")}
+              </p>
+              <p className="text-[11px] text-gray-400">
+                {t("Select an individual user to override their role permissions:")}
+              </p>
+            </div>
+            <select
+              aria-label={t("User-Wise RBAC Override")}
+              value={selectedRoleKey.startsWith("USER:") ? selectedRoleKey : ""}
+              onChange={(e) => {
+                if (e.target.value) setSelectedRoleKey(e.target.value);
+              }}
+              className="form-select text-xs sm:min-w-[280px]"
+            >
+              <option value="">{t("-- Select Individual User --")}</option>
+              {permissionsList
+                .filter((p) => p.isUserOverride)
+                .map((u) => (
+                  <option key={u.roleOrDesignation} value={u.roleOrDesignation}>
+                    {u.displayName} ({u.userRole}) {u.isCustomized ? "★" : ""}
+                  </option>
+                ))}
+            </select>
+          </div>
+        )}
 
         {/* Permissions Table for Selected Role */}
         <div className="table-container mt-4">

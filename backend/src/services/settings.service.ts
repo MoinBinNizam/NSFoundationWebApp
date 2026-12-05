@@ -6,6 +6,7 @@ import { HydratedDocument } from 'mongoose';
 import { GatewayRate } from '../models/GatewayRate.js';
 import { CustodyChannel } from '../types/models.js';
 import { ModulePermission } from '../models/ModulePermission.js';
+import { User } from '../models/User.js';
 
 export const MONTHLY_SHARE_VALUE_KEY = 'MONTHLY_SHARE_VALUE';
 export const DEFAULT_MONTHLY_SHARE_VALUE = 500;
@@ -363,31 +364,72 @@ export async function getModulePermissions() {
     ...Object.values(MemberDesignation),
     UserRole.ADMIN,
     UserRole.ACCOUNTANT,
+    UserRole.INVESTMENT_MANAGER,
     UserRole.MEMBER,
   ];
 
-  return allRolesOrDesignations.map((key) => {
-    const existing = savedMap.get(key);
-    const defaultModules = key === UserRole.SUPER_ADMIN
+  const getDefaultModulesFor = (key: string) =>
+    key === UserRole.SUPER_ADMIN
       ? Object.fromEntries(APP_MODULES.map((module) => [module.key, { canView: true, canEdit: true }]))
       : DEFAULT_DESIGNATION_PERMISSIONS[key] || {
-      MEMBERS: { canView: true, canEdit: key === UserRole.ADMIN },
-      PAYMENTS: { canView: true, canEdit: key === UserRole.ADMIN || key === UserRole.ACCOUNTANT },
-      CUSTODY: { canView: true, canEdit: key === UserRole.ADMIN || key === UserRole.ACCOUNTANT },
-      EXPENSES: { canView: true, canEdit: key === UserRole.ADMIN || key === UserRole.ACCOUNTANT },
-      INVESTMENTS: { canView: key !== UserRole.MEMBER, canEdit: key === UserRole.ADMIN },
-      REPORTS: { canView: key !== UserRole.MEMBER, canEdit: key === UserRole.ADMIN },
-      GOVERNANCE: { canView: key !== UserRole.MEMBER, canEdit: key === UserRole.ADMIN },
-      SETTINGS: { canView: key === UserRole.ADMIN, canEdit: key === UserRole.ADMIN },
-    };
+          MEMBERS: { canView: true, canEdit: key === UserRole.ADMIN },
+          PAYMENTS: { canView: true, canEdit: key === UserRole.ADMIN || key === UserRole.ACCOUNTANT },
+          CUSTODY: { canView: true, canEdit: key === UserRole.ADMIN || key === UserRole.ACCOUNTANT },
+          EXPENSES: { canView: true, canEdit: key === UserRole.ADMIN || key === UserRole.ACCOUNTANT },
+          INVESTMENTS: { canView: key !== UserRole.MEMBER, canEdit: key === UserRole.ADMIN || key === UserRole.INVESTMENT_MANAGER },
+          REPORTS: { canView: key !== UserRole.MEMBER, canEdit: key === UserRole.ADMIN },
+          GOVERNANCE: { canView: key !== UserRole.MEMBER, canEdit: key === UserRole.ADMIN },
+          SETTINGS: { canView: key === UserRole.ADMIN, canEdit: key === UserRole.ADMIN },
+        };
+
+  const roleEntries = allRolesOrDesignations.map((key) => {
+    const existing = savedMap.get(key);
+    const defaultModules = getDefaultModulesFor(key);
 
     return {
       roleOrDesignation: key,
       modules: existing ? { ...defaultModules, ...existing.modules } : defaultModules,
       updatedAt: existing?.updatedAt || null,
       isCustomized: !!existing,
+      isUserOverride: false,
     };
   });
+
+  const activeUsers = await User.find({
+    status: 'ACTIVE',
+    role: { $ne: UserRole.SUPER_ADMIN },
+  })
+    .select('_id name email role designation accountantType')
+    .sort({ role: 1, name: 1 })
+    .lean();
+
+  const userEntries = activeUsers.map((u) => {
+    const userKey = `USER:${String(u._id)}`;
+    const existing = savedMap.get(userKey);
+    const baseRoleDoc =
+      (u.designation ? savedMap.get(u.designation) : undefined) || savedMap.get(u.role);
+    const fallbackDefaults =
+      (u.designation && DEFAULT_DESIGNATION_PERMISSIONS[u.designation]) ||
+      getDefaultModulesFor(u.role);
+    const baseModules = baseRoleDoc
+      ? { ...fallbackDefaults, ...baseRoleDoc.modules }
+      : fallbackDefaults;
+
+    return {
+      roleOrDesignation: userKey,
+      displayName: u.name,
+      email: u.email,
+      userRole: u.role,
+      userDesignation: u.designation || null,
+      accountantType: u.accountantType || null,
+      modules: existing ? { ...baseModules, ...existing.modules } : baseModules,
+      updatedAt: existing?.updatedAt || null,
+      isCustomized: !!existing,
+      isUserOverride: true,
+    };
+  });
+
+  return [...roleEntries, ...userEntries];
 }
 
 /**
@@ -400,8 +442,17 @@ export async function saveModulePermissions(
   meta?: { ip?: string; userAgent?: string }
 ) {
   const allowedKeys = new Set([...Object.values(MemberDesignation), ...Object.values(UserRole)]);
-  if (!roleOrDesignation || typeof roleOrDesignation !== 'string' || !allowedKeys.has(roleOrDesignation as UserRole | MemberDesignation)) {
-    throw createError('Valid role or designation key is required.', 400);
+  const isUserKey = typeof roleOrDesignation === 'string' && /^USER:[0-9a-fA-F]{24}$/.test(roleOrDesignation);
+  if (!roleOrDesignation || typeof roleOrDesignation !== 'string' || (!allowedKeys.has(roleOrDesignation as UserRole | MemberDesignation) && !isUserKey)) {
+    throw createError('Valid role, designation, or user key is required.', 400);
+  }
+  if (isUserKey) {
+    const targetUserId = roleOrDesignation.slice(5);
+    const targetUser = await User.findById(targetUserId).select('role').lean();
+    if (!targetUser) throw createError('Target user not found for user-wise RBAC.', 404);
+    if (targetUser.role === UserRole.SUPER_ADMIN) {
+      throw createError('Super Admin permissions are always unrestricted and cannot be changed.', 400);
+    }
   }
   if (roleOrDesignation === UserRole.SUPER_ADMIN) {
     throw createError('Super Admin permissions are always unrestricted and cannot be changed.', 400);
@@ -473,8 +524,11 @@ export async function getUserEffectivePermissions(user: HydratedDocument<IUser>)
 
   const designation = user.designation;
   const role = user.role;
+  const userKey = `USER:${String(user._id)}`;
 
+  const userPermDoc = await ModulePermission.findOne({ roleOrDesignation: userKey }).lean();
   const permDoc =
+    userPermDoc ||
     (designation ? await ModulePermission.findOne({ roleOrDesignation: designation }).lean() : null) ||
     (await ModulePermission.findOne({ roleOrDesignation: role }).lean());
 

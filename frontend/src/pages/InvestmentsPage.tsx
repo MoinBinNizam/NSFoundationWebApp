@@ -980,6 +980,7 @@ export const InvestmentsPage: React.FC = () => {
         title={t('Investment Management')}
         subtitle={t('Common pooled project investments, multi-accountant co-funding, maturity returns, and wallet reinvestments.')}
         accentColor="emerald"
+        layout="stacked"
         actions={
           <>
             <button
@@ -988,7 +989,7 @@ export const InvestmentsPage: React.FC = () => {
                 fetchProjects(1, searchFilter, statusFilter, categoryFilter, orgFilter, accountantFilter);
               }}
               disabled={loading}
-              className="px-3 py-2 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded-lg text-sm font-medium transition-colors border border-gray-700 flex items-center gap-1.5"
+              className="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded-lg text-xs sm:text-sm font-medium transition-colors border border-gray-700 inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
               title={t('Refresh')}
             >
               <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ModuleHeader } from '../components/ModuleHeader';
+import { ModuleGuide } from '../components/ModuleGuide';
 import {
   ShieldCheck,
   RefreshCw,
@@ -112,6 +113,7 @@ export const AuditPage: React.FC = () => {
 
   return (
     <div className="space-y-6 max-w-7xl pb-10">
+      <ModuleGuide moduleKey="AUDIT" defaultOpen={false} />
       {/* Header */}
       <ModuleHeader
         icon={<ShieldCheck size={22} />}

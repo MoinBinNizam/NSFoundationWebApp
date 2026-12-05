@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
 import { TableScrollControls } from '../components/TableScrollControls';
 import { ModuleHeader } from '../components/ModuleHeader';
+import { ModuleGuide } from '../components/ModuleGuide';
 import { formatMoney as taka } from '../utils/formatters';
 import {
   PieChart,
@@ -421,6 +422,7 @@ export const SharesPage: React.FC<{ initialTab?: 'positions' | 'dues' | 'annual'
 
   return (
     <div className="space-y-6">
+      <ModuleGuide moduleKey="SHARES" defaultOpen={false} />
       {/* Header Title */}
       <ModuleHeader
         icon={<PieChart size={22} />}

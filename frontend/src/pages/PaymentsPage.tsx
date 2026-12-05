@@ -1233,18 +1233,19 @@ export const PaymentsPage: React.FC = () => {
             : t('Dual-accountant collection registry, payment allocation engine, and gateway cashout management.')
         }
         accentColor="blue"
+        layout="stacked"
         actions={
           canEdit ? (
             <>
               <button
                 onClick={() => setActiveTab('ocr')}
-                className={`btn shrink-0 border transition-all flex items-center gap-2 ${
+                className={`btn btn-sm sm:btn shrink-0 border transition-all inline-flex items-center justify-center gap-2 whitespace-nowrap ${
                   activeTab === 'ocr'
                     ? 'bg-blue-600/20 border-blue-500 text-blue-400'
                     : 'btn-secondary border-blue-500/30 text-blue-400 hover:bg-blue-500/10'
                 }`}
               >
-                <Sparkles size={18} />
+                <Sparkles size={16} />
                 <span>{t('Upload Receipt (OCR)')}</span>
               </button>
 
@@ -1293,9 +1294,9 @@ export const PaymentsPage: React.FC = () => {
                   });
                   setShowCollectModal(true);
                 }}
-                className="btn btn-primary shrink-0 shadow-lg shadow-blue-500/20"
+                className="btn btn-sm sm:btn btn-primary shrink-0 shadow-lg shadow-blue-500/20 inline-flex items-center justify-center gap-2 whitespace-nowrap"
               >
-                <Plus size={18} />
+                <Plus size={16} />
                 <span>{t('Collect Payment')}</span>
               </button>
 
@@ -1307,10 +1308,10 @@ export const PaymentsPage: React.FC = () => {
                     setSignatureError(null);
                     setShowSignatureModal(true);
                   }}
-                  className="btn btn-secondary shrink-0 flex items-center gap-2 border border-white/10 hover:border-blue-400"
+                  className="btn btn-sm sm:btn btn-secondary shrink-0 inline-flex items-center justify-center gap-2 border border-white/10 hover:border-blue-400 whitespace-nowrap"
                   title={t('Add or update official accountant signature for reports and invoices')}
                 >
-                  <FileSignature size={18} className={accountantSignature ? 'text-emerald-400' : 'text-gray-400'} />
+                  <FileSignature size={16} className={accountantSignature ? 'text-emerald-400' : 'text-gray-400'} />
                   <span>{accountantSignature ? t('Accountant Signature') : t('Add Signature')}</span>
                 </button>
               )}
@@ -1800,23 +1801,23 @@ export const PaymentsPage: React.FC = () => {
               return (
                 <div className="glass-card p-5 sm:p-6 space-y-5 rounded-2xl border border-white/10 shadow-xl bg-gradient-to-b from-slate-900/90 via-slate-900/60 to-slate-950/80">
                   {/* Header */}
-                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-white/10">
-                    <div className="flex items-center gap-3">
+                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-white/10">
+                    <div className="flex items-start sm:items-center gap-3 min-w-0">
                       <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white shadow-md shadow-blue-500/20 shrink-0">
                         <Shield size={20} />
                       </div>
-                      <div>
-                        <h2 className="text-base font-extrabold text-white uppercase tracking-wider flex items-center gap-2">
-                          <span>
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h2 className="text-sm sm:text-base font-extrabold text-white uppercase tracking-wider leading-snug">
                             {isScopedAccountant
                               ? (language === 'bn' ? 'আমার আদায় ও হেফাজত তহবিল সারসংক্ষেপ' : 'My Collection & Custody Summary')
                               : (language === 'bn' ? 'যুগ্ম হিসাবরক্ষক আদায় ও হেফাজত তহবিল সমন্বয়' : 'Dual Accountant Collection & Custody Alignment')}
-                          </span>
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-300 border border-blue-500/30">
+                          </h2>
+                          <span className="inline-flex items-center justify-center shrink-0 whitespace-nowrap leading-none text-[10px] font-bold px-2.5 py-1 rounded-full bg-blue-500/15 text-blue-300 border border-blue-500/30">
                             RBAC Verified
                           </span>
-                        </h2>
-                        <p className="text-xs text-slate-400 mt-0.5">
+                        </div>
+                        <p className="text-xs text-slate-400 mt-1">
                           {isScopedAccountant
                             ? (language === 'bn'
                                 ? 'সংগঠনের আর্থিক নীতিমালা অনুযায়ী আপনার নিজস্ব আদায় এবং হেফাজত তহবিল'
@@ -1828,16 +1829,16 @@ export const PaymentsPage: React.FC = () => {
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2 flex-wrap">
+                    <div className="flex items-center justify-start lg:justify-end gap-2 flex-wrap shrink-0">
                       {(!isScopedAccountant || user?.accountantType === 'PRIMARY') && (
-                        <span className="text-[11px] font-bold text-blue-300 bg-blue-950/50 border border-blue-500/30 px-3 py-1 rounded-lg flex items-center gap-1.5">
-                          <Crown size={12} className="text-blue-400" />
+                        <span className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap text-[11px] font-bold text-blue-300 bg-blue-950/50 border border-blue-500/30 px-3 py-1 rounded-lg">
+                          <Crown size={12} className="text-blue-400 shrink-0" />
                           <span>{language === 'bn' ? 'প্রধান: মঈন উদ্দীন' : 'Primary: Moin Uddin'}</span>
                         </span>
                       )}
                       {(!isScopedAccountant || user?.accountantType === 'ASSISTANT') && (
-                        <span className="text-[11px] font-bold text-purple-300 bg-purple-950/50 border border-purple-500/30 px-3 py-1 rounded-lg flex items-center gap-1.5">
-                          <Key size={12} className="text-purple-400" />
+                        <span className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap text-[11px] font-bold text-purple-300 bg-purple-950/50 border border-purple-500/30 px-3 py-1 rounded-lg">
+                          <Key size={12} className="text-purple-400 shrink-0" />
                           <span>{language === 'bn' ? 'সহকারী: নুরুল আমিন সম্রাট' : 'Assistant: Nurul Amin Samrat'}</span>
                         </span>
                       )}

@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import request from 'supertest';
 import mongoose from 'mongoose';
 import app from '../app.js';
@@ -396,5 +396,33 @@ describe('Payment & Allocation Engine Integration Tests', () => {
     const replacementAudit = await AuditLog.findOne({ action: 'REPLACE_MEMBER_PAYMENT', entityId: replaced.body.data.payment._id });
     expect(original?.status).toBe('CANCELLED');
     expect(replacementAudit?.reason).toMatch(/Replaced receipt/);
+  });
+
+  afterAll(async () => {
+    const db = mongoose.connection.db;
+    if (!db) return;
+    const members = await Member.find({ memberId: /^NS-PAY-/i }).select('_id').lean();
+    const memberIds = members.map((m) => m._id);
+    const payments = memberIds.length ? await Payment.find({ memberId: { $in: memberIds } }).select('_id').lean() : [];
+    const paymentIds = payments.map((p) => p._id);
+    if (paymentIds.length) {
+      await db.collection('paymentallocations').deleteMany({ paymentId: { $in: paymentIds } });
+      await AuditLog.deleteMany({ entityId: { $in: paymentIds } });
+    }
+    if (memberIds.length) {
+      await Payment.deleteMany({ memberId: { $in: memberIds } });
+      await MonthlyLedger.deleteMany({ memberId: { $in: memberIds } });
+      await db.collection('sharehistories').deleteMany({ memberId: { $in: memberIds } });
+      await Member.deleteMany({ _id: { $in: memberIds } });
+    }
+    if (testCustody?._id) {
+      await db.collection('custodymovements').deleteMany({
+        $or: [{ custodyAccountId: testCustody._id }, { sourceId: { $in: paymentIds } }],
+      });
+      await db.collection('custodyaccounts').deleteMany({ _id: testCustody._id });
+    }
+    if (primaryAccountant?.user?._id) {
+      await db.collection('users').deleteMany({ _id: primaryAccountant.user._id });
+    }
   });
 });
