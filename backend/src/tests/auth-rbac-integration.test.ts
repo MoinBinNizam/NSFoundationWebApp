@@ -100,6 +100,38 @@ describe('Authentication & RBAC Security Boundaries Integration Tests', () => {
     expect(res.status).toBe(400);
   });
 
+  it('6. Dynamic RBAC Matrix: Super Admin can save DUES and all module permissions for ACCOUNTANT without Unknown module key error', async () => {
+    const getRes = await request(app)
+      .get('/api/settings/permissions')
+      .set('Authorization', `Bearer ${superAdmin.token}`);
+    expect(getRes.status).toBe(200);
+
+    const accEntry = (getRes.body.data || []).find((p: any) => p.roleOrDesignation === 'ACCOUNTANT');
+    const previousModules = accEntry?.modules || {};
+
+    const saveRes = await request(app)
+      .post('/api/settings/permissions')
+      .set('Authorization', `Bearer ${superAdmin.token}`)
+      .send({
+        roleOrDesignation: 'ACCOUNTANT',
+        modules: {
+          ...previousModules,
+          DUES: { canView: true, canEdit: true },
+          PERMISSIONS: { canView: true, canEdit: false },
+        },
+      });
+
+    expect(saveRes.status).toBe(200);
+    expect(saveRes.body.data.modules.DUES).toEqual({ canView: true, canEdit: true });
+    expect(saveRes.body.data.modules.PERMISSIONS).toBeUndefined();
+
+    // Restore original ACCOUNTANT modules so test leaves DB state clean
+    await request(app)
+      .post('/api/settings/permissions')
+      .set('Authorization', `Bearer ${superAdmin.token}`)
+      .send({ roleOrDesignation: 'ACCOUNTANT', modules: previousModules });
+  });
+
   afterAll(async () => {
     await User.deleteMany({
       email: {
