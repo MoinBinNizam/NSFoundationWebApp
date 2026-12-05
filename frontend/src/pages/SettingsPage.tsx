@@ -131,6 +131,11 @@ export const MODULE_DEFINITIONS = [
     desc: "Payment recording, preview, penalty waivers, OCR receipts",
   },
   {
+    key: "DUES",
+    label: "Outstanding Dues",
+    desc: "Active member arrears, penalty breakdowns, and payment notices",
+  },
+  {
     key: "CUSTODY",
     label: "Accountant Custody Ledger",
     desc: "Bank/cash accounts, inter-custodian transfers, reconciliation",
@@ -417,8 +422,9 @@ export const SettingsPage: React.FC = () => {
       showExpectedProfit: true,
       allowAnnualProfitLossDownload: true,
     });
-  const [selectedRoleKey, setSelectedRoleKey] = useState<string>("DIRECTOR");
+  const [selectedRoleKey, setSelectedRoleKey] = useState<string>("ACCOUNTANT");
   const [savingPermissions, setSavingPermissions] = useState(false);
+  const [rbacFeedback, setRbacFeedback] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -870,6 +876,13 @@ export const SettingsPage: React.FC = () => {
     setSavingPermissions(true);
     setError(null);
     setNotice(null);
+    setRbacFeedback(null);
+    const selectedEntry = permissionsList.find(
+      (p) => p.roleOrDesignation === selectedRoleKey,
+    );
+    const targetLabel = selectedEntry?.isUserOverride
+      ? selectedEntry.displayName || selectedEntry.email || t("User")
+      : t(selectedRoleKey);
     try {
       await apiRequest("/settings/permissions", {
         method: "POST",
@@ -878,10 +891,14 @@ export const SettingsPage: React.FC = () => {
           modules: current.modules,
         }),
       });
-      setNotice(`Dynamic module permissions updated for '${selectedRoleKey}'.`);
+      const msg = `${t("Permissions saved successfully for")} ${targetLabel}.`;
+      setNotice(msg);
+      setRbacFeedback({ type: "success", text: msg });
       await loadSettings();
     } catch (err: unknown) {
-      setError((err as Error).message);
+      const errMsg = (err as Error).message || t("Failed to save permissions.");
+      setError(errMsg);
+      setRbacFeedback({ type: "error", text: errMsg });
     } finally {
       setSavingPermissions(false);
     }
@@ -1027,35 +1044,35 @@ export const SettingsPage: React.FC = () => {
               <Save size={16} />
               {savingPermissions
                 ? t("Saving...")
-                : (() => {
-                    const selectedEntry = permissionsList.find(
-                      (p) => p.roleOrDesignation === selectedRoleKey,
-                    );
-                    const targetLabel = selectedEntry?.isUserOverride
-                      ? selectedEntry.displayName || selectedEntry.email || t("User")
-                      : t(selectedRoleKey);
-                    return `${t("Save")} ${targetLabel} ${t("Permissions")}`;
-                  })()}
+                : t("Save Access Permissions")}
             </button>
           )}
         </div>
 
-        {/* Role / Designation Selector Pills */}
+        {rbacFeedback && (
+          <div
+            className={`mt-3 rounded-xl px-4 py-2.5 text-xs font-semibold flex items-center gap-2 border ${
+              rbacFeedback.type === "success"
+                ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-200"
+                : "bg-rose-500/10 border-rose-500/35 text-rose-200"
+            }`}
+          >
+            {rbacFeedback.type === "success" ? (
+              <CheckCircle2 size={15} className="shrink-0 text-emerald-400" />
+            ) : (
+              <AlertTriangle size={15} className="shrink-0 text-rose-400" />
+            )}
+            <span>{rbacFeedback.text}</span>
+          </div>
+        )}
+
+        {/* Core 5 System Role Selector Pills */}
         <div className="flex items-center gap-2 overflow-x-auto pt-4 pb-2 border-b border-white/5 mt-3">
           {[
             "SUPER_ADMIN",
-            "DIRECTOR",
-            "PRESIDENT",
-            "VICE_PRESIDENT",
             "ACCOUNTANT",
             "ASSISTANT_ACCOUNTANT",
             "INVESTMENT_MANAGER",
-            "GENERAL_SECRETARY",
-            "TREASURER",
-            "CONVENER",
-            "EXECUTIVE_MEMBER",
-            "GENERAL_MEMBER",
-            "ADMIN",
             "MEMBER",
           ].map((key) => {
             const isSelected = selectedRoleKey === key;
@@ -1063,7 +1080,10 @@ export const SettingsPage: React.FC = () => {
               <button
                 key={key}
                 type="button"
-                onClick={() => setSelectedRoleKey(key)}
+                onClick={() => {
+                  setSelectedRoleKey(key);
+                  setRbacFeedback(null);
+                }}
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all whitespace-nowrap ${
                   isSelected
                     ? "bg-indigo-600 text-white shadow-lg shadow-indigo-600/25 border border-indigo-400/30"

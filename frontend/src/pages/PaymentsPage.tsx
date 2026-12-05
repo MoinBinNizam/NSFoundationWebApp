@@ -1340,10 +1340,18 @@ export const PaymentsPage: React.FC = () => {
                     setSignatureError(null);
                     setShowSignatureModal(true);
                   }}
-                  className="btn btn-sm sm:btn btn-secondary shrink-0 inline-flex items-center justify-center gap-2 border border-white/10 hover:border-blue-400 whitespace-nowrap"
-                  title={t('Add or update official accountant signature for reports and invoices')}
+                  className={`btn btn-sm sm:btn shrink-0 inline-flex items-center justify-center gap-2 border whitespace-nowrap ${
+                    isAssistantUser
+                      ? 'bg-purple-600/20 hover:bg-purple-600/30 border-purple-500/40 text-purple-200'
+                      : 'btn-secondary border-white/10 hover:border-blue-400'
+                  }`}
+                  title={
+                    isAssistantUser
+                      ? t('Add or update assistant accountant signature for reports and invoices')
+                      : t('Add or update official accountant signature for reports and invoices')
+                  }
                 >
-                  <FileSignature size={16} className={accountantSignature ? 'text-emerald-400' : 'text-gray-400'} />
+                  <FileSignature size={16} className={accountantSignature ? 'text-emerald-400' : isAssistantUser ? 'text-purple-300' : 'text-gray-400'} />
                   <span>
                     {isAssistantUser
                       ? (accountantSignature ? t('Assistant Accountant Signature') : t('Add Assistant Signature'))

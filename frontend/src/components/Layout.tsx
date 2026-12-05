@@ -89,7 +89,7 @@ export const Layout: React.FC = () => {
     ...(canAccess('MEMBERS', 'view') ? [{ label: 'Member Management', path: '/members', icon: Users }] : []),
     ...(canAccess('SHARES', 'view') ? [{ label: 'Shares & Annual Account', path: '/shares', icon: PieChart }] : []),
     ...(canAccess('PAYMENTS', 'view') ? [{ label: 'Contributions & Payments', path: '/payments', icon: CreditCard }] : []),
-    ...(canAccess('PAYMENTS', 'view') ? [{ label: 'Outstanding Dues', path: '/dues', icon: Activity }] : []),
+    ...(canAccess('DUES', 'view') ? [{ label: 'Outstanding Dues', path: '/dues', icon: Activity }] : []),
     ...(canAccess('CUSTODY', 'view') ? [{ label: 'Accountant Custody', path: '/custody', icon: Wallet }] : []),
     ...(canAccess('INVESTMENTS', 'view') ? [{ label: 'Investments', path: '/investments', icon: TrendingUp }] : []),
     ...(canAccess('PROJECT_WALLETS', 'view') ? [{ label: 'Project Wallets', path: '/reinvestments', icon: Repeat2 }] : []),

@@ -2267,6 +2267,12 @@ export const bangla: Record<string, string> = {
   'Assistant Accountant Signature': 'সহকারী হিসাবরক্ষকের স্বাক্ষর',
   'Add Assistant Signature': 'সহকারী স্বাক্ষর যোগ করুন',
   'Official Assistant Accountant Signature': 'সহকারী হিসাবরক্ষকের অফিসিয়াল স্বাক্ষর',
+  'Save Access Permissions': 'এক্সেস পারমিশন সংরক্ষণ করুন',
+  'Permissions saved successfully for': 'সফলভাবে পারমিশন সংরক্ষণ করা হয়েছে:',
+  'Failed to save permissions.': 'পারমিশন সংরক্ষণ করা যায়নি।',
+  'Add or update assistant accountant signature for reports and invoices': 'রিপোর্ট এবং রসিদের জন্য সহকারী হিসাবরক্ষকের স্বাক্ষর যোগ বা আপডেট করুন',
+  'Hide password': 'পাসওয়ার্ড লুকান',
+  'Show password': 'পাসওয়ার্ড দেখুন',
 };
 
 export const englishFromBangla = Object.fromEntries(Object.entries(bangla).map(([english, bengali]) => [bengali, english]));
