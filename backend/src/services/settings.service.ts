@@ -382,13 +382,22 @@ export async function getModulePermissions() {
           SETTINGS: { canView: key === UserRole.ADMIN, canEdit: key === UserRole.ADMIN },
         };
 
+  const pickValidModules = (mods?: Record<string, { canView: boolean; canEdit: boolean }> | null) => {
+    if (!mods) return {};
+    const out: Record<string, { canView: boolean; canEdit: boolean }> = {};
+    for (const mod of APP_MODULES) {
+      if (mods[mod.key]) out[mod.key] = mods[mod.key];
+    }
+    return out;
+  };
+
   const roleEntries = allRolesOrDesignations.map((key) => {
     const existing = savedMap.get(key);
     const defaultModules = getDefaultModulesFor(key);
 
     return {
       roleOrDesignation: key,
-      modules: existing ? { ...defaultModules, ...existing.modules } : defaultModules,
+      modules: existing ? { ...defaultModules, ...pickValidModules(existing.modules) } : defaultModules,
       updatedAt: existing?.updatedAt || null,
       isCustomized: !!existing,
       isUserOverride: false,
@@ -463,7 +472,7 @@ export async function saveModulePermissions(
   const allowedModuleKeys = new Set<string>(APP_MODULES.map((module) => module.key));
   const normalizedModules: Record<string, { canView: boolean; canEdit: boolean }> = {};
   for (const [moduleKey, permission] of Object.entries(modules)) {
-    if (!allowedModuleKeys.has(moduleKey)) throw createError(`Unknown module key '${moduleKey}'.`, 400);
+    if (!allowedModuleKeys.has(moduleKey)) continue;
     if (!permission || typeof permission.canView !== 'boolean' || typeof permission.canEdit !== 'boolean') {
       throw createError(`Module '${moduleKey}' must define boolean canView and canEdit values.`, 400);
     }

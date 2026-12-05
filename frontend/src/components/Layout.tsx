@@ -25,6 +25,7 @@ import {
 
 import { BrandLogo } from './BrandLogo';
 import { usePreferences } from '../context/PreferencesContext';
+import { localizeMemberName } from '../i18n/translations';
 import { usePwaInstall } from '../hooks/usePwaInstall';
 import { InstallAppModal } from './InstallAppModal';
 import { CheckCircle2 } from 'lucide-react';
@@ -83,8 +84,8 @@ export const Layout: React.FC = () => {
 
   const navItems = [
     ...(user?.role === 'MEMBER' ? [{ label: 'My Member Account', path: '/member-portal', icon: Users }] : []),
-    ...(user?.role !== 'MEMBER' && canAccess('REPORTS', 'view') ? [{ label: 'Dashboard & Reports', path: '/dashboard', icon: BarChart3 }] : []),
-    ...(canAccess('REPORTS', 'view') ? [{ label: 'Statements & Reports', path: '/documents', icon: FileText }] : []),
+    ...(user?.role !== 'MEMBER' && canAccess('DASHBOARD', 'view') ? [{ label: 'Dashboard & Reports', path: '/dashboard', icon: BarChart3 }] : []),
+    ...(canAccess('DOCUMENTS', 'view') ? [{ label: 'Statements & Reports', path: '/documents', icon: FileText }] : []),
     ...(canAccess('MEMBERS', 'view') ? [{ label: 'Member Management', path: '/members', icon: Users }] : []),
     ...(canAccess('SHARES', 'view') ? [{ label: 'Shares & Annual Account', path: '/shares', icon: PieChart }] : []),
     ...(canAccess('PAYMENTS', 'view') ? [{ label: 'Contributions & Payments', path: '/payments', icon: CreditCard }] : []),
@@ -186,12 +187,14 @@ export const Layout: React.FC = () => {
               </div>
               <div className="overflow-hidden">
                 <p className="text-xs font-semibold text-white truncate max-w-[130px]">
-                  {user?.name}
+                  {localizeMemberName(user?.name, language)}
                 </p>
                 <div className="flex items-center gap-1 mt-0.5">
                   <Shield size={12} className="text-blue-400 shrink-0" />
                   <span className="text-[10px] text-blue-400 font-semibold tracking-wide">
-                    {user?.designation && user.designation !== 'GENERAL_MEMBER'
+                    {user?.role === 'SUPER_ADMIN' || user?.role === 'ADMIN'
+                      ? t(user.role)
+                      : user?.designation && user.designation !== 'GENERAL_MEMBER'
                       ? t(user.designation)
                       : user?.accountantType
                       ? `${t(user.accountantType)} ${t('ACC')}`
