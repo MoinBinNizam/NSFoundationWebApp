@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { ModuleHeader } from '../components/ModuleHeader';
+import { localizeMemberName } from '../i18n/translations';
 import {
   FileDown,
   FileText,
@@ -576,7 +577,7 @@ export const DocumentsPage: React.FC = () => {
                   <option value="">{t('Select Member') || 'Select a Member...'}</option>
                   {members.map((m) => (
                     <option key={m._id} value={m._id}>
-                      {m.memberId} — {m.name}
+                      {m.memberId} — {localizeMemberName(m.name, language)}
                     </option>
                   ))}
                 </select>
@@ -619,7 +620,7 @@ export const DocumentsPage: React.FC = () => {
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <h3 className="text-xl font-bold text-white">{memberSummary.member.name}</h3>
+                      <h3 className="text-xl font-bold text-white">{localizeMemberName(memberSummary.member.name, language)}</h3>
                       <span className="badge badge-active text-xs">{memberSummary.member.status || 'ACTIVE'}</span>
                     </div>
                     {(() => {
@@ -904,7 +905,7 @@ export const DocumentsPage: React.FC = () => {
                             </span>
                           </td>
                           <td>
-                            <div className="font-bold text-white">{m.name}</div>
+                            <div className="font-bold text-white">{localizeMemberName(m.name, language)}</div>
                           </td>
                           <td className="text-gray-300 text-xs">{m.phone || '—'}</td>
                           <td className="text-center font-bold text-amber-300">
@@ -1542,7 +1543,7 @@ export const DocumentsPage: React.FC = () => {
                   {t('Confirm Report Image Download')}
                 </h3>
                 <p className="text-xs text-gray-400">
-                  {memberSummary.member.name} ({memberSummary.member.memberId})
+                  {localizeMemberName(memberSummary.member.name, language)} ({memberSummary.member.memberId})
                 </p>
               </div>
             </div>
@@ -1550,7 +1551,7 @@ export const DocumentsPage: React.FC = () => {
             <div className="p-3.5 rounded-xl bg-slate-950/70 border border-white/5 space-y-2 text-xs text-gray-300">
               <p>
                 {t('Are you sure you want to generate and download the financial report image for')}{' '}
-                <strong className="text-white">{memberSummary.member.name}</strong>?
+                <strong className="text-white">{localizeMemberName(memberSummary.member.name, language)}</strong>?
               </p>
               <div className="pt-2 border-t border-white/5 grid grid-cols-2 gap-2 text-[11px] text-gray-400">
                 <div>

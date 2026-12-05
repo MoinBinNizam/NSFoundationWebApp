@@ -2237,6 +2237,9 @@ export const bangla: Record<string, string> = {
   'Select an individual user to override their role permissions:': 'নির্দিষ্ট ইউজারের আলাদা মডিউল অনুমতি নির্ধারণ করতে নির্বাচন করুন:',
   '-- Select Individual User --': '-- নির্দিষ্ট ইউজার নির্বাচন করুন --',
   'INVESTMENT_MANAGER': 'ইনভেস্টমেন্ট মডারেটর',
+  'VICE_PRESIDENT': 'সহ-সভাপতি',
+  'TREASURER': 'কোষাধ্যক্ষ',
+  'EXECUTIVE_MEMBER': 'কার্যনির্বাহী সদস্য',
 };
 
 export const englishFromBangla = Object.fromEntries(Object.entries(bangla).map(([english, bengali]) => [bengali, english]));
@@ -2385,4 +2388,118 @@ export function translateText(value: string, language: Language): string {
     if (match) return translate(...match);
   }
   return bangla[value] || value;
+}
+
+const MEMBER_NAME_BN_MAP: Record<string, string> = {
+  'salah uddin shuvo': 'সালাহ উদ্দিন শুভ',
+  'salahuddin shuvo': 'সালাহ উদ্দিন শুভ',
+  'safiqul islam': 'শফিকুল ইসলাম',
+  'moin uddin': 'মঈন উদ্দীন',
+  'moin uddin (accountant)': 'মঈন উদ্দীন (হিসাবরক্ষক)',
+  'nurul amin samrat': 'নুরুল আমিন সম্রাট',
+  'nurul islam samrat': 'নুরুল আমিন সম্রাট',
+  'nayem islam': 'নাঈম ইসলাম',
+  'abdul hannan khan': 'আব্দুল হান্নান খান',
+  'bayzid hasan': 'বায়জিদ হাসান',
+  'munzur rahman munib': 'মনজুর রহমান মুনিব',
+  'mizanur rahman': 'মিজানুর রহমান',
+  'h. m mahmudul hasan': 'এইচ. এম মাহমুদুল হাসান',
+  'shoaib ali': 'শোয়েব আলী',
+  'rakib talukder': 'রাকিব তালুকদার',
+  'h. m ali hossain': 'এইচ. এম আলী হোসেন',
+  'md. mustafizur rahman kollol': 'মোঃ মুস্তাফিজুর রহমান কল্লোল',
+  'kawsar ullah': 'কাওসার উল্লাহ',
+  'arifur rahman -patuakhali': 'আরিফুর রহমান -পটুয়াখালী',
+  'mamun mridha': 'মামুন মৃধা',
+  'masum billah': 'মাসুম বিল্লাহ',
+  'mamun al mahin- ptk': 'মামুন আল মাহিন- পটুয়াখালী',
+  'nasim billah rafi': 'নাসিম বিল্লাহ রাফি',
+  'md. tawhid islam': 'মোঃ তাওহীদ ইসলাম',
+  'mahmudur rahman hasib': 'মাহমুদুর রহমান হাসিব',
+  'md. abdullah al jobair': 'মোঃ আব্দুল্লাহ আল জোবায়ের',
+  'arif - gowranodi': 'আরিফ - গৌরনদী',
+  'sible iqbal': 'শিবলী ইকবাল',
+  'shikder tanim': 'শিকদার তানিম',
+  'mamun al mahin (khulna)': 'মামুন আল মাহিন (খুলনা)',
+  'al amin sohel khandaker': 'আল আমিন সোহেল খন্দকার',
+  'hasan al emran': 'হাসান আল ইমরান',
+  'h. m wali ullah': 'এইচ. এম ওয়ালী উল্লাহ',
+  'yasin arafat': 'ইয়াসিন আরাফাত',
+  'ahsan ul tanvir': 'আহসান উল তানভীর',
+  'h. m sakawat ullah': 'এইচ. এম সাখাওয়াত উল্লাহ',
+  'abu bakar rohan': 'আবু বকর রোহান',
+  'mamunur rashid': 'মামুনুর রশিদ',
+};
+
+const MEMBER_NAME_EN_FROM_BN: Record<string, string> = {
+  'সালাহ উদ্দিন শুভ': 'Salah Uddin Shuvo',
+  'শফিকুল ইসলাম': 'Safiqul Islam',
+  'সফিকুল ইসলাম': 'Safiqul Islam',
+  'মঈন উদ্দীন': 'Moin Uddin',
+  'মঈন উদ্দিন': 'Moin Uddin',
+  'নুরুল আমিন সম্রাট': 'Nurul Amin Samrat',
+  'নুরুল ইসলাম সম্রাট': 'Nurul Amin Samrat',
+  'নাঈম ইসলাম': 'Nayem Islam',
+  'আব্দুল হান্নান খান': 'Abdul Hannan Khan',
+  'বায়জিদ হাসান': 'Bayzid Hasan',
+  'মনজুর রহমান মুনিব': 'Munzur Rahman Munib',
+  'মিজানুর রহমান': 'Mizanur Rahman',
+  'এইচ. এম মাহমুদুল হাসান': 'H. M Mahmudul Hasan',
+  'শোয়েব আলী': 'Shoaib Ali',
+  'রাকিব তালুকদার': 'Rakib Talukder',
+  'এইচ. এম আলী হোসেন': 'H. M Ali Hossain',
+  'মোঃ মুস্তাফিজুর রহমান কল্লোল': 'MD. Mustafizur Rahman Kollol',
+  'কাওসার উল্লাহ': 'Kawsar Ullah',
+  'আরিফুর রহমান -পটুয়াখালী': 'Arifur Rahman -Patuakhali',
+  'মামুন মৃধা': 'Mamun Mridha',
+  'মাসুম বিল্লাহ': 'Masum Billah',
+  'মামুন আল মাহিন- পটুয়াখালী': 'Mamun Al Mahin- Ptk',
+  'নাসিম বিল্লাহ রাফি': 'Nasim Billah Rafi',
+  'মোঃ তাওহীদ ইসলাম': 'MD. Tawhid Islam',
+  'মাহমুদুর রহমান হাসিব': 'Mahmudur Rahman Hasib',
+  'মোঃ আব্দুল্লাহ আল জোবায়ের': 'MD. Abdullah Al Jobair',
+  'আরিফ - গৌরনদী': 'Arif - Gowranodi',
+  'শিবলী ইকবাল': 'Sible Iqbal',
+  'শিকদার তানিম': 'Shikder Tanim',
+  'মামুন আল মাহিন (খুলনা)': 'Mamun Al Mahin (Khulna)',
+  'আল আমিন সোহেল খন্দকার': 'Al Amin Sohel Khandaker',
+  'হাসান আল ইমরান': 'Hasan Al Emran',
+  'এইচ. এম ওয়ালী উল্লাহ': 'H. M Wali Ullah',
+  'ইয়াসিন আরাফাত': 'Yasin Arafat',
+  'আহসান উল তানভীর': 'Ahsan Ul Tanvir',
+  'এইচ. এম সাখাওয়াত উল্লাহ': 'H. M Sakawat Ullah',
+  'আবু বকর রোহান': 'Abu Bakar Rohan',
+  'মামুনুর রশিদ': 'Mamunur Rashid',
+};
+
+const DESIGNATION_EN_MAP: Record<string, string> = {
+  DIRECTOR: 'Director',
+  PRESIDENT: 'President',
+  VICE_PRESIDENT: 'Vice President',
+  ACCOUNTANT: 'Accountant',
+  ASSISTANT_ACCOUNTANT: 'Assistant Accountant',
+  GENERAL_SECRETARY: 'General Secretary',
+  TREASURER: 'Treasurer',
+  CONVENER: 'Convener',
+  EXECUTIVE_MEMBER: 'Executive Member',
+  GENERAL_MEMBER: 'General Member',
+};
+
+export function localizeMemberName(rawName: string | undefined | null, language: Language): string {
+  if (!rawName) return '';
+  const cleaned = rawName
+    .replace(/\s*-\s*(Director|President|Accountant|Asst\.?\s*Acc|GS|Convener)\b/gi, '')
+    .trim();
+  if (language === 'bn') {
+    return MEMBER_NAME_BN_MAP[cleaned.toLowerCase()] || cleaned;
+  }
+  return MEMBER_NAME_EN_FROM_BN[cleaned] || cleaned;
+}
+
+export function localizeDesignation(designation: string | undefined | null, language: Language): string {
+  const key = (designation || 'GENERAL_MEMBER').trim().toUpperCase();
+  if (language === 'bn') {
+    return bangla[key] || bangla[designation || ''] || translateText(DESIGNATION_EN_MAP[key] || designation || 'General Member', 'bn');
+  }
+  return DESIGNATION_EN_MAP[key] || translateText(designation || 'General Member', 'en');
 }

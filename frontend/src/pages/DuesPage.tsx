@@ -13,6 +13,7 @@ import {
 import { apiRequest } from '../services/api';
 import { usePreferences } from '../context/PreferencesContext';
 import { ModuleGuide } from '../components/ModuleGuide';
+import { localizeMemberName } from '../i18n/translations';
 import { ModuleHeader } from '../components/ModuleHeader';
 import { TableScrollControls } from '../components/TableScrollControls';
 import { formatMoney as money } from '../utils/formatters';
@@ -145,7 +146,7 @@ function generateAllDuesSummaryText(rows: DueRow[], totalSum: number): string {
 }
 
 export const DuesPage: React.FC = () => {
-  const { t } = usePreferences();
+  const { t, language } = usePreferences();
   const [data, setData] = useState<Dues | null>(null);
   const [year, setYear] = useState('ALL');
   const [month, setMonth] = useState('ALL');
@@ -420,7 +421,7 @@ export const DuesPage: React.FC = () => {
                     </td>
                     <td>
                       <div className="flex flex-col">
-                        <strong className="text-white font-semibold">{row.member.name}</strong>
+                        <strong className="text-white font-semibold">{localizeMemberName(row.member.name, language)}</strong>
                         <div className="flex items-center gap-2 text-xs text-gray-400 mt-0.5">
                           <span className="font-mono text-blue-300">{row.member.memberId}</span>
                           {row.member.phone && (
@@ -622,7 +623,7 @@ export const DuesPage: React.FC = () => {
             <div className="p-5 border-b border-white/10 flex justify-between items-center">
               <div>
                 <h2 className="font-bold text-white text-lg flex items-center gap-2">
-                  <span>{selected.member.name}</span>
+                  <span>{localizeMemberName(selected.member.name, language)}</span>
                   <span className="text-xs font-mono font-normal text-blue-400 bg-blue-950/60 border border-blue-500/30 px-2 py-0.5 rounded">
                     {selected.member.memberId}
                   </span>

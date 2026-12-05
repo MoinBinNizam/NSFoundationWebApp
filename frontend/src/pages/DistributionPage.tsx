@@ -6,6 +6,7 @@ import { groupCustodyAccounts } from '../utils/custodyUtils';
 import { TableScrollControls } from '../components/TableScrollControls';
 import { ModuleHeader } from '../components/ModuleHeader';
 import { ModuleGuide } from '../components/ModuleGuide';
+import { localizeMemberName } from '../i18n/translations';
 import { formatMoney as money } from '../utils/formatters';
 import {
   PieChart,
@@ -112,7 +113,7 @@ interface DistributionBatchItem {
 export const DistributionPage: React.FC = () => {
   const distPreviewTableRef = useRef<HTMLDivElement>(null);
   const { user } = useAuth();
-  const { t } = usePreferences();
+  const { t, language } = usePreferences();
   const isSuperAdmin = user?.role === 'SUPER_ADMIN';
   const isAuthorizedStaff =
     user?.role === 'SUPER_ADMIN' || user?.role === 'ADMIN' || user?.role === 'ACCOUNTANT';
@@ -759,7 +760,7 @@ export const DistributionPage: React.FC = () => {
                         paginatedAllocations.map((item) => (
                           <tr key={item.memberId} className="hover:bg-white/[0.02]">
                             <td className="font-bold text-blue-400">{item.memberCode}</td>
-                            <td className="font-semibold text-white">{item.memberName}</td>
+                            <td className="font-semibold text-white">{localizeMemberName(item.memberName, language)}</td>
                             <td className="text-right font-extrabold text-white">
                               {item.finalShares}
                             </td>
@@ -1007,7 +1008,7 @@ export const DistributionPage: React.FC = () => {
                       {batchDetails.distributions.map((d) => (
                         <tr key={d.memberId} className="hover:bg-white/[0.02]">
                           <td className="font-bold text-blue-400">{d.memberCode}</td>
-                          <td className="font-semibold text-white">{d.memberName}</td>
+                          <td className="font-semibold text-white">{localizeMemberName(d.memberName, language)}</td>
                           <td className="text-right font-extrabold text-white">{d.finalShares}</td>
                           <td className="text-right text-gray-400">
                             {(d.shareRatio * 100).toFixed(2)}%

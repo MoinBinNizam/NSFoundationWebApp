@@ -5,6 +5,7 @@ import { usePreferences } from '../context/PreferencesContext';
 import { TableScrollControls } from '../components/TableScrollControls';
 import { ModuleHeader } from '../components/ModuleHeader';
 import { ModuleGuide } from '../components/ModuleGuide';
+import { localizeMemberName } from '../i18n/translations';
 import { formatMoney as taka } from '../utils/formatters';
 import {
   PieChart,
@@ -93,7 +94,7 @@ interface ShareStats {
 
 export const SharesPage: React.FC<{ initialTab?: 'positions' | 'dues' | 'annual' }> = ({ initialTab = 'positions' }) => {
   const { user, canAccess } = useAuth();
-  const { t } = usePreferences();
+  const { t, language } = usePreferences();
   const [activeTab, setActiveTab] = useState<'positions' | 'dues' | 'annual'>(initialTab);
 
   // Stats
@@ -598,7 +599,7 @@ export const SharesPage: React.FC<{ initialTab?: 'positions' | 'dues' | 'annual'
                             {m.memberId}
                           </span>
                           <div>
-                            <p className="font-semibold text-white text-sm">{m.name}</p>
+                            <p className="font-semibold text-white text-sm">{localizeMemberName(m.name, language)}</p>
                             <p className="text-xs text-gray-400">{m.phone}</p>
                           </div>
                         </div>
@@ -724,7 +725,7 @@ export const SharesPage: React.FC<{ initialTab?: 'positions' | 'dues' | 'annual'
                 ) : (
                   dues.rows.map((row) => <tr key={row._id} className="hover:bg-white/[0.02] transition-colors">
                     <td className="font-mono text-xs text-blue-300">{row.month || t('Cash-out balance')}</td>
-                    <td><p className="font-semibold text-white text-sm">{row.member.name}</p><span className="font-mono text-xs text-gray-400">{row.member.memberId}</span></td>
+                    <td><p className="font-semibold text-white text-sm">{localizeMemberName(row.member.name, language)}</p><span className="font-mono text-xs text-gray-400">{row.member.memberId}</span></td>
                     <td>{row.shareCount || '—'}</td><td className="font-semibold text-blue-200">{taka(row.principalDue)}</td><td className="font-semibold text-amber-200">{taka(row.penaltyDue)}</td><td className="font-semibold text-fuchsia-200">{taka(row.cashoutDue)}</td><td className="font-extrabold text-rose-200">{taka(row.totalDue)}</td>
                   </tr>)
                 )}
@@ -913,7 +914,7 @@ export const SharesPage: React.FC<{ initialTab?: 'positions' | 'dues' | 'annual'
                           <span className="font-mono font-bold text-xs text-blue-400">
                             {ya.memberId?.memberId}
                           </span>
-                          <span className="font-semibold text-white text-sm">{ya.memberId?.name}</span>
+                          <span className="font-semibold text-white text-sm">{localizeMemberName(ya.memberId?.name, language)}</span>
                         </div>
                       </td>
                       <td>
@@ -1080,7 +1081,7 @@ export const SharesPage: React.FC<{ initialTab?: 'positions' | 'dues' | 'annual'
                 >
                   {membersShares.map((m) => (
                     <option key={m._id} value={m._id}>
-                      {m.memberId} — {m.name} ({t('Current Shares')}: {m.currentShares})
+                      {m.memberId} — {localizeMemberName(m.name, language)} ({t('Current Shares')}: {m.currentShares})
                     </option>
                   ))}
                 </select>
@@ -1205,7 +1206,7 @@ export const SharesPage: React.FC<{ initialTab?: 'positions' | 'dues' | 'annual'
                 >
                   {membersShares.map((m) => (
                     <option key={m._id} value={m._id}>
-                      {m.memberId} — {m.name} ({t('Current Shares')}: {m.currentShares})
+                      {m.memberId} — {localizeMemberName(m.name, language)} ({t('Current Shares')}: {m.currentShares})
                     </option>
                   ))}
                 </select>
@@ -1222,7 +1223,7 @@ export const SharesPage: React.FC<{ initialTab?: 'positions' | 'dues' | 'annual'
                     .filter((m) => m._id !== transferData.fromMemberId && m.status !== 'DROPPED')
                     .map((m) => (
                       <option key={m._id} value={m._id}>
-                        {m.memberId} — {m.name} ({t('Current Shares')}: {m.currentShares})
+                        {m.memberId} — {localizeMemberName(m.name, language)} ({t('Current Shares')}: {m.currentShares})
                       </option>
                     ))}
                 </select>
@@ -1321,7 +1322,7 @@ export const SharesPage: React.FC<{ initialTab?: 'positions' | 'dues' | 'annual'
                   <option value="ALL">-- {t('All Members')} ({reconcileData.year}) --</option>
                   {membersShares.map((m) => (
                     <option key={m._id} value={m._id}>
-                      {m.memberId} — {m.name} ({t('Shares')}: {m.currentShares})
+                      {m.memberId} — {localizeMemberName(m.name, language)} ({t('Shares')}: {m.currentShares})
                     </option>
                   ))}
                 </select>

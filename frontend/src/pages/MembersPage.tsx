@@ -5,6 +5,7 @@ import { usePreferences } from '../context/PreferencesContext';
 import { useLogo } from '../context/LogoContext';
 import { ModuleGuide } from '../components/ModuleGuide';
 import { ModuleHeader } from '../components/ModuleHeader';
+import { localizeMemberName, localizeDesignation } from '../i18n/translations';
 import { BrandLogo } from '../components/BrandLogo';
 import { TableScrollControls } from '../components/TableScrollControls';
 import {
@@ -1442,7 +1443,7 @@ export const MembersPage: React.FC = () => {
           </div>
           {user?.designation && (
             <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 border border-amber-500/30 text-amber-300 uppercase">
-              {user.designation}
+              {localizeDesignation(user.designation, language)}
             </span>
           )}
         </div>
@@ -1769,7 +1770,7 @@ export const MembersPage: React.FC = () => {
                         <td>
                           <div>
                             <div className="flex items-center gap-2 flex-wrap">
-                              <p className="font-semibold text-white text-sm whitespace-nowrap">{m.name}</p>
+                              <p className="font-semibold text-white text-sm whitespace-nowrap">{localizeMemberName(m.name, language)}</p>
                               {m.designation && m.designation !== 'GENERAL_MEMBER' && (
                                 <span
                                   className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border ${
@@ -1777,7 +1778,7 @@ export const MembersPage: React.FC = () => {
                                     'bg-blue-500/15 text-blue-300 border-blue-500/30'
                                   }`}
                                 >
-                                  {t(DESIGNATION_CONFIG[m.designation]?.label || m.designation)}
+                                  {localizeDesignation(m.designation, language)}
                                 </span>
                               )}
                             </div>
@@ -2017,7 +2018,7 @@ export const MembersPage: React.FC = () => {
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-1.5 flex-wrap">
                             <h3 className="text-sm font-extrabold text-white truncate">
-                              {member?.name || t('Unassigned')}
+                              {member?.name ? localizeMemberName(member.name, language) : t('Unassigned')}
                             </h3>
                             {member?.memberId && (
                               <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-slate-800 text-slate-300 border border-slate-700">
@@ -3381,11 +3382,7 @@ export const MembersPage: React.FC = () => {
                     'bg-gray-500/20 text-gray-300'
                   }`}
                 >
-                  {t(
-                    DESIGNATION_CONFIG[selectedMember.designation || 'GENERAL_MEMBER']?.label ||
-                      selectedMember.designation ||
-                      'General Member'
-                  )}
+                  {localizeDesignation(selectedMember.designation, language)}
                 </span>
               </div>
 
@@ -3867,7 +3864,7 @@ export const MembersPage: React.FC = () => {
                     .filter((m) => m.status === 'ACTIVE')
                     .map((m) => (
                     <option key={m._id} value={m._id}>
-                      {m.memberId} — {m.name} ({m.phone}) {m.designation && m.designation !== 'GENERAL_MEMBER' ? `• [${t(m.designation)}]` : ''}
+                      {m.memberId} — {localizeMemberName(m.name, language)} ({m.phone}) {m.designation && m.designation !== 'GENERAL_MEMBER' ? `• [${localizeDesignation(m.designation, language)}]` : ''}
                     </option>
                   ))}
                 </select>
@@ -3894,7 +3891,7 @@ export const MembersPage: React.FC = () => {
                           {selected.shareCount} {t('Shares')}
                         </span>
                         <div className="text-[10px] text-gray-400">
-                          {t(DESIGNATION_CONFIG[selected.designation || 'GENERAL_MEMBER']?.label || selected.designation || 'General Member')}
+                          {localizeDesignation(selected.designation, language)}
                         </div>
                       </div>
                     </div>
@@ -4111,7 +4108,7 @@ export const MembersPage: React.FC = () => {
                     .filter((m) => m.status === 'ACTIVE')
                     .map((m) => (
                     <option key={m._id} value={m._id}>
-                      {m.memberId} — {m.name} ({m.phone}) {m.designation && m.designation !== 'GENERAL_MEMBER' ? `• [${t(m.designation)}]` : ''}
+                      {m.memberId} — {localizeMemberName(m.name, language)} ({m.phone}) {m.designation && m.designation !== 'GENERAL_MEMBER' ? `• [${localizeDesignation(m.designation, language)}]` : ''}
                     </option>
                   ))}
                 </select>
@@ -4138,7 +4135,7 @@ export const MembersPage: React.FC = () => {
                           {selected.shareCount} {t('Shares')}
                         </span>
                         <div className="text-[10px] text-gray-400">
-                          {t(DESIGNATION_CONFIG[selected.designation || 'GENERAL_MEMBER']?.label || selected.designation || 'General Member')}
+                          {localizeDesignation(selected.designation, language)}
                         </div>
                       </div>
                     </div>

@@ -4,6 +4,7 @@ import { ArrowRight, Users } from 'lucide-react';
 import { apiRequest } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
+import { localizeMemberName } from '../i18n/translations';
 
 export interface GoverningBodyMemberItem {
   _id: string;
@@ -19,33 +20,7 @@ export interface GoverningBodyMemberItem {
   } | null;
 }
 
-const BN_NAME_MAP: Record<string, string> = {
-  'salah uddin shuvo': 'সালাহ উদ্দিন শুভ',
-  'salahuddin shuvo': 'সালাহ উদ্দিন শুভ',
-  'safiqul islam': 'শফিকুল ইসলাম',
-  'moin uddin': 'মঈন উদ্দীন',
-  'nurul amin samrat': 'নুরুল আমিন সম্রাট',
-  'nurul islam samrat': 'নুরুল আমিন সম্রাট',
-  'nayem islam': 'নাঈম ইসলাম',
-  'abdul hannan khan': 'আব্দুল হান্নান খান',
-};
-
-function cleanMemberName(rawName: string | undefined | null): string {
-  if (!rawName) return '';
-  return rawName
-    .replace(/\s*-\s*(Director|President|Accountant|Asst\.?\s*Acc|GS|Convener)\b/gi, '')
-    .trim();
-}
-
-function localizeMemberName(rawName: string | undefined | null, language: 'bn' | 'en'): string {
-  const cleaned = cleanMemberName(rawName);
-  if (!cleaned) return '';
-  if (language === 'bn') {
-    const mapped = BN_NAME_MAP[cleaned.toLowerCase()];
-    if (mapped) return mapped;
-  }
-  return cleaned;
-}
+// Member name localization is shared via ../i18n/translations
 
 const FALLBACK_BOARD: GoverningBodyMemberItem[] = [
   { _id: 'fb-1', role: 'DIRECTOR', titleEn: 'Director / Advisor', titleBn: 'পরিচালক (Director)', status: 'ACTIVE', order: 1, memberId: { _id: 'fb-m1', memberId: 'NSF001', name: 'Salah Uddin Shuvo' } },

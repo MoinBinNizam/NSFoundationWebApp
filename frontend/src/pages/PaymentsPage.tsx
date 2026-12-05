@@ -6,6 +6,7 @@ import { useLogo } from '../context/LogoContext';
 import { BrandLogo } from '../components/BrandLogo';
 import { ModuleGuide } from '../components/ModuleGuide';
 import { ModuleHeader } from '../components/ModuleHeader';
+import { localizeMemberName, localizeDesignation } from '../i18n/translations';
 import { TableScrollControls } from '../components/TableScrollControls';
 import { GoverningBodyStructureSection } from '../components/GoverningBodyStructureSection';
 import { formatMoney } from '../utils/formatters';
@@ -1216,7 +1217,7 @@ export const PaymentsPage: React.FC = () => {
           </div>
           {user?.designation && (
             <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 border border-amber-500/30 text-amber-300 uppercase">
-              {user.designation}
+              {localizeDesignation(user.designation, language)}
             </span>
           )}
         </div>
@@ -2121,12 +2122,12 @@ export const PaymentsPage: React.FC = () => {
                     <option value="">{t('All Members')}</option>
                     {selectedMemberSummary?.member && !membersList.some((m) => m._id === selectedMemberSummary.member._id || m.memberId === selectedMemberSummary.member.memberId) && (
                       <option value={selectedMemberSummary.member._id || selectedMemberSummary.member.memberId}>
-                        {selectedMemberSummary.member.memberId} — {selectedMemberSummary.member.name}
+                        {selectedMemberSummary.member.memberId} — {localizeMemberName(selectedMemberSummary.member.name, language)}
                       </option>
                     )}
                     {membersList.map((m) => (
                       <option key={m._id} value={m._id}>
-                        {m.memberId} — {m.name}
+                        {m.memberId} — {localizeMemberName(m.name, language)}
                       </option>
                     ))}
                   </select>
@@ -2461,7 +2462,7 @@ export const PaymentsPage: React.FC = () => {
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <h3 className="text-lg font-bold text-white">{selectedMemberSummary.member.name}</h3>
+                      <h3 className="text-lg font-bold text-white">{localizeMemberName(selectedMemberSummary.member.name, language)}</h3>
                       <span className="badge badge-active text-xs">{selectedMemberSummary.member.status || 'ACTIVE'}</span>
                     </div>
                     <p className="text-xs text-gray-400">
@@ -2788,7 +2789,7 @@ export const PaymentsPage: React.FC = () => {
                           title={t('View financial summary for this member')}
                         >
                           <p className="font-semibold text-white text-sm group-hover:text-blue-400 transition underline-offset-2 group-hover:underline">
-                            {p.memberId?.name || 'Unknown'}
+                            {p.memberId?.name ? localizeMemberName(p.memberId.name, language) : t('Unknown')}
                           </p>
                           <span className="text-[11px] text-gray-400 font-mono group-hover:text-blue-300">
                             {p.memberId?.memberId}
@@ -3107,7 +3108,7 @@ export const PaymentsPage: React.FC = () => {
                   <option value="">{language === 'bn' ? '-- সদস্য নির্বাচন করুন --' : '-- Choose Member --'}</option>
                   {membersList.map((m) => (
                     <option key={m._id} value={m._id}>
-                      {m.memberId} - {m.name} ({m.shareCount || 1} {language === 'bn' ? 'টি শেয়ার' : ((m.shareCount || 1) === 1 ? 'share' : 'shares')} · ৳{((m.shareCount || 1) * 500).toLocaleString()}{language === 'bn' ? '/মাস' : '/mo'})
+                      {m.memberId} - {localizeMemberName(m.name, language)} ({m.shareCount || 1} {language === 'bn' ? 'টি শেয়ার' : ((m.shareCount || 1) === 1 ? 'share' : 'shares')} · ৳{((m.shareCount || 1) * 500).toLocaleString()}{language === 'bn' ? '/মাস' : '/mo'})
                     </option>
                   ))}
                 </select>
@@ -3640,7 +3641,7 @@ export const PaymentsPage: React.FC = () => {
                     Member Details
                   </span>
                   <p className="font-bold text-white text-sm">
-                    {selectedReceipt.payment.memberId?.name}
+                    {localizeMemberName(selectedReceipt.payment.memberId?.name, language)}
                   </p>
                   <p className="text-gray-400 font-mono">
                     ID: {selectedReceipt.payment.memberId?.memberId}
