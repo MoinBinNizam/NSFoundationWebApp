@@ -158,7 +158,10 @@ export const DocumentsPage: React.FC = () => {
           const salah = list.find((m) => (m.memberId === 'NSF001' || /salah/i.test(m.name)) && m.status !== 'DROPPED');
           setSelectedMemberId(salah?._id || list[0]._id);
         }
-        const sig = sigRes?.data?.signatureImage || sigRes?.data?.signature;
+        const sig =
+          user?.accountantType === 'ASSISTANT'
+            ? (user?.signatureImage || null)
+            : (user?.signatureImage || sigRes?.data?.signatureImage || sigRes?.data?.signature);
         if (sig) setAccountantSignature(sig);
       } catch (err: unknown) {
         if (mounted) console.error('Error loading members for statements:', err);

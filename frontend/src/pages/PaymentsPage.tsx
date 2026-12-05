@@ -124,7 +124,13 @@ const receiptAmountInWords = (value: number) => {
 
 /** A deliberately small, standalone document: it avoids printing the full React
  * application and is constrained to one A4 sheet for fast print/download. */
-function createReceiptDocument(payment: PaymentItem, allocations: AllocationItem[], logo: string | null, signatureImage?: string | null) {
+function createReceiptDocument(
+  payment: PaymentItem,
+  allocations: AllocationItem[],
+  logo: string | null,
+  signatureImage?: string | null,
+  signerLabel: string = 'Authorized Accountant'
+) {
   const displayedAllocations = allocations.slice(0, 12);
   const allocationRows = displayedAllocations.map((allocation) => `
     <tr><td>${receiptValue(receiptPeriod(allocation.targetMonth))}</td><td>${receiptValue(allocation.allocationType)}</td><td class="amount">${receiptMoney(allocation.amount)}</td></tr>`).join('');
@@ -159,8 +165,8 @@ function createReceiptDocument(payment: PaymentItem, allocations: AllocationItem
       </div>
       <div style="display: flex; gap: 8mm; align-items: flex-end;">
         <div style="text-align: center; min-width: 38mm;">
-          ${signatureImage ? `<img src="${signatureImage}" alt="Authorized Accountant Signature" style="max-height: 36px; max-width: 120px; display: block; margin: 0 auto 3px;" />` : '<div style="height: 36px;"></div>'}
-          <div style="border-top: 1px solid #94a3b8; padding-top: 3px; font-weight: 600;">Authorized Accountant</div>
+          ${signatureImage ? `<img src="${signatureImage}" alt="${receiptValue(signerLabel)} Signature" style="max-height: 36px; max-width: 120px; display: block; margin: 0 auto 3px;" />` : '<div style="height: 36px;"></div>'}
+          <div style="border-top: 1px solid #94a3b8; padding-top: 3px; font-weight: 600;">${receiptValue(signerLabel)}</div>
         </div>
         <div style="text-align: center; min-width: 38mm;">
           <div style="height: 36px;"></div>
@@ -341,6 +347,9 @@ export const PaymentsPage: React.FC = () => {
   const canEdit = canAccess('PAYMENTS', 'edit');
   const isAdmin = (user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN') && canEdit;
   const isScopedAccountant = user?.role === 'ACCOUNTANT' && (user?.accountantType === 'PRIMARY' || user?.accountantType === 'ASSISTANT');
+  const isAssistantUser = user?.accountantType === 'ASSISTANT';
+  const isOwnCustodyHolder = (holder?: { _id: string; accountantType?: string } | null) =>
+    Boolean(holder && (holder._id === user?.id || (user?.accountantType && holder.accountantType === user.accountantType)));
 
   // Active Top-level Tab
   const [activeTab, setActiveTab] = useState<'analytics' | 'ledger' | 'rules' | 'ocr'>('analytics');
@@ -636,8 +645,14 @@ export const PaymentsPage: React.FC = () => {
     setLedgerPage(1);
   };
 
-  // Load official accountant signature
+  // Load official accountant signature (Assistant Accountant uses their own signature; Primary/Admin falls back to global signature)
   useEffect(() => {
+    if (isAssistantUser) {
+      const ownSig = user?.signatureImage || null;
+      setAccountantSignature(ownSig);
+      setSignaturePreview(ownSig);
+      return;
+    }
     apiRequest<{ signature?: string; signatureImage?: string }>('/settings/accountant-signature')
       .then((res) => {
         const sig = res.data?.signatureImage || res.data?.signature;
@@ -647,14 +662,14 @@ export const PaymentsPage: React.FC = () => {
         }
       })
       .catch(() => {});
-  }, []);
+  }, [isAssistantUser, user?.signatureImage]);
 
   useEffect(() => {
-    if (user?.signatureImage && !accountantSignature) {
+    if (user?.signatureImage && (!accountantSignature || isAssistantUser)) {
       setAccountantSignature(user.signatureImage);
       setSignaturePreview(user.signatureImage);
     }
-  }, [user?.signatureImage, accountantSignature]);
+  }, [user?.signatureImage, accountantSignature, isAssistantUser]);
 
   const handleSignatureFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -978,8 +993,16 @@ export const PaymentsPage: React.FC = () => {
     // the preview. This window contains only the A4 receipt, never the app shell.
     const printWindow = window.open('', '_blank', 'popup,width=860,height=1000');
     if (!printWindow) return;
+    const isAssistantReceipt =
+      isAssistantUser ||
+      selectedReceipt.payment.receiverId?.accountantType === 'ASSISTANT' ||
+      (selectedReceipt.payment.receiverId?.name || '').toLowerCase().includes('samrat');
+    const signerLabel = isAssistantReceipt ? 'Assistant Accountant' : 'Authorized Accountant';
+    const effectiveSig = isAssistantUser
+      ? (user?.signatureImage || accountantSignature)
+      : (accountantSignature || user?.signatureImage);
     printWindow.document.open();
-    printWindow.document.write(createReceiptDocument(selectedReceipt.payment, selectedReceipt.allocations, logo, accountantSignature || user?.signatureImage));
+    printWindow.document.write(createReceiptDocument(selectedReceipt.payment, selectedReceipt.allocations, logo, effectiveSig, signerLabel));
     printWindow.document.close();
     printWindow.focus();
     printWindow.requestAnimationFrame(() => printWindow.print());
@@ -1067,7 +1090,14 @@ export const PaymentsPage: React.FC = () => {
     text(`Custody: ${payment.custodyAccountId?.name || ''}`, 90, 1570, '19px Arial', '#475569');
     text('Verified deposit', 90, 1610, 'bold 19px Arial', '#166534');
 
-    const effectiveSig = accountantSignature || user?.signatureImage;
+    const isAssistantReceipt =
+      isAssistantUser ||
+      payment.receiverId?.accountantType === 'ASSISTANT' ||
+      (payment.receiverId?.name || '').toLowerCase().includes('samrat');
+    const signerLabel = isAssistantReceipt ? 'Assistant Accountant' : 'Authorized Accountant';
+    const effectiveSig = isAssistantUser
+      ? (user?.signatureImage || accountantSignature)
+      : (accountantSignature || user?.signatureImage);
     if (effectiveSig) {
       try {
         const sigImage = new Image();
@@ -1088,7 +1118,7 @@ export const PaymentsPage: React.FC = () => {
         // Ignore signature image load failure
       }
     }
-    text('Authorized Accountant: __________________', 320, 1610, '19px Arial', '#475569');
+    text(`${signerLabel}: __________________`, 320, 1610, '19px Arial', '#475569');
     text('Member signature: ______________________', 750, 1610, '19px Arial', '#475569');
     canvas.toBlob((blob) => {
       if (!blob) return;
@@ -1314,7 +1344,11 @@ export const PaymentsPage: React.FC = () => {
                   title={t('Add or update official accountant signature for reports and invoices')}
                 >
                   <FileSignature size={16} className={accountantSignature ? 'text-emerald-400' : 'text-gray-400'} />
-                  <span>{accountantSignature ? t('Accountant Signature') : t('Add Signature')}</span>
+                  <span>
+                    {isAssistantUser
+                      ? (accountantSignature ? t('Assistant Accountant Signature') : t('Add Assistant Signature'))
+                      : (accountantSignature ? t('Accountant Signature') : t('Add Signature'))}
+                  </span>
                 </button>
               )}
             </>
@@ -1596,7 +1630,7 @@ export const PaymentsPage: React.FC = () => {
                 <select
                   aria-label={t('Receiver:')}
                   className="form-select text-xs py-1.5 px-3 min-w-[140px]"
-                  value={isScopedAccountant && user?.id ? user.id : accountantFilter}
+                  value={isScopedAccountant ? (custodyAccounts.find((c) => isOwnCustodyHolder(c.holderId))?.holderId?._id || user?.id || '') : accountantFilter}
                   onChange={(e) => setAccountantFilter(e.target.value)}
                   disabled={isScopedAccountant}
                 >
@@ -1604,7 +1638,7 @@ export const PaymentsPage: React.FC = () => {
                     <option value="ALL">{t('All Accountants (Admin)')}</option>
                   )}
                   {custodyAccounts
-                    .filter((c) => c.holderId && (!isScopedAccountant || c.holderId._id === user?.id))
+                    .filter((c) => c.holderId && (!isScopedAccountant || isOwnCustodyHolder(c.holderId)))
                     .map((c) => c.holderId!)
                     .filter((v, i, a) => a.findIndex((t) => t._id === v._id) === i)
                     .map((acc) => (
@@ -3166,7 +3200,7 @@ export const PaymentsPage: React.FC = () => {
                     required
                     disabled={isScopedAccountant}
                     className="form-select disabled:opacity-75"
-                    value={isScopedAccountant && user?.id ? user.id : formData.receiverId}
+                    value={isScopedAccountant ? (custodyAccounts.find((c) => isOwnCustodyHolder(c.holderId))?.holderId?._id || formData.receiverId) : formData.receiverId}
                     onChange={(e) => {
                       const newReceiverId = e.target.value;
                       const accs = custodyAccounts.filter(
@@ -3183,7 +3217,7 @@ export const PaymentsPage: React.FC = () => {
                     }}
                   >
                     {custodyAccounts
-                      .filter((c) => c.holderId && (!isScopedAccountant || c.holderId._id === user?.id))
+                      .filter((c) => c.holderId && (!isScopedAccountant || isOwnCustodyHolder(c.holderId)))
                       .map((c) => c.holderId!)
                       .filter((v, i, a) => a.findIndex((t) => t._id === v._id) === i)
                       .sort((a, b) => {
@@ -3761,9 +3795,29 @@ export const PaymentsPage: React.FC = () => {
                   VERIFIED DEPOSIT
                 </span>
               </div>
-              <div className="receipt-signatures hidden">
-                <div>Handling officer / Assistant Accountant signature</div>
-                <div>Member signature</div>
+              <div className="receipt-signatures pt-4 mt-2 border-t border-white/10 grid grid-cols-2 gap-4 text-center text-xs text-gray-400">
+                <div className="flex flex-col items-center justify-end">
+                  {(isAssistantUser ? (user?.signatureImage || accountantSignature) : (accountantSignature || user?.signatureImage)) ? (
+                    <img
+                      src={(isAssistantUser ? (user?.signatureImage || accountantSignature) : (accountantSignature || user?.signatureImage)) || ''}
+                      alt={isAssistantUser ? t('Assistant Accountant Signature') : t('Accountant Signature')}
+                      className="max-h-10 max-w-[130px] object-contain mb-1.5 bg-white/95 rounded px-2 py-0.5"
+                    />
+                  ) : (
+                    <div className="h-10" />
+                  )}
+                  <div className="w-full border-t border-white/15 pt-1.5 font-semibold text-gray-300">
+                    {isAssistantUser || selectedReceipt.payment.receiverId?.accountantType === 'ASSISTANT'
+                      ? t('Assistant Accountant')
+                      : t('Authorized Accountant')}
+                  </div>
+                </div>
+                <div className="flex flex-col items-center justify-end">
+                  <div className="h-10" />
+                  <div className="w-full border-t border-white/15 pt-1.5">
+                    {t('Member signature')}
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -3999,7 +4053,9 @@ export const PaymentsPage: React.FC = () => {
               <div className="flex items-center gap-2">
                 <FileSignature className="text-blue-400" size={20} />
                 <h3 className="text-base font-bold text-white">
-                  {t('Official Accountant Signature')}
+                  {isAssistantUser
+                    ? t('Official Assistant Accountant Signature')
+                    : t('Official Accountant Signature')}
                 </h3>
               </div>
               <button
@@ -4113,7 +4169,9 @@ export const PaymentsPage: React.FC = () => {
                   {t('Remove Accountant Signature?')}
                 </h3>
                 <p className="text-xs font-mono text-rose-300 mt-1">
-                  {t('Official Accountant Signature')}
+                  {isAssistantUser
+                    ? t('Official Assistant Accountant Signature')
+                    : t('Official Accountant Signature')}
                 </p>
               </div>
             </div>

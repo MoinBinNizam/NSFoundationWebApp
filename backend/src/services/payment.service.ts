@@ -964,9 +964,17 @@ export class PaymentService {
       status: { $ne: PaymentStatus.CANCELLED },
     };
 
-    // Receiver / Accountant filter
+    // Receiver / Accountant filter (supports comma-separated IDs for multi-account Primary Accountant)
     if (filters.receiverId && filters.receiverId !== 'ALL') {
-      matchQuery.receiverId = new mongoose.Types.ObjectId(filters.receiverId);
+      const ids = String(filters.receiverId)
+        .split(',')
+        .map((s) => s.trim())
+        .filter((s) => mongoose.Types.ObjectId.isValid(s));
+      if (ids.length === 1) {
+        matchQuery.receiverId = new mongoose.Types.ObjectId(ids[0]);
+      } else if (ids.length > 1) {
+        matchQuery.receiverId = { $in: ids.map((id) => new mongoose.Types.ObjectId(id)) };
+      }
     }
 
     // Payment method filter
@@ -1350,7 +1358,15 @@ export class PaymentService {
     }
 
     if (query.receiverId && query.receiverId !== 'ALL') {
-      andConditions.push({ receiverId: query.receiverId });
+      const ids = String(query.receiverId)
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+      if (ids.length === 1) {
+        andConditions.push({ receiverId: ids[0] });
+      } else if (ids.length > 1) {
+        andConditions.push({ receiverId: { $in: ids } });
+      }
     }
 
     if (query.paymentMethod && query.paymentMethod !== 'ALL') {

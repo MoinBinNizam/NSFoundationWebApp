@@ -128,6 +128,18 @@ export function isScopedAccountant(user?: IUser | null): boolean {
 }
 
 /**
+ * Returns all User IDs matching the scoped accountant's accountantType (e.g. PRIMARY or ASSISTANT)
+ * so dedicated Accountant demo/role accounts share custody & collection visibility with their designated custodian.
+ */
+export async function getScopedAccountantHolderIds(user?: IUser | null): Promise<string[]> {
+  if (!isScopedAccountant(user) || !user) return [];
+  const matching = await User.find({ accountantType: user.accountantType }).select('_id').lean();
+  const ids = new Set<string>(matching.map((u) => String(u._id)));
+  ids.add(String((user as unknown as { _id: unknown })._id));
+  return Array.from(ids);
+}
+
+/**
  * Investment data and operations are reserved for organization administrators
  * and the designated primary accountant (Moin). This is deliberately separate
  * from general accountant permissions so the assistant accountant cannot gain

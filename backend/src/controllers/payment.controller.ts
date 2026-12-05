@@ -5,7 +5,7 @@ import { GatewayRate } from '../models/GatewayRate.js';
 import { Member } from '../models/Member.js';
 import { IUser } from '../types/models.js';
 import { createError } from '../middlewares/error.js';
-import { isScopedAccountant } from '../middlewares/auth.js';
+import { isScopedAccountant, getScopedAccountantHolderIds } from '../middlewares/auth.js';
 
 import { ShareHistory } from '../models/ShareHistory.js';
 import { getMonthlyShareValue } from '../services/settings.service.js';
@@ -111,16 +111,15 @@ export class PaymentController {
 
       const actingUser = req.user!;
       const scoped = isScopedAccountant(actingUser);
-      // Receiver defaults to acting user if not specified by admin; scoped accountants can only collect into their own custody
-      const finalReceiverId = scoped
-        ? String((actingUser as unknown as { _id: string })._id)
-        : (receiverId || (actingUser as unknown as { _id: string })._id);
+      let finalReceiverId = receiverId || String((actingUser as unknown as { _id: string })._id);
 
       if (scoped) {
+        const holderIds = await getScopedAccountantHolderIds(actingUser);
         const acc = await CustodyAccount.findById(custodyAccountId).select('holderId').lean();
-        if (!acc || String(acc.holderId) !== finalReceiverId) {
+        if (!acc || !holderIds.includes(String(acc.holderId))) {
           return next(createError('Forbidden: Accountants can only record collections into their own custody accounts.', 403));
         }
+        finalReceiverId = String(acc.holderId);
       }
 
       const result = await PaymentService.recordPayment(
@@ -172,15 +171,18 @@ export class PaymentController {
       }
       const scoped = isScopedAccountant(req.user);
       const userIdStr = String((req.user as any)._id);
+      let scopedReceiverId = userIdStr;
       if (scoped) {
+        const holderIds = await getScopedAccountantHolderIds(req.user);
         const acc = await CustodyAccount.findById(req.body.custodyAccountId).select('holderId').lean();
-        if (!acc || String(acc.holderId) !== userIdStr) {
+        if (!acc || !holderIds.includes(String(acc.holderId))) {
           return next(createError('Forbidden: Accountants can only assign replacements to their own custody accounts.', 403));
         }
+        scopedReceiverId = String(acc.holderId);
       }
       const result = await PaymentService.replacePayment(req.params.id, {
         memberId: req.body.memberId,
-        receiverId: scoped ? userIdStr : (req.body.receiverId || userIdStr),
+        receiverId: scoped ? scopedReceiverId : (req.body.receiverId || userIdStr),
         custodyAccountId: req.body.custodyAccountId,
         paymentDate: req.body.paymentDate,
         totalAmount: Number(req.body.totalAmount),
@@ -215,7 +217,7 @@ export class PaymentController {
     try {
       const { page, limit, search, receiverId, paymentMethod, year, month, day, memberId } = req.query;
       const effectiveReceiverId = isScopedAccountant(req.user)
-        ? String((req.user as any)._id)
+        ? (await getScopedAccountantHolderIds(req.user)).join(',')
         : receiverId
         ? String(receiverId)
         : undefined;
@@ -269,7 +271,7 @@ export class PaymentController {
     try {
       const { timeframe, date, receiverId, paymentMethod } = req.query;
       const effectiveReceiverId = isScopedAccountant(req.user)
-        ? String((req.user as any)._id)
+        ? (await getScopedAccountantHolderIds(req.user)).join(',')
         : receiverId
         ? String(receiverId)
         : undefined;
@@ -310,9 +312,11 @@ export class PaymentController {
     try {
       const { holderId } = req.query;
       const filter: Record<string, unknown> = { isActive: true };
-      const effectiveHolderId = isScopedAccountant(req.user) ? String((req.user as any)._id) : holderId;
-      if (effectiveHolderId) {
-        filter.holderId = effectiveHolderId;
+      if (isScopedAccountant(req.user)) {
+        const holderIds = await getScopedAccountantHolderIds(req.user);
+        filter.holderId = { $in: holderIds };
+      } else if (holderId) {
+        filter.holderId = holderId;
       }
       const accounts = await CustodyAccount.find(filter)
         .populate('holderId', 'name email accountantType')

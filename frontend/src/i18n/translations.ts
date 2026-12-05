@@ -2264,6 +2264,9 @@ export const bangla: Record<string, string> = {
   'Ensure all payment records and share counts are verified first. This will recalculate and update annual share ledgers for all active members.': 'নিশ্চিত করুন যে সকল পেমেন্ট এবং শেয়ার সংখ্যা যাচাই করা হয়েছে। এটি সকল সক্রিয় সদস্যের বার্ষিক শেয়ার লেজার পুনরায় হিসাব ও আপডেট করবে।',
   'Select paying accountant...': 'পরিশোধকারী হিসাবরক্ষক নির্বাচন করুন...',
   'available': 'উপলব্ধ',
+  'Assistant Accountant Signature': 'সহকারী হিসাবরক্ষকের স্বাক্ষর',
+  'Add Assistant Signature': 'সহকারী স্বাক্ষর যোগ করুন',
+  'Official Assistant Accountant Signature': 'সহকারী হিসাবরক্ষকের অফিসিয়াল স্বাক্ষর',
 };
 
 export const englishFromBangla = Object.fromEntries(Object.entries(bangla).map(([english, bengali]) => [bengali, english]));
