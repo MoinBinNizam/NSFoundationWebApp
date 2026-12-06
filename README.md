@@ -1,55 +1,130 @@
 # NS Foundation Cooperative Society Management System
 
-NS Foundation is a full-stack cooperative-finance application for managing members, shares, contributions, accountant custody, investments, expenses, annual governance, distribution, reporting, and controlled document exports.
+> **Full-stack, auditable cooperative-finance platform** built for managing members, share capital, monthly contributions, dual-accountant custody, joint & solo investments, project wallets, operating expenses, annual governance, final distributions, and bilingual (Bangla/English) financial reporting.
 
-The project is designed around auditable financial source records: payments, allocations, custody movements, and their associated audit events are kept separate from rebuildable reporting projections.
+---
 
-## Technology
+## Table of Contents
 
-| Area | Technology |
+1. [Overview & Core Design Principles](#overview--core-design-principles)
+2. [Role-Based Access Control (RBAC) & Data Isolation](#role-based-access-control-rbac--data-isolation)
+3. [Key Modules](#key-modules)
+4. [Technology Stack](#technology-stack)
+5. [Repository Structure](#repository-structure)
+6. [Prerequisites](#prerequisites)
+7. [Local Development Setup](#local-development-setup)
+8. [Environment Variables](#environment-variables)
+9. [Available Scripts](#available-scripts)
+10. [Testing & Verification](#testing--verification)
+11. [Docker & CI/CD](#docker--cicd)
+12. [Security & Financial Integrity](#security--financial-integrity)
+13. [Documentation Index](#documentation-index)
+14. [Troubleshooting](#troubleshooting)
+15. [License](#license)
+
+---
+
+## Overview & Core Design Principles
+
+NS Foundation is engineered around **immutable financial source records** and **strict custody balance conservation**:
+
+- **Append-Only Financial Ledger**: Posted `Payment`, `PaymentAllocation`, `CustodyMovement`, `Expense`, and `AuditLog` records are never silently edited or physically deleted. Corrections use audited **voids, reversals, or compensating entries**.
+- **Derived Custody Balances**: Every custody account balance equals `Total Inflows - Total Outflows` across `CustodyMovement` entries, verified by automated integrity checks.
+- **Bilingual First (Bangla `bn` & English `en`)**: Full UI localization (`frontend/src/i18n/translations.ts`), localized member names/designations, and consistent `৳` (`BDT`) currency formatting (`minimumFractionDigits: 2, maximumFractionDigits: 2`).
+- **Mobile-First Dark UI**: Glassmorphic dark theme (`#0B0F19`) with responsive tables, bottom-sheet modals on `<640px`, and uniform `<ModuleHeader />` + collapsible `<ModuleGuide />` across all modules.
+
+---
+
+## Role-Based Access Control (RBAC) & Data Isolation
+
+Access is enforced **on the server** via JWT authentication, dynamic `ModulePermission` matrices (role-level and per-user `USER:<userId>` overrides), and anti-IDOR ownership scoping:
+
+| Role | Scope & Authority |
 | --- | --- |
-| Frontend | React 18, TypeScript, Vite, Tailwind CSS |
-| Backend | Node.js, Express, TypeScript (100% TypeScript, No Python) |
-| Database | MongoDB with Mongoose |
-| Authentication | JWT bearer tokens, server-side role checks, session version revocation |
-| Testing | Vitest (backend baseline) |
-| Containers | Docker, Docker Compose, Nginx (frontend), MongoDB 8, Redis 7 |
+| **Super Admin (`SUPER_ADMIN`)** | Unrestricted full access across all modules; manages system rules, staff/member role assignments, and dynamic role-wise & user-wise RBAC permissions. |
+| **Primary Accountant (`ACCOUNTANT`, `PRIMARY`)** | Scoped strictly to Primary Accountant collections, custody balances, expenses, and solo/co-funded investments; can verify & approve member deposit slips into Primary custody; views society-wide member dues during collection. |
+| **Assistant Accountant (`ACCOUNTANT`, `ASSISTANT`)** | Scoped strictly to Assistant Accountant collections, custody balances, expenses, and funded investments; uploads & renders their own *Assistant Accountant Signature* on invoices. |
+| **Investment Moderator (`INVESTMENT_MANAGER`)** | Full investment & project wallet lifecycle access (create, fund from any accountant custody or partner wallet, record installment/maturity returns, reinvest, liquidate) with view access to Dashboard & Reports. |
+| **General Member (`MEMBER`)** | Strict self-service isolation (`req.user.memberId`): views personal share count, monthly & yearly ledgers, paid/due/penalty totals, downloadable PDF/image statements, official receipts, deposit slip submission (`Pending → Approved`), and Super-Admin-approved organization transparency metrics. |
 
-> **Note on Stack**: This project is built exclusively with **TypeScript / JavaScript** (Node.js backend and React frontend). It does **not** use, require, or depend on Python or any `.py` scripts.
+---
 
-## Features
+## Key Modules
 
-- Member registration and management, including Bangladesh and international phone normalization.
-- Share history, annual accounts, reconciliation, and governance controls.
-- Contributions, payment allocation previews, payment receipts, and payment-method reporting.
-- Accountant custody accounts, immutable movement ledger, transfers, and reconciliation.
-- Investment, return, reinvestment, expense, migration, final-distribution, and document-export workflows.
-- Role-based access for Super Admin, Admin, Accountant, and Member accounts.
-- Audit & Security workspace for authorized administrators, including audit event inspection and read-only integrity checks.
+- **My Member Account (`/member-portal`)**: Self-service member dashboard with yearly/monthly breakdowns, deposit slip upload, approval queue tracking, and downloadable PDF statements & receipts.
+- **Dashboard & Reports (`/dashboard`)**: Real-time financial command center, net worth, liquid custody, capital deployed, and exportable operational reports.
+- **Member Management (`/members`)**: Member roster, Governing Body Executive Roles & Structure, CSV import, dropped member exits, and audited refund settlements.
+- **Shares & Annual Account (`/shares`)**: Share positions, post-2024 share locks, peer share transfers, and annual account reconciliation.
+- **Contributions & Payments (`/payments`)**: Dual/scoped payment collection, auto-allocation (penalties/cashout → arrears → principal → advance), OCR receipt review queue, receipt printing/PNG download, and accountant signature management.
+- **Outstanding Dues (`/dues`)**: Active member arrears calculation (with dropped members excluded at `৳0.00`) and WhatsApp/Messenger notice generators.
+- **Accountant Custody Ledger (`/custody`)**: Multi-custodian channel balances (`BANK`, `BKASH`, `NAGAD`, `CASH`), inter-account transfers with private destination lookup, and reconciliation.
+- **Investment Management (`/investments`) & Project Wallets (`/reinvestments`)**: Pooled/co-funded projects, installment & maturity returns, return reversals, external partner wallets, and reinvestment chains.
+- **Expense Management (`/expenses`)**: Operational vouchers rolled up by accountant without mixing with investments or transfers.
+- **Statements & Reports (`/documents`)**: Year-scoped member statements, monthly matrices, and audit packs.
+- **Final Distribution (`/distribution`) & Annual Governance (`/governance`)**: Annual surplus payout batches, policy versioning, and year-end locking.
+- **Audit & Security (`/audit`), Historical Migration (`/migrations`), & Settings (`/settings`)**: Append-only audit logs, system integrity scan, staged historical data sync, financial rulebook, and RBAC matrix.
 
-## Repository layout
+---
+
+## Technology Stack
+
+| Layer | Technology |
+| --- | --- |
+| **Frontend** | React 18, TypeScript, Vite 5, Tailwind CSS, React Router v7, `lucide-react`, Recharts |
+| **Backend** | Node.js 20+, Express, TypeScript (`tsx` in dev, `tsc` for production), Mongoose 8 |
+| **Database** | MongoDB 8 (replica set in production Compose) |
+| **Auth & Security** | JWT bearer tokens, `bcryptjs`, session-version revocation, rate limiting, NoSQL injection sanitization, `helmet` |
+| **Documents & OCR** | `pdfkit`, `sharp`, `tesseract.js`, `xlsx`, `multer` |
+| **Testing** | Vitest + Supertest |
+| **Containers & CI** | Docker, Docker Compose, Nginx, Redis 7, GitHub Actions |
+
+---
+
+## Repository Structure
 
 ```text
 NSFoundationWebApp/
-├── frontend/        React application (TypeScript, Vite, Tailwind)
-├── backend/         Express API, domain services, Mongoose models, and tests (TypeScript)
-├── docs/            SRS, business rules, implementation plans, walkthroughs, runbooks
-├── scripts/         Local development helper scripts (PowerShell & Node.js)
-└── package.json     Root convenience scripts
+├── .github/workflows/       CI and deployment workflows (ci.yml, deploy.yml)
+├── backend/
+│   ├── src/
+│   │   ├── controllers/     HTTP request/response validation & status mapping
+│   │   ├── middlewares/     JWT auth, RBAC (requireRole, requireModuleAccess), security sanitizers
+│   │   ├── models/          Mongoose schemas (Member, Payment, CustodyAccount, InvestmentProject, etc.)
+│   │   ├── routes/          Express API route definitions
+│   │   ├── services/        Core financial, allocation, custody, RBAC, and reporting business logic
+│   │   ├── scripts/         Database seeding, backup, readiness, and historical import scripts
+│   │   └── tests/           Vitest + Supertest integration & unit test suites
+│   └── package.json
+├── frontend/
+│   ├── src/
+│   │   ├── components/      Shared UI components (Layout, ModuleHeader, ModuleGuide, ReceiptOcrManager, etc.)
+│   │   ├── context/         AuthContext, PreferencesContext, LogoContext
+│   │   ├── i18n/            Bilingual Bangla (bn) & English (en) dictionary & name/designation helpers
+│   │   ├── pages/           Route-level module pages
+│   │   ├── services/        Typed API client & token management
+│   │   └── utils/           Formatters (formatMoney), custody grouping, report image generation
+│   └── package.json
+├── docs/                    SRS, business rules, API docs, QA & production runbooks, staging manifests
+├── infra/                   MongoDB replica-set initialization script
+├── scripts/                 Local MongoDB startup, backup/restore, and staging helper scripts
+├── docker-compose.staging.yml
+├── docker-compose.prod.yml
+└── package.json             Root convenience scripts
 ```
+
+---
 
 ## Prerequisites
 
-- Node.js 20 or later (Node.js 22 is used in the current development environment).
-- npm 10 or later.
-- MongoDB 8 or a compatible MongoDB server.
-- *Zero Python runtime required.*
+- **Node.js** `>= 20` (developed on Node.js 22)
+- **npm** `>= 10`
+- **MongoDB** `>= 8.0` (local Windows service, Docker, or MongoDB Atlas)
 
-For local Windows development, the repository includes a MongoDB service starter. It assumes MongoDB 8 is installed under `C:\Program Files\MongoDB\Server\8.0` and configured as the `MongoDB` Windows service.
+---
 
-## Local setup
+## Local Development Setup
 
-1. Install dependencies.
+1. **Install dependencies**:
 
    ```bash
    npm install
@@ -57,136 +132,136 @@ For local Windows development, the repository includes a MongoDB service starter
    npm install --prefix backend
    ```
 
-2. Create `backend/.env` from [`backend/.env.example`](backend/.env.example). Do not commit this file.
+2. **Configure backend environment**:
+   Create `backend/.env` from [`backend/.env.example`](backend/.env.example) (never commit `.env` files):
 
    ```env
    NODE_ENV=development
    PORT=5000
    MONGODB_URI=mongodb://localhost:27017/ns-foundation
    CORS_ORIGIN=http://localhost:5173
-   JWT_SECRET=replace-with-a-long-local-development-secret
+   JWT_SECRET=replace-with-a-strong-secret-at-least-32-chars
    JWT_EXPIRES_IN=7d
    ```
 
-3. Start MongoDB.
+3. **Start MongoDB**:
 
    ```powershell
    npm run start:db
    ```
 
-   The script may request Windows administrator approval because it starts the Windows service and writes its local service configuration. It configures a conservative 256 MB WiredTiger cache for lower-memory development machines. If you use Docker, MongoDB Atlas, or another local MongoDB installation, start that service instead and update `MONGODB_URI`.
-
-4. In separate terminals, start the API and frontend.
+4. **Start Backend & Frontend (in separate terminals)**:
 
    ```bash
    npm run dev:backend
    npm run dev:frontend
    ```
 
-5. Open [http://localhost:5173](http://localhost:5173). The API health endpoint is [http://localhost:5000/api/health](http://localhost:5000/api/health).
+5. **Open the app**:
+   - Frontend: [http://localhost:5173](http://localhost:5173)
+   - Backend Health: [http://localhost:5000/api/health](http://localhost:5000/api/health)
 
-## Scripts
+---
 
-Run these from the repository root unless otherwise noted.
+## Environment Variables
 
-| Command | Purpose |
+| File | Required Variables | Notes |
+| --- | --- | --- |
+| `backend/.env` | `NODE_ENV`, `PORT`, `MONGODB_URI`, `CORS_ORIGIN`, `JWT_SECRET`, `JWT_EXPIRES_IN` | In production (`NODE_ENV=production`), `JWT_SECRET` must be `>= 32` characters and `CORS_ORIGIN` must use `https://`. |
+| `.env.production` | `BACKEND_IMAGE`, `FRONTEND_IMAGE`, `MONGO_ROOT_USERNAME`, `MONGO_ROOT_PASSWORD`, `HTTP_PORT` | Used by `docker-compose.prod.yml`; kept out of Git. |
+
+---
+
+## Available Scripts
+
+Run from the repository root unless noted:
+
+| Command | Description |
 | --- | --- |
 | `npm run start:db` | Start/configure the local Windows MongoDB service. |
-| `npm run dev:backend` | Run the backend with watch mode on port 5000. |
-| `npm run dev:frontend` | Run the Vite frontend on port 5173. |
-| `npm run build --prefix backend` | Compile the backend. |
-| `npm run typecheck --prefix backend` | Type-check the backend without writing build output. |
-| `npm test --prefix backend` | Run backend Vitest tests. |
-| `npm run build --prefix frontend` | Type-check and build the frontend. |
-| `npm run lint --prefix frontend` | Run frontend linting. |
+| `npm run dev:backend` | Start Express backend with `tsx watch` on port `5000`. |
+| `npm run dev:frontend` | Start Vite frontend dev server on port `5173`. |
+| `npm run typecheck --prefix backend` | Run TypeScript type checking (`tsc --noEmit`) on backend. |
+| `npm run build --prefix backend` | Compile backend TypeScript to `backend/dist/`. |
+| `npm run build --prefix frontend` | Type-check (`tsc -b`) and build frontend bundle to `frontend/dist/`. |
+| `npm run lint --prefix frontend` | Run ESLint on frontend source. |
+| `npm test --prefix backend` | Run backend Vitest suite. |
+| `npm run check:readiness --prefix backend` | Run production readiness checks. |
 
-The backend also contains focused domain verification scripts such as `test:reporting`, `test:expenses`, and `test:reinvestments`; see [`backend/package.json`](backend/package.json).
+---
 
-## Docker environments
+## Testing & Verification
 
-Docker is supported for repeatable staging and production-style deployments. The frontend and API use multi-stage Dockerfiles, while the production Compose stack provides MongoDB 8 as a replica set, Redis, application health checks, persistent volumes, and an Nginx-served frontend.
-
-### Staging or local container build
-
-Build the frontend and backend images from the current checkout:
+Run targeted or full backend integration tests (ensure MongoDB is running and do **not** point `MONGODB_URI` at a live production database):
 
 ```bash
-docker compose -f docker-compose.staging.yml build
+# Authentication, RBAC & NoSQL sanitization suite
+npx --prefix backend vitest run src/tests/auth-rbac-integration.test.ts
+
+# Full backend test suite
+npm test --prefix backend
+
+# Typecheck & production builds
+npm run typecheck --prefix backend
+npm run build --prefix backend
+npm run build --prefix frontend
 ```
 
-### Production-style stack
+---
 
-Before starting the production Compose stack, create the ignored environment files below. Never commit passwords, JWT secrets, registry credentials, or production connection strings.
+## Docker & CI/CD
 
-- `.env.production`: `BACKEND_IMAGE`, `FRONTEND_IMAGE`, `MONGO_ROOT_USERNAME`, `MONGO_ROOT_PASSWORD`, and optionally `HTTP_PORT`.
-- `backend/.env.production`: application configuration such as `JWT_SECRET`, `JWT_EXPIRES_IN`, and the production `CORS_ORIGIN`.
+- **CI/CD Workflows**: Automated checks and deployment pipelines are configured in [`.github/workflows/ci.yml`](.github/workflows/ci.yml) and [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml).
+- **Staging Container Build**:
 
-Then start the immutable image deployment:
+  ```bash
+  docker compose -f docker-compose.staging.yml build
+  ```
 
-```bash
-docker compose --env-file .env.production -f docker-compose.prod.yml up -d
-docker compose --env-file .env.production -f docker-compose.prod.yml ps
-```
+- **Production Stack**:
 
-Use `docker compose ... logs -f backend` or `logs -f frontend` for diagnosis. Before exposing a stack publicly, complete the backup, TLS, firewall, secret-management, and recovery checks in the production runbook.
+  ```bash
+  docker compose --env-file .env.production -f docker-compose.prod.yml up -d
+  docker compose --env-file .env.production -f docker-compose.prod.yml ps
+  ```
 
-## Delivery methodology
+---
 
-Development follows an Agile, issue-oriented workflow: requirements are broken into focused issues, implementation is reviewed against business rules and user feedback, domain behavior is validated, and each completed increment is documented for the next iteration. Financial changes are handled conservatively: source records remain auditable, imports are previewed before writing, and corrections use reversals or compensating entries instead of silent record edits.
+## Security & Financial Integrity
 
-## CI/CD roadmap
+- **Server-Side Authorization**: Client-side `canAccess(module, action)` controls UI visibility only; every API route enforces JWT verification, `requireModuleAccess` / `requireRole`, and anti-IDOR ownership checks.
+- **Input Sanitization & Validation**: `sanitizeRequest` strips unsafe HTML/control characters and rejects MongoDB `$`/`.` operator injection across all routes; ObjectIds, enums, numeric bounds, and uploaded MIME types are validated server-side.
+- **Idempotency Keys**: Financial write operations use idempotency keys to prevent duplicate postings on retries.
+- **Audit Trail & Integrity Scan**: Every financial and RBAC change writes to `AuditLog`. Administrators can run the read-only system integrity audit from `/audit` to verify custody conservation, payment allocations, and share totals.
 
-The repository is container-ready for CI/CD. The next pipeline milestone is to run the following on every pull request and main-branch change:
+---
 
-1. Install frontend and backend dependencies.
-2. Run backend type checking and tests, plus frontend linting and production build.
-3. Build the Docker images.
-4. Publish immutable, version-tagged images to the selected container registry after protected-branch approval.
-5. Deploy the approved image tags to staging, verify health checks, then promote the same tags to production with a backup and rollback plan.
-
-No CI workflow is currently committed, so these steps are documented as the intended pipeline rather than an already active automated deployment.
-
-## API documentation roadmap
-
-Swagger/OpenAPI documentation is planned for the Express API. It will document bearer-token authentication, role requirements, request and response schemas, validation errors, pagination, idempotency behavior for financial writes, and the public health/branding endpoints. The interactive documentation endpoint will be added only after its access policy and production exposure are defined.
-
-## Security and financial integrity
-
-- The API requires a valid bearer token for protected routes and enforces roles on the server. Client-side navigation is not an authorization boundary.
-- Login attempts are rate-limited. Requests are sanitized to reject MongoDB operator keys and unsafe field names.
-- Financial write endpoints use idempotency keys where configured; do not retry by inventing a different key after an uncertain financial response.
-- Audit logs are append-only through the application. Administrator audit tooling is restricted to Admin and Super Admin roles.
-- The integrity scan compares custody cached balances against `CustodyMovement` totals, payment allocations against payment components, and annual final shares against share history. It reports variance only; it never silently repairs source records.
-- Use reversal or compensating entries for financial corrections. Do not edit or delete historical source records directly.
-
-## Production notes
-
-- Use a unique `JWT_SECRET` of at least 32 characters and an HTTPS `CORS_ORIGIN`.
-- Use a managed MongoDB replica set or an equivalent replica-set deployment before enabling production financial operations.
-- Store all secrets outside Git and outside frontend environment variables.
-- Follow the deployment and recovery guidance in [Issue #14 Deployment & Backup plan](<docs/Implementation Plan- Issue #14 — Deployment & Backup (Full-Stack).md>) and [Production Security & Recovery Runbook](<docs/Production Security & Recovery Runbook.md>).
-- Backups and restore drills must preserve MongoDB data, audit records, migration evidence, and uploaded documents. Validate every recovery with the administrator integrity check before reopening writes.
-
-## Documentation
+## Documentation Index
 
 - [Software Requirements Specification](docs/SRS.md)
-- [Business rules](docs/BUSINESS-RULES.md)
-- [Issue #13 audit/security walkthrough](<docs/Walkthrough- Issue #13 — Audit, Security & Testing (Full-Stack).md>)
-- [Issue #21 background jobs, tests, and recovery-readiness plan](<docs/Implementation Plan- Issue #21 — Background Jobs, Test Suite & Operational Readiness (Full-Stack).md>)
-- [Issue #14 deployment and backup plan](<docs/Implementation Plan- Issue #14 — Deployment & Backup (Full-Stack).md>)
-- [All project documentation](docs/)
+- [Business Rules](docs/BUSINESS-RULES.md)
+- [API Documentation](docs/API-DOCUMENTATION.md)
+- [QA Test Cases & Deployment Guide](docs/QA-TEST-CASES-AND-DEPLOYMENT-GUIDE.md)
+- [Production Deployment Guide](docs/deployment-production.md)
+- [Production Readiness & Rollout Plan](docs/Production%20Readiness%20%26%20Rollout%20Plan.md)
+- [Production Security & Recovery Runbook](docs/Production%20Security%20%26%20Recovery%20Runbook.md)
+
+---
 
 ## Troubleshooting
 
-### Sign-in reports an API or MongoDB error
+- **Login or API fails with database / 500 error**:
+  1. Check `http://localhost:5000/api/health`.
+  2. Ensure MongoDB is running (`npm run start:db`).
+  3. Restart the backend (`npm run dev:backend`) if code or `.env` was updated.
+  4. Verify `frontend/vite.config.ts` proxies `/api` to `http://localhost:5000`.
+- **Port 5000 already in use on Windows**:
+  ```powershell
+  Get-NetTCPConnection -LocalPort 5000 -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force }
+  ```
 
-1. Check `http://localhost:5000/api/health`.
-2. If the database is not connected, start MongoDB with `npm run start:db` or start the database configured by `MONGODB_URI`.
-3. Start/restart the API with `npm run dev:backend`.
-4. Confirm the frontend proxy target remains `http://localhost:5000` in [`frontend/vite.config.ts`](frontend/vite.config.ts).
-
-An invalid credential should return an authentication error (HTTP 401), not a server error. Never add credentials, connection strings, reset tokens, or production secrets to issues, logs, or commits.
+---
 
 ## License
 
-This repository is currently licensed under the ISC license. See [`package.json`](package.json).
+Licensed under the **ISC License**. See [`package.json`](package.json).
