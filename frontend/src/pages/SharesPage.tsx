@@ -42,6 +42,14 @@ interface MemberShareItem {
     excessAdvance: number;
     isSettled: boolean;
   } | null;
+  yearAccount2025?: {
+    finalShares: number;
+    annualObligation: number;
+    totalPrincipalPaid: number;
+    shortfall: number;
+    excessAdvance: number;
+    isSettled: boolean;
+  } | null;
 }
 
 interface DueRow {
@@ -576,26 +584,47 @@ export const SharesPage: React.FC<{ initialTab?: 'positions' | 'dues' | 'annual'
                 <th>{t('Monthly Obligation')}</th>
                 <th>{t('Effective Month')}</th>
                 <th>{t('2024 Reconciliation Status')}</th>
+                <th>{t('2025 Reconciliation Status')}</th>
                 {canModify && <th className="text-right">{t('Action')}</th>}
               </tr>
             </thead>
             <tbody>
               {loadingPositions ? (
                 <tr>
-                  <td colSpan={canModify ? 6 : 5} className="text-center py-12 text-gray-400">
+                  <td colSpan={canModify ? 7 : 6} className="text-center py-12 text-gray-400">
                     <div className="w-8 h-8 border-2 border-white/10 border-t-blue-500 rounded-full animate-spin mx-auto mb-3" />
                     <span>{t('Loading share positions...')}</span>
                   </td>
                 </tr>
               ) : membersShares.length === 0 ? (
                 <tr>
-                  <td colSpan={canModify ? 6 : 5} className="text-center py-12 text-gray-400">
+                  <td colSpan={canModify ? 7 : 6} className="text-center py-12 text-gray-400">
                     {t('No members registered yet.')}
                   </td>
                 </tr>
               ) : (
                 membersShares.map((m) => {
-                  const ya = m.yearAccount2024;
+                  const renderReconStatus = (ya: MemberShareItem['yearAccount2024'] | undefined) => {
+                    if (!ya) {
+                      return (
+                        <span className="badge badge-dropped text-[10px] opacity-60">
+                          {t('Not Reconciled')}
+                        </span>
+                      );
+                    }
+                    if (ya.isSettled || (ya.shortfall || 0) <= 0) {
+                      return (
+                        <span className="badge badge-active text-[10px]">
+                          <CheckCircle2 size={12} /> {t('Settled')}
+                        </span>
+                      );
+                    }
+                    return (
+                      <span className="badge badge-inactive text-[10px]">
+                        <AlertTriangle size={12} /> {t('Shortfall')}: {taka(ya.shortfall)}
+                      </span>
+                    );
+                  };
                   return (
                     <tr key={m._id} className="hover:bg-white/[0.02] transition-colors">
                       <td>
@@ -629,23 +658,8 @@ export const SharesPage: React.FC<{ initialTab?: 'positions' | 'dues' | 'annual'
                           {m.effectiveMonth}
                         </span>
                       </td>
-                      <td>
-                        {ya ? (
-                          ya.isSettled || (ya.shortfall || 0) <= 0 ? (
-                            <span className="badge badge-active text-[10px]">
-                              <CheckCircle2 size={12} /> {t('Settled')}
-                            </span>
-                          ) : (
-                            <span className="badge badge-inactive text-[10px]">
-                              <AlertTriangle size={12} /> {t('Shortfall')}: {taka(ya.shortfall)}
-                            </span>
-                          )
-                        ) : (
-                          <span className="badge badge-dropped text-[10px] opacity-60">
-                            {t('Not Reconciled')}
-                          </span>
-                        )}
-                      </td>
+                      <td>{renderReconStatus(m.yearAccount2024)}</td>
+                      <td>{renderReconStatus(m.yearAccount2025)}</td>
                       {canModify && (
                         <td className="text-right">
                           <button
@@ -699,9 +713,9 @@ export const SharesPage: React.FC<{ initialTab?: 'positions' | 'dues' | 'annual'
               [t('Penalty due'), dues?.summary.penalty || 0, 'text-amber-300'],
               [t('Cash-out due'), dues?.summary.cashout || 0, 'text-fuchsia-300'],
             ].map(([label, amount, color]) => (
-              <div key={String(label)} className="glass-card p-4">
+              <div key={String(label)} className="glass-card p-4 min-w-0 overflow-hidden">
                 <p className="text-xs uppercase tracking-wide text-gray-400 font-semibold">{label}</p>
-                <p className={`text-2xl font-extrabold mt-2 ${color}`}>{taka(Number(amount))}</p>
+                <p className={`summary-card-value mt-2 ${color}`}>{taka(Number(amount))}</p>
               </div>
             ))}
           </div>
@@ -744,91 +758,93 @@ export const SharesPage: React.FC<{ initialTab?: 'positions' | 'dues' | 'annual'
       {activeTab === 'annual' && (
         <div className="space-y-4">
           {/* Admin manual reconcile notice banner */}
-          <div className="glass-card p-4 border border-amber-500/25 bg-amber-500/5 text-amber-200 text-xs rounded-xl flex items-start gap-3">
-            <Info size={18} className="text-amber-400 shrink-0 mt-0.5" />
-            <div>
-              <p className="font-bold text-amber-300">
-                {t('Admin Manual Reconciliation Mode')}
-              </p>
-              <p className="text-gray-300 mt-0.5 leading-relaxed">
-                {t('Annual reconciliation recalculates member annual obligations based on closing December shares and matches against recorded payments. Reconcile manually once payment data, receipts, and member shares are fully verified.')}
-              </p>
+          {canModify && (
+            <div className="glass-card p-4 border border-amber-500/25 bg-amber-500/5 text-amber-200 text-xs rounded-xl flex items-start gap-3">
+              <Info size={18} className="text-amber-400 shrink-0 mt-0.5" />
+              <div>
+                <p className="font-bold text-amber-300">
+                  {t('Admin Manual Reconciliation Mode')}
+                </p>
+                <p className="text-gray-300 mt-0.5 leading-relaxed">
+                  {t('Annual reconciliation recalculates member annual obligations based on closing December shares and matches against recorded payments. Reconcile manually once payment data, receipts, and member shares are fully verified.')}
+                </p>
+              </div>
             </div>
-          </div>
+          )}
 
           {/* Dynamic KPI Summary Cards */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-            <div className="glass-card p-3.5 border border-emerald-500/20 bg-emerald-500/5 rounded-xl">
+            <div className="glass-card p-3.5 min-w-0 overflow-hidden border border-emerald-500/20 bg-emerald-500/5 rounded-xl">
               <div className="flex items-center justify-between text-xs text-gray-400 mb-1">
                 <span className="font-medium text-emerald-300">{t('Total Collections')}</span>
-                <Coins size={15} className="text-emerald-400" />
+                <Coins size={15} className="text-emerald-400 shrink-0" />
               </div>
-              <p className="text-lg font-bold text-white tracking-tight">
-                ৳{computedSummary.totalPaid.toLocaleString()}
+              <p className="summary-card-value text-white">
+                {taka(computedSummary.totalPaid)}
               </p>
               <p className="text-[11px] text-gray-400 mt-0.5">
                 {t('All payment receipts')} ({selectedYear})
               </p>
             </div>
 
-            <div className="glass-card p-3.5 border border-blue-500/20 bg-blue-500/5 rounded-xl">
+            <div className="glass-card p-3.5 min-w-0 overflow-hidden border border-blue-500/20 bg-blue-500/5 rounded-xl">
               <div className="flex items-center justify-between text-xs text-gray-400 mb-1">
                 <span className="font-medium text-blue-300">{t('Principal Collected')}</span>
-                <CheckCircle2 size={15} className="text-blue-400" />
+                <CheckCircle2 size={15} className="text-blue-400 shrink-0" />
               </div>
-              <p className="text-lg font-bold text-white tracking-tight">
-                ৳{computedSummary.totalPrincipalPaid.toLocaleString()}
+              <p className="summary-card-value text-white">
+                {taka(computedSummary.totalPrincipalPaid)}
               </p>
               <p className="text-[11px] text-gray-400 mt-0.5">
-                {t('Obligation')}: ৳{computedSummary.totalAnnualObligation.toLocaleString()}
+                {t('Obligation')}: {taka(computedSummary.totalAnnualObligation)}
               </p>
             </div>
 
-            <div className="glass-card p-3.5 border border-amber-500/20 bg-amber-500/5 rounded-xl">
+            <div className="glass-card p-3.5 min-w-0 overflow-hidden border border-amber-500/20 bg-amber-500/5 rounded-xl">
               <div className="flex items-center justify-between text-xs text-gray-400 mb-1">
                 <span className="font-medium text-amber-300">{t('Penalty Collected')}</span>
-                <AlertTriangle size={15} className="text-amber-400" />
+                <AlertTriangle size={15} className="text-amber-400 shrink-0" />
               </div>
-              <p className="text-lg font-bold text-amber-300 tracking-tight">
-                ৳{computedSummary.totalPenaltyPaid.toLocaleString()}
+              <p className="summary-card-value text-amber-300">
+                {taka(computedSummary.totalPenaltyPaid)}
               </p>
               <p className="text-[11px] text-gray-400 mt-0.5">
                 {t('Late penalty fines')}
               </p>
             </div>
 
-            <div className="glass-card p-3.5 border border-cyan-500/20 bg-cyan-500/5 rounded-xl">
+            <div className="glass-card p-3.5 min-w-0 overflow-hidden border border-cyan-500/20 bg-cyan-500/5 rounded-xl">
               <div className="flex items-center justify-between text-xs text-gray-400 mb-1">
                 <span className="font-medium text-cyan-300">{t('Cash Out Charges')}</span>
-                <ArrowRightLeft size={15} className="text-cyan-400" />
+                <ArrowRightLeft size={15} className="text-cyan-400 shrink-0" />
               </div>
-              <p className="text-lg font-bold text-cyan-300 tracking-tight">
-                ৳{computedSummary.totalCashoutPaid.toLocaleString()}
+              <p className="summary-card-value text-cyan-300">
+                {taka(computedSummary.totalCashoutPaid)}
               </p>
               <p className="text-[11px] text-gray-400 mt-0.5">
                 {t('Gateway fees collected')}
               </p>
             </div>
 
-            <div className="glass-card p-3.5 border border-purple-500/20 bg-purple-500/5 rounded-xl">
+            <div className="glass-card p-3.5 min-w-0 overflow-hidden border border-purple-500/20 bg-purple-500/5 rounded-xl">
               <div className="flex items-center justify-between text-xs text-gray-400 mb-1">
                 <span className="font-medium text-purple-300">{t('Advance Credits')}</span>
-                <Layers size={15} className="text-purple-400" />
+                <Layers size={15} className="text-purple-400 shrink-0" />
               </div>
-              <p className="text-lg font-bold text-purple-300 tracking-tight">
-                ৳{computedSummary.totalAdvance.toLocaleString()}
+              <p className="summary-card-value text-purple-300">
+                {taka(computedSummary.totalAdvance)}
               </p>
               <p className="text-[11px] text-gray-400 mt-0.5">
                 {t('Surplus carryover')}
               </p>
             </div>
 
-            <div className="glass-card p-3.5 border border-rose-500/20 bg-rose-500/5 rounded-xl">
+            <div className="glass-card p-3.5 min-w-0 overflow-hidden border border-rose-500/20 bg-rose-500/5 rounded-xl">
               <div className="flex items-center justify-between text-xs text-gray-400 mb-1">
                 <span className="font-medium text-rose-300">{t('Outstanding Shortfall')}</span>
-                <AlertCircle size={15} className="text-rose-400" />
+                <AlertCircle size={15} className="text-rose-400 shrink-0" />
               </div>
-              <p className="text-lg font-bold text-rose-300 tracking-tight">
+              <p className="summary-card-value text-rose-300">
                 {taka(computedSummary.totalShortfall)}
               </p>
               <p className="text-[11px] text-gray-400 mt-0.5">
@@ -927,25 +943,25 @@ export const SharesPage: React.FC<{ initialTab?: 'positions' | 'dues' | 'annual'
                       </td>
                       <td>
                         <span className="font-bold text-white text-sm">
-                          ৳{ya.annualObligation.toLocaleString()}
+                          {taka(ya.annualObligation || 0)}
                         </span>
                       </td>
                       <td>
-                        <span className="text-blue-400 text-sm font-medium">৳{ya.totalPrincipalPaid.toLocaleString()}</span>
+                        <span className="text-blue-400 text-sm font-medium">{taka(ya.totalPrincipalPaid || 0)}</span>
                       </td>
                       <td>
                         <span className={`text-sm ${(ya.totalPenaltyPaid || 0) > 0 ? 'text-amber-400 font-medium' : 'text-gray-500'}`}>
-                          ৳{(ya.totalPenaltyPaid || 0).toLocaleString()}
+                          {taka(ya.totalPenaltyPaid || 0)}
                         </span>
                       </td>
                       <td>
                         <span className={`text-sm ${(ya.totalCashoutPaid || 0) > 0 ? 'text-cyan-400 font-medium' : 'text-gray-500'}`}>
-                          ৳{(ya.totalCashoutPaid || 0).toLocaleString()}
+                          {taka(ya.totalCashoutPaid || 0)}
                         </span>
                       </td>
                       <td>
                         <span className={`text-sm font-bold ${ya.excessAdvance > 0 ? 'text-purple-400' : 'text-gray-500'}`}>
-                          ৳{ya.excessAdvance.toLocaleString()}
+                          {taka(ya.excessAdvance || 0)}
                         </span>
                       </td>
                       <td>

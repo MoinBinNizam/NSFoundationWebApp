@@ -6,21 +6,33 @@ import { Member } from '../models/Member.js';
 import { User } from '../models/User.js';
 import { PaymentReceipt } from '../models/PaymentReceipt.js';
 import { generateToken } from '../utils/jwt.js';
-import { UserRole, UserStatus } from '../types/models.js';
+import { UserRole, UserStatus, AccountantType } from '../types/models.js';
 
 describe('Member Portal Self-Service Deposit Request Suite', () => {
   const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://localhost:27017/ns-foundation';
+  const samplePngBase64 = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
   let memberToken: string;
   let testMemberId: string;
   let testUserId: string;
+  let testAccountantId: string;
 
   beforeAll(async () => {
     if (mongoose.connection.readyState === 0) {
       await mongoose.connect(MONGODB_URI);
     }
 
-    // Clean any prior test deposits
+    // Clean any prior test deposits/members/users from interrupted runs
     await PaymentReceipt.deleteMany({ 'extractedData.transactionId': /^TEST-TRX/ });
+    await Member.deleteMany({ memberId: { $in: ['NSF-TEST-PORTAL', 'NSF-TEST-OTHER'] } });
+    await User.deleteMany({
+      email: {
+        $in: [
+          'portal.test@nsfoundation.org',
+          'portal.accountant.test@nsfoundation.org',
+          'other.member@nsfoundation.org',
+        ],
+      },
+    });
 
     // 1. Create a test member
     const member = await Member.create({
@@ -52,17 +64,28 @@ describe('Member Portal Self-Service Deposit Request Suite', () => {
       email: user.email,
       role: UserRole.MEMBER,
     });
+
+    // 3. Create an active Accountant user for deposit recipient selection
+    const accountant = await User.create({
+      email: 'portal.accountant.test@nsfoundation.org',
+      passwordHash: 'HashedPassword123!',
+      name: 'Portal Test Accountant',
+      role: UserRole.ACCOUNTANT,
+      accountantType: AccountantType.PRIMARY,
+      status: UserStatus.ACTIVE,
+    });
+    testAccountantId = String(accountant._id);
   });
 
   afterAll(async () => {
-    await PaymentReceipt.deleteMany({ 'extractedData.transactionId': /^TEST-TRX/ });
+    await PaymentReceipt.deleteMany({ uploadedBy: testUserId });
     await Member.deleteOne({ _id: testMemberId });
-    await User.deleteOne({ _id: testUserId });
+    await User.deleteMany({ _id: { $in: [testUserId, testAccountantId] } });
     await mongoose.disconnect();
   });
 
-  it('rejects deposit requests with missing required fields (amount, trxId)', async () => {
-    const res = await request(app)
+  it('rejects deposit requests with missing required fields (amount, accountantId, slipFile) or non-image slip', async () => {
+    const resMissing = await request(app)
       .post('/api/member-portal/deposit-request')
       .set('Authorization', `Bearer ${memberToken}`)
       .send({
@@ -70,20 +93,41 @@ describe('Member Portal Self-Service Deposit Request Suite', () => {
         transactionReference: '',
       });
 
-    expect(res.status).toBe(400);
-    expect(res.body.status).toBe('error');
+    expect(resMissing.status).toBe(400);
+    expect(resMissing.body.status).toBe('error');
+
+    const resPdfRejected = await request(app)
+      .post('/api/member-portal/deposit-request')
+      .set('Authorization', `Bearer ${memberToken}`)
+      .send({
+        accountantId: testAccountantId,
+        amount: 1000,
+        paymentMethod: 'BKASH',
+        slipFile: {
+          name: 'fake.pdf',
+          type: 'application/pdf',
+          base64: 'data:application/pdf;base64,JVBERi0xLjQK',
+        },
+      });
+
+    expect(resPdfRejected.status).toBe(400);
   });
 
-  it('successfully creates a payment receipt review item for accountant verification', async () => {
+  it('successfully creates a payment receipt review item for accountant verification even without optional TrxID', async () => {
     const res = await request(app)
       .post('/api/member-portal/deposit-request')
       .set('Authorization', `Bearer ${memberToken}`)
       .send({
+        accountantId: testAccountantId,
         amount: 1500,
         paymentMethod: 'BKASH',
-        transactionReference: 'TEST-TRX-100234',
         paymentDate: '2025-02-15',
         notes: 'Monthly dues paid via bKash personal',
+        slipFile: {
+          name: 'bkash-slip.png',
+          type: 'image/png',
+          base64: samplePngBase64,
+        },
       });
 
     expect(res.status).toBe(201);
@@ -95,18 +139,16 @@ describe('Member Portal Self-Service Deposit Request Suite', () => {
     const savedReceipt = await PaymentReceipt.findOne({ receiptId: res.body.data.receiptId });
     expect(savedReceipt).not.toBeNull();
     expect(savedReceipt?.extractedData.amount).toBe(1500);
-    expect(savedReceipt?.extractedData.transactionId).toBe('TEST-TRX-100234');
+    expect(savedReceipt?.extractedData.receiverAccount).toContain('Portal Test Accountant');
     expect(savedReceipt?.memberMatch.selectedMemberId?.toString()).toBe(testMemberId);
   });
 
   it('accepts deposit submission with target month and base64 slip image', async () => {
-    // 1x1 transparent PNG in base64
-    const samplePngBase64 = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
-
     const res = await request(app)
       .post('/api/member-portal/deposit-request')
       .set('Authorization', `Bearer ${memberToken}`)
       .send({
+        accountantId: testAccountantId,
         amount: 2500,
         paymentMethod: 'NAGAD',
         transactionReference: 'TEST-TRX-SLIP-999',
@@ -178,9 +220,15 @@ describe('Member Portal Self-Service Deposit Request Suite', () => {
       .post('/api/member-portal/deposit-request')
       .set('Authorization', `Bearer ${memberToken}`)
       .send({
+        accountantId: testAccountantId,
         amount: 1000,
         paymentMethod: 'BKASH',
         transactionReference: 'TEST-TRX-IDOR-CHECK',
+        slipFile: {
+          name: 'idor-check.png',
+          type: 'image/png',
+          base64: samplePngBase64,
+        },
       });
 
     const receiptId = res.body.data.receiptId;

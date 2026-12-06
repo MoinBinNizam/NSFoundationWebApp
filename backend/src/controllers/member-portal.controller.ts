@@ -1,6 +1,7 @@
 import { Response, NextFunction } from 'express';
+import { Types } from 'mongoose';
 import { AuthRequest } from '../middlewares/auth.js';
-import { AnnualClosing, Expense, InvestmentProject, InvestmentReturn, Member, Payment, MonthlyLedger, ShareHistory, PaymentReceipt } from '../models/index.js';
+import { AnnualClosing, CustodyAccount, Expense, InvestmentProject, InvestmentReturn, Member, Payment, MonthlyLedger, ShareHistory, PaymentReceipt, User } from '../models/index.js';
 import { UserRole } from '../types/models.js';
 import { ReceiptGateway, ReceiptStatus } from '../types/receipt.js';
 import { createError } from '../middlewares/error.js';
@@ -97,9 +98,53 @@ export function requireOwnMember(req: AuthRequest, _res: Response, next: NextFun
   next();
 }
 
+function sanitizeText(val: unknown, maxLen: number): string {
+  if (typeof val !== 'string') return '';
+  return val
+    .replace(/<[^>]*>/g, '')
+    .replace(/[\u0000-\u001F\u007F]/g, '')
+    .trim()
+    .slice(0, maxLen);
+}
+
+function detectImageTypeFromMagicBytes(buf: Buffer): 'image/jpeg' | 'image/png' | null {
+  if (buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) {
+    return 'image/jpeg';
+  }
+  if (
+    buf.length >= 8 &&
+    buf[0] === 0x89 &&
+    buf[1] === 0x50 &&
+    buf[2] === 0x4e &&
+    buf[3] === 0x47 &&
+    buf[4] === 0x0d &&
+    buf[5] === 0x0a &&
+    buf[6] === 0x1a &&
+    buf[7] === 0x0a
+  ) {
+    return 'image/png';
+  }
+  return null;
+}
+
 /**
- * Member Self-Service: Submit offline deposit proof (bKash/Nagad/Bank/Cash) with TrxID,
- * target month(s), and real receipt slip file/image upload.
+ * Member Self-Service: List active accountants so members can select who received the deposit.
+ */
+export async function getDepositAccountants(_req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const accountants = await User.find({ role: UserRole.ACCOUNTANT, status: 'ACTIVE' })
+      .select('_id name accountantType')
+      .sort({ accountantType: 1, name: 1 })
+      .lean();
+    res.json({ success: true, data: accountants });
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
+ * Member Self-Service: Submit offline deposit proof (bKash/Nagad/Bank/Cash) with optional TrxID,
+ * required accountant selection, target month(s), and required JPG/PNG receipt slip upload.
  * Enters the Accountant's review queue for verification.
  */
 export async function submitDepositRequest(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
@@ -108,54 +153,111 @@ export async function submitDepositRequest(req: AuthRequest, res: Response, next
     const member = await Member.findById(req.user.memberId);
     if (!member) return next(createError('Member profile not found.', 404));
 
-    const { amount, paymentMethod, transactionReference, paymentDate, targetMonth, notes, slipFile } = req.body;
+    const { amount, paymentMethod, transactionReference, paymentDate, targetMonth, notes, slipFile, accountantId } = req.body;
+
+    // Validate amount
     const parsedAmount = Number(amount);
-    if (isNaN(parsedAmount) || parsedAmount <= 0) {
-      return next(createError('A valid payment amount greater than 0 is required.', 400));
+    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0 || parsedAmount > 10_000_000) {
+      return next(createError('A valid payment amount between 1 and 10,000,000 is required.', 400));
     }
-    if (!transactionReference || String(transactionReference).trim().length < 3) {
-      return next(createError('Transaction Reference (TrxID / Bank Slip Ref) is required.', 400));
+
+    // Validate paymentMethod enum
+    const allowedMethods = new Set(['BKASH', 'NAGAD', 'BANK_TRANSFER', 'CASH']);
+    const cleanMethod = sanitizeText(paymentMethod || 'BKASH', 30).toUpperCase();
+    if (!allowedMethods.has(cleanMethod)) {
+      return next(createError('Invalid payment method selected.', 400));
+    }
+
+    // Validate required Accountant selection
+    const cleanAccountantId = typeof accountantId === 'string' ? accountantId.trim() : '';
+    if (!cleanAccountantId || !Types.ObjectId.isValid(cleanAccountantId)) {
+      return next(createError('Please select a valid Accountant who received the payment.', 400));
+    }
+    const accountant = await User.findOne({
+      _id: cleanAccountantId,
+      role: UserRole.ACCOUNTANT,
+      status: 'ACTIVE',
+    })
+      .select('_id name accountantType')
+      .lean();
+    if (!accountant) {
+      return next(createError('Selected Accountant was not found or is inactive.', 404));
+    }
+
+    // Validate paymentDate if provided
+    let parsedDate = new Date();
+    if (paymentDate !== undefined && paymentDate !== null && String(paymentDate).trim() !== '') {
+      const dateStr = sanitizeText(String(paymentDate), 30);
+      const candidate = new Date(dateStr);
+      if (Number.isNaN(candidate.getTime())) {
+        return next(createError('Invalid payment date.', 400));
+      }
+      parsedDate = candidate;
+    }
+
+    // Sanitize optional text fields (Transaction Reference is optional)
+    const cleanTrxRef = sanitizeText(transactionReference, 100);
+    const cleanTargetMonth = sanitizeText(targetMonth, 60);
+    const cleanNotes = sanitizeText(notes, 500);
+
+    // Require JPG / PNG / JPEG slip image
+    if (!slipFile || (!slipFile.base64 && typeof slipFile !== 'string')) {
+      return next(createError('Payment receipt / screenshot image (JPG, JPEG, or PNG) is required.', 400));
+    }
+
+    const rawString: string = typeof slipFile === 'string' ? slipFile : String(slipFile.base64 || '');
+    const matches = rawString.match(/^data:([A-Za-z0-9/+.-]+);base64,(.+)$/);
+    let declaredMime = typeof slipFile === 'object' && slipFile.type ? String(slipFile.type).toLowerCase() : '';
+    let base64Payload = rawString;
+    if (matches && matches.length === 3) {
+      declaredMime = matches[1].toLowerCase();
+      base64Payload = matches[2];
+    }
+
+    const allowedDeclaredMimes = new Set(['image/jpeg', 'image/jpg', 'image/png']);
+    if (declaredMime && !allowedDeclaredMimes.has(declaredMime)) {
+      return next(createError('Only JPG, JPEG, and PNG image files are allowed for receipt uploads.', 400));
+    }
+
+    const buffer = Buffer.from(base64Payload, 'base64');
+    if (buffer.length === 0) {
+      return next(createError('Uploaded receipt image is empty or corrupted.', 400));
+    }
+    if (buffer.length > 10 * 1024 * 1024) {
+      return next(createError('Receipt image size exceeds the 10MB limit.', 400));
+    }
+
+    const verifiedMime = detectImageTypeFromMagicBytes(buffer);
+    if (!verifiedMime) {
+      return next(createError('Invalid file content. Only genuine JPG, JPEG, and PNG images are allowed.', 400));
     }
 
     const receiptId = `MEMBER_DEP_${Date.now()}_${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
+    const ext = verifiedMime === 'image/png' ? '.png' : '.jpg';
+    const rawName = typeof slipFile === 'object' && slipFile.name ? sanitizeText(slipFile.name, 120) : '';
+    const safeBaseName = (rawName || `slip-${member.memberId}-${receiptId}`).replace(/[^a-zA-Z0-9._-]/g, '_').replace(/\.(jpg|jpeg|png)$/i, '');
+    const originalFilename = `${safeBaseName}${ext}`;
 
-    let buffer: Buffer;
-    let mimeType = 'text/plain';
-    let originalFilename = `deposit-${member.memberId}-${receiptId}.txt`;
+    const storageResult = await ReceiptStorageService.putBuffer(buffer, originalFilename, verifiedMime);
 
-    if (slipFile && (slipFile.base64 || typeof slipFile === 'string')) {
-      const rawString: string = typeof slipFile === 'string' ? slipFile : slipFile.base64;
-      const matches = rawString.match(/^data:([A-Za-z0-9/+-]+);base64,(.+)$/);
-      let base64Payload = rawString;
-      if (matches && matches.length === 3) {
-        mimeType = matches[1];
-        base64Payload = matches[2];
-      } else if (slipFile.type) {
-        mimeType = slipFile.type;
-      }
-
-      buffer = Buffer.from(base64Payload, 'base64');
-      if (buffer.length > 15 * 1024 * 1024) {
-        return next(createError('Slip file size exceeds 15MB limit.', 400));
-      }
-
-      let ext = '.png';
-      if (mimeType.includes('pdf')) ext = '.pdf';
-      else if (mimeType.includes('jpeg') || mimeType.includes('jpg')) ext = '.jpg';
-      else if (mimeType.includes('webp')) ext = '.webp';
-
-      originalFilename = slipFile.name || `slip-${member.memberId}-${receiptId}${ext}`;
-    } else {
-      const rawContent = `Member Self-Service Deposit: ${member.name} (${member.memberId})\nTarget Month: ${targetMonth || 'N/A'}\nMethod: ${paymentMethod || 'BKASH'}\nTrxID: ${transactionReference}\nAmount: ৳${parsedAmount}\nDate: ${paymentDate || new Date().toISOString().split('T')[0]}\nNotes: ${notes || 'N/A'}`;
-      buffer = Buffer.from(rawContent, 'utf8');
-    }
-
-    const storageResult = await ReceiptStorageService.putBuffer(buffer, originalFilename, mimeType);
+    // Pre-match an active CustodyAccount belonging to the selected Accountant
+    const channelHint = cleanMethod === 'BANK_TRANSFER' ? 'BANK' : cleanMethod;
+    const accountantCustodies = await CustodyAccount.find({
+      holderId: accountant._id,
+      isActive: true,
+    })
+      .select('_id channel name')
+      .lean();
+    const matchedCustody =
+      accountantCustodies.find((c) => c.channel === channelHint) || accountantCustodies[0] || null;
 
     const formattedNotes = [
-      targetMonth ? `[মাস/Target: ${targetMonth}]` : '',
-      notes ? String(notes).trim() : '',
-    ].filter(Boolean).join(' ');
+      cleanTargetMonth ? `[মাস/Target: ${cleanTargetMonth}]` : '',
+      `[Accountant: ${accountant.name}]`,
+      cleanNotes,
+    ]
+      .filter(Boolean)
+      .join(' ');
 
     const receipt = await PaymentReceipt.create({
       receiptId,
@@ -163,14 +265,14 @@ export async function submitDepositRequest(req: AuthRequest, res: Response, next
       storageKey: storageResult.storageKey,
       fileSize: storageResult.byteSize,
       byteSize: storageResult.byteSize,
-      mimeType: storageResult.mimeType || mimeType,
+      mimeType: verifiedMime,
       sha256: storageResult.sha256,
       gateway:
-        paymentMethod === 'BKASH'
+        cleanMethod === 'BKASH'
           ? ReceiptGateway.BKASH
-          : paymentMethod === 'NAGAD'
+          : cleanMethod === 'NAGAD'
           ? ReceiptGateway.NAGAD
-          : paymentMethod === 'BANK_TRANSFER'
+          : cleanMethod === 'BANK_TRANSFER'
           ? ReceiptGateway.BANK
           : ReceiptGateway.UNKNOWN,
       status: ReceiptStatus.NEEDS_REVIEW,
@@ -180,20 +282,22 @@ export async function submitDepositRequest(req: AuthRequest, res: Response, next
         memberIdentifier: member.memberId,
         memberName: member.name,
         senderPhone: member.phone,
+        receiverAccount: `${accountant.name} (${accountant.accountantType || 'ACCOUNTANT'})`,
         amount: parsedAmount,
-        transactionId: String(transactionReference).trim(),
-        date: paymentDate || new Date().toISOString().split('T')[0],
-        reference: targetMonth ? `Target Month: ${targetMonth}` : (notes ? String(notes).trim() : null),
-        rawText: `Member Self-Service Submission for ${targetMonth || 'Monthly Due'}`,
+        transactionId: cleanTrxRef || undefined,
+        date: parsedDate.toISOString().split('T')[0],
+        reference: cleanTargetMonth ? `Target Month: ${cleanTargetMonth}` : (cleanNotes || null),
+        rawText: `Member Self-Service Submission for ${cleanTargetMonth || 'Monthly Due'} -> ${accountant.name}`,
         confidence: 1.0,
         provider: 'MEMBER_SELF_SERVICE',
       },
       reviewedData: {
         memberId: member._id,
+        custodyAccountId: matchedCustody?._id || null,
         amount: parsedAmount,
-        paymentDate: paymentDate ? new Date(paymentDate) : new Date(),
-        paymentMethod: paymentMethod || 'BKASH',
-        transactionReference: String(transactionReference).trim(),
+        paymentDate: parsedDate,
+        paymentMethod: cleanMethod,
+        transactionReference: cleanTrxRef || '',
         notes: formattedNotes || `Member Deposit: ${member.name}`,
       },
       memberMatch: {
@@ -211,8 +315,9 @@ export async function submitDepositRequest(req: AuthRequest, res: Response, next
         receiptId: receipt.receiptId,
         status: receipt.status,
         amount: parsedAmount,
-        targetMonth: targetMonth || null,
-        transactionReference: String(transactionReference).trim(),
+        targetMonth: cleanTargetMonth || null,
+        transactionReference: cleanTrxRef,
+        accountantName: accountant.name,
         originalFilename,
       },
     });

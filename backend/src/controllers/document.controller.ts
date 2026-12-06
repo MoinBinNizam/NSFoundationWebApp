@@ -1,7 +1,11 @@
 import { NextFunction, Response } from 'express';
+import { Types } from 'mongoose';
 import { AuthRequest } from '../middlewares/auth.js';
 import { createError } from '../middlewares/error.js';
 import { DocumentService } from '../services/document.service.js';
+import { PaymentService } from '../services/payment.service.js';
+import { Member } from '../models/Member.js';
+import { ShareHistory } from '../models/ShareHistory.js';
 import { UserRole } from '../types/models.js';
 import { getMemberTransparencySettings } from '../services/settings.service.js';
 
@@ -12,6 +16,62 @@ function send(res: Response, buffer: Buffer, name: string) {
 }
 
 export class DocumentController {
+  static async members(req: AuthRequest, res: Response, next: NextFunction) {
+    try {
+      if (!req.user) return next(createError('Authentication required.', 401));
+      const memberFilter: Record<string, unknown> = {};
+      if (req.user.role === UserRole.MEMBER) {
+        memberFilter._id = req.user.memberId || '000000000000000000000000';
+      } else {
+        memberFilter.status = 'ACTIVE';
+      }
+      const members = await Member.find(memberFilter)
+        .select('name memberId phone status cashoutDue')
+        .sort({ memberId: 1 })
+        .lean();
+
+      const memberIds = members.map((m) => m._id);
+      const latestShares = await ShareHistory.aggregate([
+        { $match: { memberId: { $in: memberIds } } },
+        { $sort: { effectiveMonth: -1, createdAt: -1 } },
+        { $group: { _id: '$memberId', shareCount: { $first: '$shareCount' } } },
+      ]);
+      const shareMap = new Map(latestShares.map((s) => [String(s._id), Number(s.shareCount || 1)]));
+
+      const enriched = members.map((m) => ({
+        ...m,
+        shareCount: shareMap.get(String(m._id)) ?? 1,
+        currentShares: shareMap.get(String(m._id)) ?? 1,
+      }));
+
+      res.status(200).json({ success: true, data: enriched });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  static async memberSummary(req: AuthRequest, res: Response, next: NextFunction) {
+    try {
+      if (!req.user) return next(createError('Authentication required.', 401));
+      if (!Types.ObjectId.isValid(req.params.memberId)) {
+        return next(createError('Invalid member ID.', 400));
+      }
+      if (req.user.role === UserRole.MEMBER && String(req.user.memberId || '') !== req.params.memberId) {
+        return next(createError('Forbidden: Members can only view their own financial summary.', 403));
+      }
+      const { year, month, day, timeframe } = req.query;
+      const summary = await PaymentService.getMemberPaymentSummary(req.params.memberId, {
+        year: year ? String(year) : undefined,
+        month: month ? String(month) : undefined,
+        day: day ? String(day) : undefined,
+        timeframe: timeframe ? String(timeframe) : undefined,
+      });
+      res.status(200).json({ success: true, data: summary });
+    } catch (error) {
+      next(error);
+    }
+  }
+
   static async statement(req: AuthRequest, res: Response, next: NextFunction) {
     try {
       if (!req.user) return next(createError('Authentication required.', 401));

@@ -20,6 +20,9 @@ import {
   Loader2,
   Send,
   Share2,
+  ZoomIn,
+  ZoomOut,
+  RotateCcw,
 } from 'lucide-react';
 
 export interface MemberOption {
@@ -145,6 +148,8 @@ export const ReceiptOcrManager: React.FC<ReceiptOcrManagerProps> = ({
   const [linkingPhone, setLinkingPhone] = useState(false);
   const [phoneLinkSuccess, setPhoneLinkSuccess] = useState<string | null>(null);
   const [localLinkedPhones, setLocalLinkedPhones] = useState<Record<string, string[]>>({});
+  const [receiptZoom, setReceiptZoom] = useState(1);
+  const [zoomLightboxOpen, setZoomLightboxOpen] = useState(false);
 
   const handleLinkPhoneToMember = async (memberId: string, phone: string) => {
     if (!selectedReceipt || !memberId || !phone) return;
@@ -1044,16 +1049,55 @@ export const ReceiptOcrManager: React.FC<ReceiptOcrManagerProps> = ({
               <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 overflow-y-auto divide-y lg:divide-y-0 lg:divide-x divide-white/10">
                 {/* Left Column: Receipt Document Stream View (5 Cols) */}
                 <div className="lg:col-span-5 p-5 bg-slate-950/60 flex flex-col space-y-4">
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
                     <span className="text-xs font-bold text-gray-300 uppercase tracking-wider flex items-center gap-1.5">
                       <FileText size={14} /> {t('Original Receipt')}
                     </span>
-                    <span className="text-[11px] text-gray-400">
-                      {(selectedReceipt.byteSize / 1024).toFixed(1)} KB · {selectedReceipt.mimeType}
-                    </span>
+                    <div className="flex items-center gap-1.5">
+                      {fileBlobUrl && selectedReceipt.mimeType !== 'application/pdf' && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => setReceiptZoom((z) => Math.max(0.5, Number((z - 0.25).toFixed(2))))}
+                            className="btn btn-secondary btn-sm px-2 py-1"
+                            title={t('Zoom Out')}
+                          >
+                            <ZoomOut size={13} />
+                          </button>
+                          <span className="text-[11px] font-mono text-gray-300 px-1">{Math.round(receiptZoom * 100)}%</span>
+                          <button
+                            type="button"
+                            onClick={() => setReceiptZoom((z) => Math.min(3, Number((z + 0.25).toFixed(2))))}
+                            className="btn btn-secondary btn-sm px-2 py-1"
+                            title={t('Zoom In')}
+                          >
+                            <ZoomIn size={13} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setReceiptZoom(1)}
+                            className="btn btn-secondary btn-sm px-2 py-1"
+                            title={t('Reset')}
+                          >
+                            <RotateCcw size={12} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setZoomLightboxOpen(true)}
+                            className="btn btn-secondary btn-sm px-2 py-1 text-[11px]"
+                            title={t('Full View')}
+                          >
+                            {t('Zoom')}
+                          </button>
+                        </>
+                      )}
+                      <span className="text-[11px] text-gray-400">
+                        {(selectedReceipt.byteSize / 1024).toFixed(1)} KB
+                      </span>
+                    </div>
                   </div>
 
-                  <div className="flex-1 min-h-[300px] max-h-[480px] rounded-2xl border border-white/10 bg-slate-900/80 overflow-hidden flex items-center justify-center relative">
+                  <div className="flex-1 min-h-[300px] max-h-[480px] rounded-2xl border border-white/10 bg-slate-900/80 overflow-auto flex items-center justify-center relative">
                     {loadingFile ? (
                       <div className="text-center text-gray-400 text-xs">
                         <RefreshCw size={20} className="animate-spin mx-auto mb-2 text-blue-400" />
@@ -1066,7 +1110,9 @@ export const ReceiptOcrManager: React.FC<ReceiptOcrManagerProps> = ({
                         <img
                           src={fileBlobUrl}
                           alt="Receipt preview"
-                          className="w-full h-full object-contain max-h-[460px] p-2"
+                          onClick={() => setZoomLightboxOpen(true)}
+                          style={{ transform: `scale(${receiptZoom})`, transformOrigin: 'center center' }}
+                          className="w-full h-full object-contain max-h-[460px] p-2 cursor-zoom-in transition-transform duration-150"
                         />
                       )
                     ) : (
@@ -1587,6 +1633,61 @@ export const ReceiptOcrManager: React.FC<ReceiptOcrManagerProps> = ({
                   ? t('Removing...')
                   : t('Remove Image')}
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Fullscreen Zoom Modal for Receipt/Invoice Inspection */}
+      {zoomLightboxOpen && fileBlobUrl && selectedReceipt && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/90 backdrop-blur-sm">
+          <div className="bg-slate-900 border border-white/20 rounded-2xl max-w-4xl w-full p-5 shadow-2xl">
+            <div className="flex items-center justify-between gap-2 pb-3 border-b border-white/10 mb-3 flex-wrap">
+              <span className="text-sm font-bold text-white truncate max-w-md">
+                {selectedReceipt.originalFilename}
+              </span>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setReceiptZoom((z) => Math.max(0.5, Number((z - 0.25).toFixed(2))))}
+                  className="btn btn-secondary btn-sm px-2"
+                  title={t('Zoom Out')}
+                >
+                  <ZoomOut size={15} />
+                </button>
+                <span className="text-xs font-mono text-gray-300 px-1.5">{Math.round(receiptZoom * 100)}%</span>
+                <button
+                  type="button"
+                  onClick={() => setReceiptZoom((z) => Math.min(3, Number((z + 0.25).toFixed(2))))}
+                  className="btn btn-secondary btn-sm px-2"
+                  title={t('Zoom In')}
+                >
+                  <ZoomIn size={15} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setReceiptZoom(1)}
+                  className="btn btn-secondary btn-sm px-2"
+                  title={t('Reset')}
+                >
+                  <RotateCcw size={14} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setZoomLightboxOpen(false)}
+                  className="text-gray-400 hover:text-white p-1 ml-1"
+                >
+                  <X size={20} />
+                </button>
+              </div>
+            </div>
+            <div className="max-h-[78vh] overflow-auto flex items-center justify-center bg-black/50 rounded-xl p-3 border border-slate-800">
+              <img
+                src={fileBlobUrl}
+                alt="Zoomed Receipt"
+                style={{ transform: `scale(${receiptZoom})`, transformOrigin: 'center center' }}
+                className="max-h-[70vh] max-w-full object-contain rounded-lg transition-transform duration-150"
+              />
             </div>
           </div>
         </div>

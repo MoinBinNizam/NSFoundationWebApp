@@ -329,8 +329,11 @@ export async function getMembersWithShares() {
       const current = await getMemberCurrentShares(m._id);
       const monthlyObligation = current.shareCount * shareValue;
       
-      // Check 2024 annual account status
-      const yearAccount = await MemberYearAccount.findOne({ memberId: m._id, year: 2024 }).lean();
+      // Check 2024 & 2025 annual account status
+      const [yearAccount2024, yearAccount2025] = await Promise.all([
+        MemberYearAccount.findOne({ memberId: m._id, year: 2024 }).lean(),
+        MemberYearAccount.findOne({ memberId: m._id, year: 2025 }).lean(),
+      ]);
 
       return {
         _id: m._id,
@@ -341,14 +344,24 @@ export async function getMembersWithShares() {
         currentShares: current.shareCount,
         monthlyObligation,
         effectiveMonth: current.effectiveMonth,
-        yearAccount2024: yearAccount
+        yearAccount2024: yearAccount2024
           ? {
-              finalShares: yearAccount.finalShares,
-              annualObligation: yearAccount.annualObligation,
-              totalPrincipalPaid: yearAccount.totalPrincipalPaid,
-              shortfall: yearAccount.shortfall,
-              excessAdvance: yearAccount.excessAdvance,
-              isSettled: yearAccount.isSettled,
+              finalShares: yearAccount2024.finalShares,
+              annualObligation: yearAccount2024.annualObligation,
+              totalPrincipalPaid: yearAccount2024.totalPrincipalPaid,
+              shortfall: yearAccount2024.shortfall,
+              excessAdvance: yearAccount2024.excessAdvance,
+              isSettled: yearAccount2024.isSettled,
+            }
+          : null,
+        yearAccount2025: yearAccount2025
+          ? {
+              finalShares: yearAccount2025.finalShares,
+              annualObligation: yearAccount2025.annualObligation,
+              totalPrincipalPaid: yearAccount2025.totalPrincipalPaid,
+              shortfall: yearAccount2025.shortfall,
+              excessAdvance: yearAccount2025.excessAdvance,
+              isSettled: yearAccount2025.isSettled,
             }
           : null,
       };
@@ -773,6 +786,44 @@ export async function getShareStats() {
     shareValue,
     totalActiveShares,
     monthlyObligationPool,
+    total2024Reconciled,
+    totalTransfers,
+  };
+}
+
+/**
+ * Computes scoped share metrics for an individual member account.
+ */
+export async function getMemberShareStats(memberId?: string) {
+  const shareValue = await getMonthlyShareValue();
+  if (!memberId || !Types.ObjectId.isValid(memberId)) {
+    return {
+      shareValue,
+      totalActiveShares: 0,
+      monthlyObligationPool: 0,
+      total2024Reconciled: 0,
+      totalTransfers: 0,
+    };
+  }
+
+  const [own, total2024Reconciled, totalTransfers] = await Promise.all([
+    getMemberCurrentShares(memberId),
+    MemberYearAccount.countDocuments({
+      memberId,
+      year: 2024,
+      isSettled: true,
+    }),
+    ShareHistory.countDocuments({
+      memberId,
+      eventType: ShareEventType.TRANSFER,
+    }),
+  ]);
+
+  const totalActiveShares = own?.shareCount ?? 0;
+  return {
+    shareValue,
+    totalActiveShares,
+    monthlyObligationPool: totalActiveShares * shareValue,
     total2024Reconciled,
     totalTransfers,
   };

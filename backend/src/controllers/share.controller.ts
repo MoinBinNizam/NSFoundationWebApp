@@ -2,6 +2,7 @@ import { Response, NextFunction } from 'express';
 import { AuthRequest } from '../middlewares/auth.js';
 import {
   getShareStats,
+  getMemberShareStats,
   getShareHistory,
   getMembersWithShares,
   getMemberCurrentShares,
@@ -25,15 +26,10 @@ export async function getShareStatsHandler(
 ): Promise<void> {
   try {
     if (req.user?.role === UserRole.MEMBER) {
-      const own = req.user.memberId ? await getMemberCurrentShares(String(req.user.memberId)) : null;
+      const stats = await getMemberShareStats(req.user.memberId ? String(req.user.memberId) : undefined);
       res.status(200).json({
         success: true,
-        data: {
-          totalActiveShares: own?.shareCount ?? 0,
-          totalMembers: own ? 1 : 0,
-          totalTransfers: 0,
-          total2024Reconciled: 0,
-        },
+        data: stats,
       });
       return;
     }

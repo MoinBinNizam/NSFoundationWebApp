@@ -148,7 +148,7 @@ export const DocumentsPage: React.FC = () => {
       try {
         setLoadingMembers(true);
         const [membersRes, sigRes] = await Promise.all([
-          apiRequest<MemberItem[]>('/payments/collection-members'),
+          apiRequest<MemberItem[]>('/documents/members'),
           apiRequest<{ signature?: string; signatureImage?: string }>('/settings/accountant-signature').catch(() => null),
         ]);
         if (!mounted) return;
@@ -185,7 +185,7 @@ export const DocumentsPage: React.FC = () => {
     setLoadingSummary(true);
     setError('');
 
-    apiRequest<MemberSummaryData>(`/payments/member-summary/${selectedMemberId}?year=${year}`)
+    apiRequest<MemberSummaryData>(`/documents/member-summary/${selectedMemberId}?year=${year}`)
       .then((res) => {
         if (mounted) setMemberSummary(res.data);
       })
@@ -1193,7 +1193,7 @@ export const DocumentsPage: React.FC = () => {
                           <th className="text-right">{language === 'bn' ? 'মূল চাঁদা' : 'Principal'}</th>
                           <th className="text-right">{language === 'bn' ? 'জরিমানা' : 'Penalty'}</th>
                           <th className="text-center">{language === 'bn' ? 'রশিদ সংখ্যা' : 'Receipts'}</th>
-                          <th className="text-center">{language === 'bn' ? 'স্ট্যাটাস' : 'Status'}</th>
+                          <th className="text-center">{t('Status')}</th>
                         </tr>
                       </thead>
                       <tbody>

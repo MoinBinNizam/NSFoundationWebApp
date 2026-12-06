@@ -18,6 +18,9 @@ import {
   Printer,
   Paperclip,
   XCircle,
+  ZoomIn,
+  ZoomOut,
+  RotateCcw,
 } from 'lucide-react';
 import { apiRequest, getApiUrl, getAuthToken } from '../services/api';
 import { useAuth } from '../context/AuthContext';
@@ -237,6 +240,12 @@ export const MemberPortalPage: React.FC = () => {
     size: number;
   } | null>(null);
   const [dragActive, setDragActive] = useState(false);
+  const [modalError, setModalError] = useState('');
+  const [previewZoomOpen, setPreviewZoomOpen] = useState(false);
+  const [slipZoom, setSlipZoom] = useState(1);
+
+  // Accountants list for deposit recipient selection
+  const [accountants, setAccountants] = useState<Array<{ _id: string; name: string; accountantType?: string }>>([]);
 
   // Modal viewers state
   const [viewingSlip, setViewingSlip] = useState<{
@@ -253,6 +262,7 @@ export const MemberPortalPage: React.FC = () => {
 
   // Deposit Form
   const [depositForm, setDepositForm] = useState({
+    accountantId: '',
     amount: '',
     paymentMethod: 'BKASH',
     transactionReference: '',
@@ -263,14 +273,16 @@ export const MemberPortalPage: React.FC = () => {
 
   const fetchPortalData = async () => {
     try {
-      const [portal, overview, myDeposits] = await Promise.all([
+      const [portal, overview, myDeposits, accRes] = await Promise.all([
         apiRequest<Portal>('/member-portal/me'),
         apiRequest<Transparency>('/member-portal/organization-transparency'),
         apiRequest<MemberDepositItem[]>('/member-portal/my-deposits'),
+        apiRequest<Array<{ _id: string; name: string; accountantType?: string }>>('/member-portal/accountants').catch(() => ({ data: [] })),
       ]);
       setData(portal.data);
       setTransparency(overview.data);
       if (myDeposits.data) setDeposits(myDeposits.data);
+      if (accRes?.data) setAccountants(accRes.data);
     } catch (err: any) {
       setError(err.message || 'Error loading member portal data');
     }
@@ -280,20 +292,42 @@ export const MemberPortalPage: React.FC = () => {
     fetchPortalData();
   }, []);
 
+  const sanitizeInput = (val: string, maxLen: number) =>
+    val
+      .replace(/<[^>]*>/g, '')
+      .replace(/[\u0000-\u001F\u007F]/g, '')
+      .trim()
+      .slice(0, maxLen);
+
   const handleFileSelect = (file: File) => {
-    if (file.size > 15 * 1024 * 1024) {
-      setError('ফাইলের আকার সর্বোচ্চ ১৫ মেগাবাইট হতে পারবে / File exceeds 15MB limit.');
+    setModalError('');
+    const allowedTypes = new Set(['image/jpeg', 'image/jpg', 'image/png']);
+    const hasAllowedExt = /\.(jpe?g|png)$/i.test(file.name);
+    if (!allowedTypes.has(file.type.toLowerCase()) || !hasAllowedExt) {
+      setModalError(
+        isBn
+          ? 'শুধুমাত্র JPG, JPEG বা PNG ছবি আপলোড করা যাবে।'
+          : 'Only JPG, JPEG, or PNG image files are allowed.'
+      );
       return;
     }
-    const isImage = file.type.startsWith('image/');
+    if (file.size > 10 * 1024 * 1024) {
+      setModalError(
+        isBn
+          ? 'ফাইলের আকার সর্বোচ্চ ১০ মেগাবাইট হতে পারবে।'
+          : 'File size exceeds the 10MB limit.'
+      );
+      return;
+    }
     const reader = new FileReader();
     reader.onload = () => {
       const base64 = reader.result as string;
+      setSlipZoom(1);
       setSlipFile({
         name: file.name,
-        type: file.type || 'image/jpeg',
+        type: file.type.toLowerCase() === 'image/png' ? 'image/png' : 'image/jpeg',
         base64,
-        preview: isImage ? base64 : '',
+        preview: base64,
         size: file.size,
       });
     };
@@ -302,12 +336,30 @@ export const MemberPortalPage: React.FC = () => {
 
   const handleDepositSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!depositForm.amount || Number(depositForm.amount) <= 0) {
-      setError('সঠিক টাকার পরিমাণ উল্লেখ করুন / Please enter a valid amount.');
+    setModalError('');
+    if (!depositForm.accountantId) {
+      setModalError(
+        isBn
+          ? 'অনুগ্রহ করে যে হিসাবরক্ষকের কাছে টাকা পাঠিয়েছেন তাকে নির্বাচন করুন।'
+          : 'Please select the Accountant who received your payment.'
+      );
       return;
     }
-    if (!depositForm.transactionReference.trim()) {
-      setError('ট্রানজেকশন আইডি (TrxID) অথবা ব্যাংক রেফারেন্স আবশ্যক / Transaction Reference is required.');
+    const parsedAmt = Number(depositForm.amount);
+    if (!Number.isFinite(parsedAmt) || parsedAmt <= 0 || parsedAmt > 10_000_000) {
+      setModalError(
+        isBn
+          ? 'সঠিক টাকার পরিমাণ (১ থেকে ১,০০,০০,০০০) উল্লেখ করুন।'
+          : 'Please enter a valid amount between 1 and 10,000,000.'
+      );
+      return;
+    }
+    if (!slipFile) {
+      setModalError(
+        isBn
+          ? 'পেমেন্ট রসিদ বা স্ক্রিনশট (JPG/JPEG/PNG) আপলোড করা বাধ্যতামূলক।'
+          : 'Uploading a payment receipt or screenshot (JPG, JPEG, or PNG) is required.'
+      );
       return;
     }
     try {
@@ -315,19 +367,18 @@ export const MemberPortalPage: React.FC = () => {
       setError('');
 
       const payload = {
-        amount: Number(depositForm.amount),
+        accountantId: depositForm.accountantId,
+        amount: parsedAmt,
         paymentMethod: depositForm.paymentMethod,
-        transactionReference: depositForm.transactionReference.trim(),
+        transactionReference: sanitizeInput(depositForm.transactionReference, 100) || undefined,
         paymentDate: depositForm.paymentDate,
-        targetMonth: depositForm.targetMonth.trim() || undefined,
-        notes: depositForm.notes.trim() || undefined,
-        slipFile: slipFile
-          ? {
-              name: slipFile.name,
-              type: slipFile.type,
-              base64: slipFile.base64,
-            }
-          : undefined,
+        targetMonth: sanitizeInput(depositForm.targetMonth, 60) || undefined,
+        notes: sanitizeInput(depositForm.notes, 500) || undefined,
+        slipFile: {
+          name: sanitizeInput(slipFile.name, 120),
+          type: slipFile.type,
+          base64: slipFile.base64,
+        },
       };
 
       await apiRequest('/member-portal/deposit-request', {
@@ -335,10 +386,16 @@ export const MemberPortalPage: React.FC = () => {
         body: JSON.stringify(payload),
       });
 
-      setDepositSuccess('আপনার পেমেন্ট স্লিপ সফলভাবে সাবমিট হয়েছে! হিসাবরক্ষক যাচাই করে লেজারে অনুমোদন করবেন।');
+      setDepositSuccess(
+        isBn
+          ? 'আপনার পেমেন্ট স্লিপ সফলভাবে সাবমিট হয়েছে! হিসাবরক্ষক যাচাই করে লেজারে অনুমোদন করবেন।'
+          : 'Your deposit slip was submitted successfully! The accountant will verify and approve it into the ledger.'
+      );
       setShowDepositModal(false);
       setSlipFile(null);
+      setSlipZoom(1);
       setDepositForm({
+        accountantId: '',
         amount: '',
         paymentMethod: 'BKASH',
         transactionReference: '',
@@ -350,7 +407,7 @@ export const MemberPortalPage: React.FC = () => {
       // Refresh list
       await fetchPortalData();
     } catch (err: any) {
-      setError(err.message || 'Failed to submit deposit');
+      setModalError(err.message || (isBn ? 'পেমেন্ট স্লিপ সাবমিট করতে ব্যর্থ হয়েছে' : 'Failed to submit deposit'));
     } finally {
       setSubmittingDeposit(false);
     }
@@ -365,6 +422,7 @@ export const MemberPortalPage: React.FC = () => {
       if (!res.ok) throw new Error('Could not load slip document');
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
+      setSlipZoom(1);
       setViewingSlip({ receiptId, filename, mimeType, url });
     } catch (err: any) {
       setError(err.message || 'Error opening slip');
@@ -515,8 +573,8 @@ export const MemberPortalPage: React.FC = () => {
 
       {/* Official Actions & Annual Statement Section */}
       <section className="glass-card p-5">
-        <div className="flex flex-wrap justify-between items-center gap-3">
-          <div>
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div className="min-w-0 flex-1">
             <h2 className="font-bold text-white text-lg">{t('Member Quick Actions')}</h2>
             <p className="text-sm text-gray-400 mt-1">
               {isBn
@@ -524,23 +582,26 @@ export const MemberPortalPage: React.FC = () => {
                 : 'Submit your payment deposit slip or download your personal statement'}
             </p>
           </div>
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-wrap items-center gap-3 shrink-0 md:justify-end">
             <button
+              type="button"
               className="btn btn-primary bg-emerald-600 hover:bg-emerald-500 text-white font-semibold flex items-center gap-2 shadow-lg shadow-emerald-600/20"
               onClick={() => {
+                setModalError('');
                 setShowDepositModal(true);
                 setDepositSuccess('');
               }}
             >
               <PlusCircle size={16} />
-              {isBn ? 'পেমেন্ট স্লিপ জমা দিন' : 'Submit Deposit Slip'}
+              <span>{isBn ? 'পেমেন্ট স্লিপ জমা দিন' : 'Submit Deposit Slip'}</span>
             </button>
             <button
+              type="button"
               className="btn btn-secondary flex items-center gap-2"
               onClick={() => user?.memberId && download(`/members/${user.memberId}/statement.pdf`, 'my-member-statement.pdf')}
             >
               <FileDown size={16} />
-              {t('Download Statement PDF')}
+              <span>{t('Download Statement PDF')}</span>
             </button>
           </div>
         </div>
@@ -664,11 +725,11 @@ export const MemberPortalPage: React.FC = () => {
             <thead>
               <tr>
                 <th>{isBn ? 'জমার তারিখ' : 'Deposit Date'}</th>
-                <th>{isBn ? 'উদ্দিষ্ট মাস' : 'Target Month'}</th>
+                <th>{t('Target Month')}</th>
                 <th>{isBn ? 'টাকার পরিমাণ' : 'Amount'}</th>
                 <th>{isBn ? 'মাধ্যম ও TrxID' : 'Method & TrxID'}</th>
                 <th>{isBn ? 'জমা স্লিপ' : 'Deposit Slip'}</th>
-                <th>{isBn ? 'অনুমোদন অবস্থা' : 'Status'}</th>
+                <th>{t('Status')}</th>
                 <th className="text-right">{isBn ? 'অ্যাকশন' : 'Action'}</th>
               </tr>
             </thead>
@@ -1128,10 +1189,25 @@ export const MemberPortalPage: React.FC = () => {
                 <PlusCircle size={22} />
               </div>
               <div>
-                <h3 className="text-xl font-bold text-white">পেমেন্ট স্লিপ জমা দিন</h3>
-                <p className="text-xs text-gray-400">বিকাশ, নগদ বা ব্যাংক জমার রশিদ ও তথ্য পাঠান</p>
+                <h3 className="text-xl font-bold text-white">
+                  {isBn ? 'পেমেন্ট স্লিপ জমা দিন' : 'Submit Deposit Slip'}
+                </h3>
+                <p className="text-xs text-gray-400">
+                  {isBn
+                    ? 'বিকাশ, নগদ বা ব্যাংক জমার রশিদ ও তথ্য পাঠান'
+                    : 'Send your bKash, Nagad, or bank deposit receipt and details'}
+                </p>
               </div>
             </div>
+
+            {modalError && (
+              <div className="alert alert-error mb-4 text-xs flex items-center justify-between">
+                <span>{modalError}</span>
+                <button type="button" onClick={() => setModalError('')} className="ml-2 hover:text-white">
+                  <X size={14} />
+                </button>
+              </div>
+            )}
 
             <form onSubmit={handleDepositSubmit} className="space-y-4">
               {/* Quick Select Due Months */}
@@ -1139,7 +1215,7 @@ export const MemberPortalPage: React.FC = () => {
                 <div className="bg-slate-950/70 p-3 rounded-xl border border-slate-800">
                   <label className="block text-xs font-semibold text-amber-300 mb-1.5 flex items-center gap-1.5">
                     <Clock size={13} />
-                    বকেয়া মাসসমূহ (দ্রুত সিলেক্ট করতে ক্লিক করুন):
+                    {isBn ? 'বকেয়া মাসসমূহ (দ্রুত সিলেক্ট করতে ক্লিক করুন):' : 'Due Months (click to quick-select):'}
                   </label>
                   <div className="flex flex-wrap gap-1.5">
                     {dueLedgers.map((dl) => {
@@ -1167,7 +1243,7 @@ export const MemberPortalPage: React.FC = () => {
                               : 'bg-slate-900 text-gray-300 border-slate-700 hover:border-emerald-500/60'
                           }`}
                         >
-                          📅 {dl.month} (বকেয়া: ৳ {remaining.toLocaleString()})
+                          📅 {dl.month} ({isBn ? 'বকেয়া:' : 'Due:'} {money(remaining)})
                         </button>
                       );
                     })}
@@ -1175,14 +1251,49 @@ export const MemberPortalPage: React.FC = () => {
                 </div>
               )}
 
+              {/* Required Accountant Selection */}
+              <div>
+                <label className="block text-xs font-semibold text-gray-300 mb-1">
+                  {isBn ? 'কোন হিসাবরক্ষকের কাছে পাঠানো হয়েছে *' : 'Sent To (Select Accountant) *'}
+                </label>
+                <select
+                  required
+                  className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-emerald-500"
+                  value={depositForm.accountantId}
+                  onChange={(e) => setDepositForm({ ...depositForm, accountantId: e.target.value })}
+                >
+                  <option value="">{isBn ? '-- হিসাবরক্ষক নির্বাচন করুন --' : '-- Select Accountant --'}</option>
+                  {accountants.map((acc) => {
+                    const roleLabel =
+                      acc.accountantType === 'PRIMARY'
+                        ? isBn
+                          ? 'প্রাইমারি হিসাবরক্ষক'
+                          : 'Primary Accountant'
+                        : acc.accountantType === 'ASSISTANT'
+                        ? isBn
+                          ? 'সহকারী হিসাবরক্ষক'
+                          : 'Assistant Accountant'
+                        : isBn
+                        ? 'হিসাবরক্ষক'
+                        : 'Accountant';
+                    return (
+                      <option key={acc._id} value={acc._id}>
+                        {localizeMemberName(acc.name, language)} ({roleLabel})
+                      </option>
+                    );
+                  })}
+                </select>
+              </div>
+
               {/* Target Month input */}
               <div>
                 <label className="block text-xs font-semibold text-gray-300 mb-1">
-                  কোন মাসের জন্য জমা (Target Month)
+                  {isBn ? 'টার্গেটেড মাস (কোন মাসের জন্য জমা)' : 'Target Month'}
                 </label>
                 <input
                   type="text"
-                  placeholder="যেমন: 2026-10 অথবা অক্টোবর ২০২৬"
+                  maxLength={60}
+                  placeholder={isBn ? 'যেমন: 2026-10 অথবা অক্টোবর ২০২৬' : 'e.g., 2026-10 or October 2026'}
                   className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-emerald-500"
                   value={depositForm.targetMonth}
                   onChange={(e) => setDepositForm({ ...depositForm, targetMonth: e.target.value })}
@@ -1192,13 +1303,15 @@ export const MemberPortalPage: React.FC = () => {
               {/* Amount */}
               <div>
                 <label className="block text-xs font-semibold text-gray-300 mb-1">
-                  টাকার পরিমাণ (BDT) *
+                  {isBn ? 'টাকার পরিমাণ (৳) *' : 'Amount (৳) *'}
                 </label>
                 <input
                   type="number"
                   required
                   min="1"
-                  placeholder="যেমন: 2000"
+                  max="10000000"
+                  step="0.01"
+                  placeholder={isBn ? 'যেমন: 2000' : 'e.g., 2000'}
                   className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-emerald-500 font-semibold"
                   value={depositForm.amount}
                   onChange={(e) => setDepositForm({ ...depositForm, amount: e.target.value })}
@@ -1208,29 +1321,29 @@ export const MemberPortalPage: React.FC = () => {
               {/* Payment Method */}
               <div>
                 <label className="block text-xs font-semibold text-gray-300 mb-1">
-                  পেমেন্ট মাধ্যম *
+                  {isBn ? 'পেমেন্ট মাধ্যম *' : 'Payment Method *'}
                 </label>
                 <select
                   className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-emerald-500"
                   value={depositForm.paymentMethod}
                   onChange={(e) => setDepositForm({ ...depositForm, paymentMethod: e.target.value })}
                 >
-                  <option value="BKASH">bKash (বিকাশ)</option>
-                  <option value="NAGAD">Nagad (নগদ)</option>
-                  <option value="BANK_TRANSFER">Bank Transfer (ব্যাংক স্থানান্তর)</option>
-                  <option value="CASH">Cash (ক্যাশ জমা)</option>
+                  <option value="BKASH">{isBn ? 'বিকাশ (bKash)' : 'bKash'}</option>
+                  <option value="NAGAD">{isBn ? 'নগদ (Nagad)' : 'Nagad'}</option>
+                  <option value="BANK_TRANSFER">{isBn ? 'ব্যাংক স্থানান্তর (Bank Transfer)' : 'Bank Transfer'}</option>
+                  <option value="CASH">{isBn ? 'ক্যাশ জমা (Cash)' : 'Cash'}</option>
                 </select>
               </div>
 
-              {/* Transaction Reference */}
+              {/* Transaction Reference (Optional) */}
               <div>
                 <label className="block text-xs font-semibold text-gray-300 mb-1">
-                  ট্রানজেকশন আইডি / ব্যাংক ভাউচার নং *
+                  {isBn ? 'ট্রানজেকশন আইডি / ব্যাংক ভাউচার নং (ঐচ্ছিক)' : 'Transaction ID / Bank Voucher No. (Optional)'}
                 </label>
                 <input
                   type="text"
-                  required
-                  placeholder="যেমন: BLA1234567 বা ব্যাংক ডিপোজিট স্লিপ নং"
+                  maxLength={100}
+                  placeholder={isBn ? 'যেমন: BLA1234567 বা ব্যাংক ডিপোজিট স্লিপ নং' : 'e.g., BLA1234567 or bank deposit slip no.'}
                   className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-emerald-500 font-mono"
                   value={depositForm.transactionReference}
                   onChange={(e) => setDepositForm({ ...depositForm, transactionReference: e.target.value })}
@@ -1240,7 +1353,7 @@ export const MemberPortalPage: React.FC = () => {
               {/* Payment Date */}
               <div>
                 <label className="block text-xs font-semibold text-gray-300 mb-1">
-                  পেমেন্টের তারিখ
+                  {isBn ? 'পেমেন্টের তারিখ' : 'Payment Date'}
                 </label>
                 <input
                   type="date"
@@ -1250,14 +1363,16 @@ export const MemberPortalPage: React.FC = () => {
                 />
               </div>
 
-              {/* Real Slip / Receipt Upload Section */}
+              {/* Real Slip / Receipt Upload Section (Required, JPG/JPEG/PNG only) */}
               <div>
-                <label className="block text-xs font-semibold text-gray-300 mb-1 flex items-center justify-between">
+                <label className="block text-xs font-semibold text-gray-300 mb-1 flex items-center justify-between gap-2">
                   <span className="flex items-center gap-1.5">
                     <Paperclip size={13} className="text-emerald-400" />
-                    রশিদ বা পেমেন্ট স্ক্রিনশট আপলোড (ঐচ্ছিক কিন্তু বাঞ্ছনীয়)
+                    {isBn ? 'রসিদ বা পেমেন্ট স্ক্রিনশট আপলোড *' : 'Upload Receipt / Payment Screenshot *'}
                   </span>
-                  <span className="text-[11px] text-gray-500">JPG, PNG, PDF (সর্বোচ্চ ১৫ MB)</span>
+                  <span className="text-[11px] text-gray-500">
+                    {isBn ? 'JPG, JPEG, PNG (সর্বোচ্চ ১০ MB)' : 'JPG, JPEG, PNG (Max 10 MB)'}
+                  </span>
                 </label>
 
                 {!slipFile ? (
@@ -1282,47 +1397,71 @@ export const MemberPortalPage: React.FC = () => {
                     <input
                       id="slip-input-file"
                       type="file"
-                      accept="image/png,image/jpeg,image/webp,application/pdf"
+                      accept=".jpg,.jpeg,.png,image/jpeg,image/png"
                       className="hidden"
                       onChange={(e) => e.target.files?.[0] && handleFileSelect(e.target.files[0])}
                     />
                     <Upload size={22} className="mx-auto text-gray-400 mb-1" />
                     <p className="text-xs text-gray-300 font-medium">
-                      ক্লিক করে ছবি সিলেক্ট করুন অথবা এখানে ড্র্যাগ করুন
+                      {isBn
+                        ? 'ক্লিক করে ছবি সিলেক্ট করুন অথবা এখানে ড্র্যাগ করুন'
+                        : 'Click to select an image or drag & drop here'}
                     </p>
                     <p className="text-[11px] text-gray-500 mt-0.5">
-                      বিকাশ/নগদ সফল পেমেন্টের স্ক্রিনশট বা ব্যাংকের জমা রশিদ
+                      {isBn
+                        ? 'বিকাশ/নগদ সফল পেমেন্টের স্ক্রিনশট বা ব্যাংকের জমা রশিদ (JPG/PNG)'
+                        : 'bKash/Nagad screenshot or bank deposit slip image (JPG/PNG)'}
                     </p>
                   </div>
                 ) : (
                   <div className="bg-slate-950 border border-emerald-500/40 rounded-xl p-3 flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3 overflow-hidden">
-                      {slipFile.preview ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSlipZoom(1);
+                          setPreviewZoomOpen(true);
+                        }}
+                        className="relative group flex-shrink-0 rounded-lg overflow-hidden border border-slate-700"
+                        title={isBn ? 'জুম করে দেখুন' : 'Zoom image'}
+                      >
                         <img
                           src={slipFile.preview}
                           alt="Slip Preview"
-                          className="w-12 h-12 object-cover rounded-lg border border-slate-700 flex-shrink-0"
+                          className="w-12 h-12 object-cover"
                         />
-                      ) : (
-                        <div className="w-12 h-12 rounded-lg bg-slate-800 flex items-center justify-center text-emerald-400 flex-shrink-0">
-                          <Paperclip size={20} />
-                        </div>
-                      )}
+                        <span className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 flex items-center justify-center text-white transition-opacity">
+                          <ZoomIn size={14} />
+                        </span>
+                      </button>
                       <div className="min-w-0">
                         <p className="text-xs font-semibold text-white truncate">{slipFile.name}</p>
                         <p className="text-[11px] text-gray-400">
-                          {(slipFile.size / 1024).toFixed(1)} KB · প্রস্তুত
+                          {(slipFile.size / 1024).toFixed(1)} KB · {isBn ? 'প্রস্তুত' : 'Ready'}
                         </p>
                       </div>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => setSlipFile(null)}
-                      className="text-gray-400 hover:text-rose-400 p-1"
-                      title="ফাইল মুছে ফেলুন"
-                    >
-                      <X size={16} />
-                    </button>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSlipZoom(1);
+                          setPreviewZoomOpen(true);
+                        }}
+                        className="text-blue-400 hover:text-blue-300 p-1.5 rounded-lg hover:bg-blue-500/10"
+                        title={isBn ? 'জুম করে দেখুন' : 'Zoom image'}
+                      >
+                        <ZoomIn size={16} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSlipFile(null)}
+                        className="text-gray-400 hover:text-rose-400 p-1.5 rounded-lg hover:bg-rose-500/10"
+                        title={isBn ? 'ফাইল মুছে ফেলুন' : 'Remove file'}
+                      >
+                        <X size={16} />
+                      </button>
+                    </div>
                   </div>
                 )}
               </div>
@@ -1330,11 +1469,12 @@ export const MemberPortalPage: React.FC = () => {
               {/* Notes */}
               <div>
                 <label className="block text-xs font-semibold text-gray-300 mb-1">
-                  অতিরিক্ত বিবরণ / মন্তব্য (ঐচ্ছিক)
+                  {isBn ? 'অতিরিক্ত বিবরণ / মন্তব্য (ঐচ্ছিক)' : 'Additional Notes / Remarks (Optional)'}
                 </label>
                 <textarea
                   rows={2}
-                  placeholder="যেমন: অক্টোবর মাসের নিয়মিত চাঁদা ও বিকাশ খরচ"
+                  maxLength={500}
+                  placeholder={isBn ? 'যেমন: অক্টোবর মাসের নিয়মিত চাঁদা ও বিকাশ খরচ' : 'e.g., Monthly contribution and bKash charge'}
                   className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-emerald-500"
                   value={depositForm.notes}
                   onChange={(e) => setDepositForm({ ...depositForm, notes: e.target.value })}
@@ -1348,10 +1488,11 @@ export const MemberPortalPage: React.FC = () => {
                   onClick={() => {
                     setShowDepositModal(false);
                     setSlipFile(null);
+                    setModalError('');
                   }}
                   className="btn btn-secondary px-4 py-2 text-sm"
                 >
-                  বাতিল
+                  {isBn ? 'বাতিল' : 'Cancel'}
                 </button>
                 <button
                   type="submit"
@@ -1359,7 +1500,13 @@ export const MemberPortalPage: React.FC = () => {
                   className="btn btn-primary bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-5 py-2 text-sm flex items-center gap-2"
                 >
                   <Send size={15} />
-                  {submittingDeposit ? 'জমা হচ্ছে...' : 'পেমেন্ট রিকোয়েস্ট পাঠান'}
+                  {submittingDeposit
+                    ? isBn
+                      ? 'জমা হচ্ছে...'
+                      : 'Submitting...'
+                    : isBn
+                    ? 'পেমেন্ট রিকোয়েস্ট পাঠান'
+                    : 'Submit Deposit Request'}
                 </button>
               </div>
             </form>
@@ -1367,20 +1514,104 @@ export const MemberPortalPage: React.FC = () => {
         </div>
       )}
 
+      {/* PRE-UPLOAD SLIP ZOOM MODAL */}
+      {previewZoomOpen && slipFile?.preview && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/90 backdrop-blur-sm animate-fadeIn">
+          <div className="bg-slate-900 border border-white/20 rounded-2xl max-w-3xl w-full p-5 shadow-2xl">
+            <div className="flex items-center justify-between gap-2 pb-3 border-b border-white/10 mb-3">
+              <span className="text-sm font-bold text-white truncate">{slipFile.name}</span>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setSlipZoom((z) => Math.max(0.5, Number((z - 0.25).toFixed(2))))}
+                  className="btn btn-secondary btn-sm px-2"
+                  title={isBn ? 'জুম আউট' : 'Zoom Out'}
+                >
+                  <ZoomOut size={15} />
+                </button>
+                <span className="text-xs font-mono text-gray-300 px-1.5">{Math.round(slipZoom * 100)}%</span>
+                <button
+                  type="button"
+                  onClick={() => setSlipZoom((z) => Math.min(3, Number((z + 0.25).toFixed(2))))}
+                  className="btn btn-secondary btn-sm px-2"
+                  title={isBn ? 'জুম ইন' : 'Zoom In'}
+                >
+                  <ZoomIn size={15} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSlipZoom(1)}
+                  className="btn btn-secondary btn-sm px-2"
+                  title={isBn ? 'রিসেট' : 'Reset'}
+                >
+                  <RotateCcw size={14} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPreviewZoomOpen(false)}
+                  className="text-gray-400 hover:text-white p-1 ml-1"
+                >
+                  <X size={20} />
+                </button>
+              </div>
+            </div>
+            <div className="max-h-[75vh] overflow-auto flex items-center justify-center bg-black/50 rounded-xl p-3 border border-slate-800">
+              <img
+                src={slipFile.preview}
+                alt="Zoomed Slip Preview"
+                style={{ transform: `scale(${slipZoom})`, transformOrigin: 'center center' }}
+                className="max-h-[65vh] max-w-full object-contain rounded-lg transition-transform duration-150"
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* SLIP IMAGE VIEWER MODAL */}
       {viewingSlip && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm animate-fadeIn">
-          <div className="bg-slate-900 border border-white/20 rounded-2xl max-w-2xl w-full p-5 shadow-2xl relative">
-            <div className="flex items-center justify-between pb-3 border-b border-white/10 mb-4">
-              <div className="flex items-center gap-2">
-                <Paperclip size={18} className="text-blue-400" />
+          <div className="bg-slate-900 border border-white/20 rounded-2xl max-w-3xl w-full p-5 shadow-2xl relative">
+            <div className="flex items-center justify-between gap-2 pb-3 border-b border-white/10 mb-4 flex-wrap">
+              <div className="flex items-center gap-2 min-w-0">
+                <Paperclip size={18} className="text-blue-400 shrink-0" />
                 <h3 className="text-sm font-bold text-white truncate max-w-md">
-                  জমাকৃত স্লিপ: {viewingSlip.filename}
+                  {isBn ? 'জমাকৃত স্লিপ:' : 'Submitted Slip:'} {viewingSlip.filename}
                 </h3>
               </div>
-              <button onClick={handleCloseSlipModal} className="text-gray-400 hover:text-white">
-                <X size={20} />
-              </button>
+              <div className="flex items-center gap-1.5 shrink-0">
+                {!viewingSlip.mimeType.includes('pdf') && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setSlipZoom((z) => Math.max(0.5, Number((z - 0.25).toFixed(2))))}
+                      className="btn btn-secondary btn-sm px-2"
+                      title={isBn ? 'জুম আউট' : 'Zoom Out'}
+                    >
+                      <ZoomOut size={15} />
+                    </button>
+                    <span className="text-xs font-mono text-gray-300 px-1.5">{Math.round(slipZoom * 100)}%</span>
+                    <button
+                      type="button"
+                      onClick={() => setSlipZoom((z) => Math.min(3, Number((z + 0.25).toFixed(2))))}
+                      className="btn btn-secondary btn-sm px-2"
+                      title={isBn ? 'জুম ইন' : 'Zoom In'}
+                    >
+                      <ZoomIn size={15} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSlipZoom(1)}
+                      className="btn btn-secondary btn-sm px-2"
+                      title={isBn ? 'রিসেট' : 'Reset'}
+                    >
+                      <RotateCcw size={14} />
+                    </button>
+                  </>
+                )}
+                <button onClick={handleCloseSlipModal} className="text-gray-400 hover:text-white p-1 ml-1">
+                  <X size={20} />
+                </button>
+              </div>
             </div>
 
             <div className="max-h-[70vh] overflow-auto flex items-center justify-center bg-black/40 rounded-xl p-2 border border-slate-800">
@@ -1394,7 +1625,8 @@ export const MemberPortalPage: React.FC = () => {
                 <img
                   src={viewingSlip.url}
                   alt="Deposit Slip"
-                  className="max-h-[60vh] max-w-full object-contain rounded-lg"
+                  style={{ transform: `scale(${slipZoom})`, transformOrigin: 'center center' }}
+                  className="max-h-[60vh] max-w-full object-contain rounded-lg transition-transform duration-150"
                 />
               )}
             </div>
@@ -1406,14 +1638,14 @@ export const MemberPortalPage: React.FC = () => {
                 className="btn btn-primary btn-sm flex items-center gap-1.5 bg-blue-600 hover:bg-blue-500"
               >
                 <FileDown size={14} />
-                ডাউনলোড
+                {isBn ? 'ডাউনলোড' : 'Download'}
               </a>
               <button
                 type="button"
                 onClick={handleCloseSlipModal}
                 className="btn btn-secondary btn-sm"
               >
-                বন্ধ করুন
+                {isBn ? 'বন্ধ করুন' : 'Close'}
               </button>
             </div>
           </div>

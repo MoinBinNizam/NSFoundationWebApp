@@ -1,9 +1,13 @@
 import { Router } from 'express';
 import { DocumentController } from '../controllers/document.controller.js';
-import { authenticate } from '../middlewares/auth.js';
+import { authenticate, requireModuleAccess } from '../middlewares/auth.js';
 
 const router = Router();
 router.use(authenticate);
+
+// Member list & financial summary for Statements & Reports (scoped for MEMBER role)
+router.get('/members', requireModuleAccess('DOCUMENTS', 'view'), DocumentController.members);
+router.get('/member-summary/:memberId', requireModuleAccess('DOCUMENTS', 'view'), DocumentController.memberSummary);
 
 // Member Statement
 router.get('/members/:memberId/statement.pdf', DocumentController.statement);

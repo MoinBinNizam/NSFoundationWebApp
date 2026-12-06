@@ -311,20 +311,47 @@ export class PaymentController {
         year: req.query.year ? String(req.query.year) : undefined,
         month: req.query.month ? String(req.query.month) : undefined,
         search: req.query.search ? String(req.query.search) : undefined,
+        statusFilter: req.query.statusFilter ? String(req.query.statusFilter) : undefined,
       });
       if (req.user?.role === UserRole.MEMBER) {
+        const round2 = (n: number) => Math.round(n * 100) / 100;
         const ownId = String(req.user.memberId || '');
         const rows = (result.rows || []).filter((r: any) => String(r.member?._id) === ownId);
-        const principal = rows.reduce((s: number, r: any) => s + Number(r.principal || 0), 0);
-        const penalty = rows.reduce((s: number, r: any) => s + Number(r.penalty || 0), 0);
-        const cashout = rows.reduce((s: number, r: any) => s + Number(r.cashoutDue || 0), 0);
-        const total = rows.reduce((s: number, r: any) => s + Number(r.total || 0), 0);
+        const principal = round2(rows.reduce((s: number, r: any) => s + Number(r.principalDue || 0), 0));
+        const totalObligation = round2(rows.reduce((s: number, r: any) => s + Number(r.totalObligation || 0), 0));
+        const totalPrincipalPaid = round2(rows.reduce((s: number, r: any) => s + Number(r.totalPrincipalPaid || 0), 0));
+        const penalty = round2(rows.reduce((s: number, r: any) => s + Number(r.penaltyDue || 0), 0));
+        const cashout = round2(rows.reduce((s: number, r: any) => s + Number(r.cashoutDue || 0), 0));
+        const total = round2(rows.reduce((s: number, r: any) => s + Number(r.totalDue || 0), 0));
+        const refPeriod = result.filters?.referencePeriod;
+        const prevPeriod = result.filters?.previousPeriod;
+        const allDetails = rows.flatMap((r: any) => (Array.isArray(r.details) ? r.details : []));
+        const currentPrincipal = round2(
+          allDetails
+            .filter((d: any) => d.month === refPeriod)
+            .reduce((s: number, d: any) => s + Number(d.duePrincipal ?? 0), 0)
+        );
+        const previousPrincipal = round2(
+          allDetails
+            .filter((d: any) => d.month === prevPeriod)
+            .reduce((s: number, d: any) => s + Number(d.duePrincipal ?? 0), 0)
+        );
         res.status(200).json({
           success: true,
           data: {
             ...result,
             rows,
-            summary: { principal, penalty, cashout, total, memberCount: rows.length },
+            summary: {
+              principal,
+              totalObligation,
+              totalPrincipalPaid,
+              penalty,
+              cashout,
+              total,
+              currentPrincipal,
+              previousPrincipal,
+              memberCount: rows.length,
+            },
           },
         });
         return;
