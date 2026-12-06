@@ -648,7 +648,7 @@ export const MemberPortalPage: React.FC = () => {
           <div>
             <h2 className="font-bold text-white text-lg flex items-center gap-2">
               <Send size={18} className="text-emerald-400" />
-              {isBn ? 'আমার জমাকৃত পেমেন্ট স্লিপ ও অনুমোদন স্থিতি' : 'My Submitted Deposit Slips & Approval Status'}
+              {isBn ? 'আমার জমাকৃত পেমেন্ট স্লিপ ও অনুমোদন অবস্থা' : 'My Submitted Deposit Slips & Approval Status'}
             </h2>
             <p className="text-xs text-gray-400 mt-0.5">
               {isBn ? 'আপনার প্রেরিত জমা রসিদ ও হিসাবরক্ষকের অনুমোদন অবস্থা' : 'Your submitted deposit receipts and accountant approval queue'}
@@ -668,7 +668,7 @@ export const MemberPortalPage: React.FC = () => {
                 <th>{isBn ? 'টাকার পরিমাণ' : 'Amount'}</th>
                 <th>{isBn ? 'মাধ্যম ও TrxID' : 'Method & TrxID'}</th>
                 <th>{isBn ? 'জমা স্লিপ' : 'Deposit Slip'}</th>
-                <th>{isBn ? 'অনুমোদন স্থিতি' : 'Status'}</th>
+                <th>{isBn ? 'অনুমোদন অবস্থা' : 'Status'}</th>
                 <th className="text-right">{isBn ? 'অ্যাকশন' : 'Action'}</th>
               </tr>
             </thead>
