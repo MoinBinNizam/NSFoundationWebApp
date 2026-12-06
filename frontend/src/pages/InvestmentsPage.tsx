@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { apiRequest } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
+import { localizeMemberName } from '../i18n/translations';
 import { groupCustodyAccounts } from '../utils/custodyUtils';
 import { ModuleGuide } from '../components/ModuleGuide';
 import { ModuleHeader } from '../components/ModuleHeader';
@@ -319,6 +320,38 @@ export const InvestmentsPage: React.FC = () => {
   const [projects, setProjects] = useState<InvestmentProjectItem[]>([]);
   const [custodyAccounts, setCustodyAccounts] = useState<CustodyAccountOption[]>([]);
   const groupedCustody = useMemo(() => groupCustodyAccounts(custodyAccounts), [custodyAccounts]);
+
+  const renderCustodyOptions = (opts?: { includeAccountants?: boolean; includeWallets?: boolean; disableZeroBalance?: boolean }) => {
+    const { includeAccountants = true, includeWallets = true, disableZeroBalance = false } = opts || {};
+    const sortedMoin = [...groupedCustody.moin].sort((a, b) => b.derivedBalance - a.derivedBalance);
+    const sortedSamrat = [...groupedCustody.samrat].sort((a, b) => b.derivedBalance - a.derivedBalance);
+    const bestMoin = sortedMoin[0];
+    const bestSamrat = sortedSamrat[0];
+
+    return (
+      <>
+        {includeAccountants && (!isScopedAccountant || user?.accountantType === 'PRIMARY') && bestMoin && (
+          <option value={bestMoin._id} disabled={disableZeroBalance && groupedCustody.moinTotal <= 0}>
+            {localizeMemberName('Moin Uddin', language)} ({t('Primary Accountant')}) — {formatMoney(groupedCustody.moinTotal)}
+          </option>
+        )}
+        {includeAccountants && (!isScopedAccountant || user?.accountantType === 'ASSISTANT') && bestSamrat && (
+          <option value={bestSamrat._id} disabled={disableZeroBalance && groupedCustody.samratTotal <= 0}>
+            {localizeMemberName('Nurul Amin Samrat', language)} ({t('Assistant Accountant')}) — {formatMoney(groupedCustody.samratTotal)}
+          </option>
+        )}
+        {includeWallets && groupedCustody.external.length > 0 && (
+          <optgroup label={t('Investment / Partner Wallets')}>
+            {groupedCustody.external.map((acc) => (
+              <option key={acc._id} value={acc._id} disabled={disableZeroBalance && acc.derivedBalance <= 0}>
+                {acc.name} — {formatMoney(acc.derivedBalance)}
+              </option>
+            ))}
+          </optgroup>
+        )}
+      </>
+    );
+  };
 
   // Search & Scroll States (Server-Side)
   const [page, setPage] = useState(1);
@@ -2471,34 +2504,8 @@ export const InvestmentsPage: React.FC = () => {
                             }}
                             className="w-full bg-[#1F2937] border border-gray-700 rounded px-2.5 py-1.5 text-xs text-white"
                           >
-                            <option value="">{t('Select accountant custody account...')}</option>
-                            {groupedCustody.moin.length > 0 && (
-                              <optgroup label={`${t("Accountant Moin's Custody")} (${t("Subtotal")}: BDT ${groupedCustody.moinTotal.toLocaleString()})`}>
-                                {groupedCustody.moin.map((acc) => (
-                                  <option key={acc._id} value={acc._id}>
-                                    {acc.name} ({acc.channel}) — Available: BDT {acc.derivedBalance.toLocaleString()}
-                                  </option>
-                                ))}
-                              </optgroup>
-                            )}
-                            {groupedCustody.samrat.length > 0 && (
-                              <optgroup label={`${t("Accountant Samrat's Custody")} (${t("Subtotal")}: BDT ${groupedCustody.samratTotal.toLocaleString()})`}>
-                                {groupedCustody.samrat.map((acc) => (
-                                  <option key={acc._id} value={acc._id}>
-                                    {acc.name} ({acc.channel}) — Available: BDT {acc.derivedBalance.toLocaleString()}
-                                  </option>
-                                ))}
-                              </optgroup>
-                            )}
-                            {groupedCustody.external.length > 0 && (
-                              <optgroup label={`${t("Investment / Partner Wallets")} (${t("Subtotal")}: BDT ${groupedCustody.externalTotal.toLocaleString()})`}>
-                                {groupedCustody.external.map((acc) => (
-                                  <option key={acc._id} value={acc._id}>
-                                    {acc.name} ({acc.channel}) — Available: BDT {acc.derivedBalance.toLocaleString()}
-                                  </option>
-                                ))}
-                              </optgroup>
-                            )}
+                            <option value="">{t('Select accountant or partner wallet...')}</option>
+                            {renderCustodyOptions()}
                           </select>
                         </div>
 
@@ -2677,34 +2684,8 @@ export const InvestmentsPage: React.FC = () => {
                               className="w-full bg-[#1F2937] border border-gray-700 rounded px-2.5 py-1.5 text-xs text-white"
                               required
                             >
-                              <option value="">Select custody account...</option>
-                              {groupedCustody.moin.length > 0 && (
-                                <optgroup label={`${t("Accountant Moin's Custody")} (${t("Subtotal")}: BDT ${groupedCustody.moinTotal.toLocaleString()})`}>
-                                  {groupedCustody.moin.map((acc) => (
-                                    <option key={acc._id} value={acc._id} disabled={acc.derivedBalance <= 0}>
-                                      {acc.name} ({acc.channel}) — Avail: BDT {acc.derivedBalance.toLocaleString()}
-                                    </option>
-                                  ))}
-                                </optgroup>
-                              )}
-                              {groupedCustody.samrat.length > 0 && (
-                                <optgroup label={`${t("Accountant Samrat's Custody")} (${t("Subtotal")}: BDT ${groupedCustody.samratTotal.toLocaleString()})`}>
-                                  {groupedCustody.samrat.map((acc) => (
-                                    <option key={acc._id} value={acc._id} disabled={acc.derivedBalance <= 0}>
-                                      {acc.name} ({acc.channel}) — Avail: BDT {acc.derivedBalance.toLocaleString()}
-                                    </option>
-                                  ))}
-                                </optgroup>
-                              )}
-                              {groupedCustody.external.length > 0 && (
-                                <optgroup label={`${t("Investment / Partner Wallets")} (${t("Subtotal")}: BDT ${groupedCustody.externalTotal.toLocaleString()})`}>
-                                  {groupedCustody.external.map((acc) => (
-                                    <option key={acc._id} value={acc._id} disabled={acc.derivedBalance <= 0}>
-                                      {acc.name} ({acc.channel}) — Avail: BDT {acc.derivedBalance.toLocaleString()}
-                                    </option>
-                                  ))}
-                                </optgroup>
-                              )}
+                              <option value="">{t('Select accountant or partner wallet...')}</option>
+                              {renderCustodyOptions({ disableZeroBalance: true })}
                             </select>
                           </div>
 
@@ -2918,34 +2899,11 @@ export const InvestmentsPage: React.FC = () => {
                       className="w-full bg-[#1F2937] border border-gray-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
                       required
                     >
-                      <option value="">Select deposit account...</option>
-                      {returnForm.destinationType === 'ACCOUNTANT_CUSTODY' && groupedCustody.moin.length > 0 && (
-                        <optgroup label={`${t("Accountant Moin's Custody")} (${t("Subtotal")}: BDT ${groupedCustody.moinTotal.toLocaleString()})`}>
-                          {groupedCustody.moin.map((acc) => (
-                            <option key={acc._id} value={acc._id}>
-                              {acc.name} ({acc.channel}) — {acc.holderId?.name || t("Moin's Custody")}
-                            </option>
-                          ))}
-                        </optgroup>
-                      )}
-                      {returnForm.destinationType === 'ACCOUNTANT_CUSTODY' && groupedCustody.samrat.length > 0 && (
-                        <optgroup label={`${t("Accountant Samrat's Custody")} (${t("Subtotal")}: BDT ${groupedCustody.samratTotal.toLocaleString()})`}>
-                          {groupedCustody.samrat.map((acc) => (
-                            <option key={acc._id} value={acc._id}>
-                              {acc.name} ({acc.channel}) — {acc.holderId?.name || t("Samrat Custody")}
-                            </option>
-                          ))}
-                        </optgroup>
-                      )}
-                      {returnForm.destinationType !== 'ACCOUNTANT_CUSTODY' && groupedCustody.external.length > 0 && (
-                        <optgroup label={`${t("Investment / Partner Wallets")} (${t("Subtotal")}: BDT ${groupedCustody.externalTotal.toLocaleString()})`}>
-                          {groupedCustody.external.map((acc) => (
-                            <option key={acc._id} value={acc._id}>
-                              {acc.name} ({acc.channel}) — Partner Wallet
-                            </option>
-                          ))}
-                        </optgroup>
-                      )}
+                      <option value="">{t('Select deposit account...')}</option>
+                      {renderCustodyOptions({
+                        includeAccountants: returnForm.destinationType === 'ACCOUNTANT_CUSTODY',
+                        includeWallets: returnForm.destinationType !== 'ACCOUNTANT_CUSTODY',
+                      })}
                     </select>
                 </div>
               </div>
@@ -3080,34 +3038,8 @@ export const InvestmentsPage: React.FC = () => {
                     className="w-full bg-[#1F2937] border border-gray-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
                     required
                   >
-                    <option value="">Select wallet account...</option>
-                    {groupedCustody.external.length > 0 && (
-                      <optgroup label={`Investment / Partner Wallets (Subtotal: BDT ${groupedCustody.externalTotal.toLocaleString()})`}>
-                        {groupedCustody.external.map((acc) => (
-                          <option key={acc._id} value={acc._id}>
-                            {acc.name} — Avail: BDT {acc.derivedBalance.toLocaleString()}
-                          </option>
-                        ))}
-                      </optgroup>
-                    )}
-                    {groupedCustody.moin.length > 0 && (
-                      <optgroup label={`${t("Accountant Moin's Custody")} (${t("Subtotal")}: BDT ${groupedCustody.moinTotal.toLocaleString()})`}>
-                        {groupedCustody.moin.map((acc) => (
-                          <option key={acc._id} value={acc._id}>
-                            {acc.name} — Avail: BDT {acc.derivedBalance.toLocaleString()}
-                          </option>
-                        ))}
-                      </optgroup>
-                    )}
-                    {groupedCustody.samrat.length > 0 && (
-                      <optgroup label={`${t("Accountant Samrat's Custody")} (${t("Subtotal")}: BDT ${groupedCustody.samratTotal.toLocaleString()})`}>
-                        {groupedCustody.samrat.map((acc) => (
-                          <option key={acc._id} value={acc._id}>
-                            {acc.name} — Avail: BDT {acc.derivedBalance.toLocaleString()}
-                          </option>
-                        ))}
-                      </optgroup>
-                    )}
+                    <option value="">{t('Select wallet or accountant...')}</option>
+                    {renderCustodyOptions()}
                   </select>
                 </div>
 
@@ -3151,34 +3083,8 @@ export const InvestmentsPage: React.FC = () => {
                       onChange={(e) => setReinvestForm({ ...reinvestForm, newAccountantCustodyAccountId: e.target.value })}
                       className="w-full bg-[#1F2937] border border-gray-700 rounded px-2.5 py-1.5 text-xs text-white"
                     >
-                      <option value="">Select top-up custody account...</option>
-                      {groupedCustody.moin.length > 0 && (
-                        <optgroup label={`${t("Accountant Moin's Custody")} (${t("Subtotal")}: BDT ${groupedCustody.moinTotal.toLocaleString()})`}>
-                          {groupedCustody.moin.map((acc) => (
-                            <option key={acc._id} value={acc._id}>
-                              {acc.name} ({acc.channel}) — BDT {acc.derivedBalance.toLocaleString()}
-                            </option>
-                          ))}
-                        </optgroup>
-                      )}
-                      {groupedCustody.samrat.length > 0 && (
-                        <optgroup label={`${t("Accountant Samrat's Custody")} (${t("Subtotal")}: BDT ${groupedCustody.samratTotal.toLocaleString()})`}>
-                          {groupedCustody.samrat.map((acc) => (
-                            <option key={acc._id} value={acc._id}>
-                              {acc.name} ({acc.channel}) — BDT {acc.derivedBalance.toLocaleString()}
-                            </option>
-                          ))}
-                        </optgroup>
-                      )}
-                      {groupedCustody.external.length > 0 && (
-                        <optgroup label={`Investment / Partner Wallets (Subtotal: BDT ${groupedCustody.externalTotal.toLocaleString()})`}>
-                          {groupedCustody.external.map((acc) => (
-                            <option key={acc._id} value={acc._id}>
-                              {acc.name} ({acc.channel}) — BDT {acc.derivedBalance.toLocaleString()}
-                            </option>
-                          ))}
-                        </optgroup>
-                      )}
+                      <option value="">{t('Select top-up accountant or wallet...')}</option>
+                      {renderCustodyOptions()}
                     </select>
                   </div>
                 </div>
@@ -3752,34 +3658,8 @@ export const InvestmentsPage: React.FC = () => {
                     onChange={(e) => setInstallmentForm({ ...installmentForm, destinationCustodyAccountId: e.target.value })}
                     className="w-full bg-[#1F2937] border border-gray-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500"
                   >
-                    <option value="">{t('Select custody account...')}</option>
-                    {groupedCustody.moin.length > 0 && (
-                      <optgroup label={`${t("Accountant Moin's Custody")} (${t("Subtotal")}: BDT ${groupedCustody.moinTotal.toLocaleString()})`}>
-                        {groupedCustody.moin.map((acc) => (
-                          <option key={acc._id} value={acc._id}>
-                            {acc.name} ({acc.channel}) — {acc.holderId?.name || t("Moin")}
-                          </option>
-                        ))}
-                      </optgroup>
-                    )}
-                    {groupedCustody.samrat.length > 0 && (
-                      <optgroup label={`${t("Accountant Samrat's Custody")} (${t("Subtotal")}: BDT ${groupedCustody.samratTotal.toLocaleString()})`}>
-                        {groupedCustody.samrat.map((acc) => (
-                          <option key={acc._id} value={acc._id}>
-                            {acc.name} ({acc.channel}) — {acc.holderId?.name || t("Samrat")}
-                          </option>
-                        ))}
-                      </optgroup>
-                    )}
-                    {groupedCustody.external.length > 0 && (
-                      <optgroup label={`${t("Investment / Partner Wallets")} (${t("Subtotal")}: BDT ${groupedCustody.externalTotal.toLocaleString()})`}>
-                        {groupedCustody.external.map((acc) => (
-                          <option key={acc._id} value={acc._id}>
-                            {acc.name} ({acc.channel}) — Partner Wallet
-                          </option>
-                        ))}
-                      </optgroup>
-                    )}
+                    <option value="">{t('Select accountant or partner wallet...')}</option>
+                    {renderCustodyOptions()}
                   </select>
                 </div>
               </div>

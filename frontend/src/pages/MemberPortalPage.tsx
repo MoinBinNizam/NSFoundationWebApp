@@ -22,6 +22,7 @@ import {
 import { apiRequest, getApiUrl, getAuthToken } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
+import { localizeMemberName } from '../i18n/translations';
 import { useLogo } from '../context/LogoContext';
 import { GoverningBodyStructureSection } from '../components/GoverningBodyStructureSection';
 import { formatMoney as money } from '../utils/formatters';
@@ -214,7 +215,8 @@ function createMemberReceiptDocument(payment: any, allocations: any[], logo: str
 
 export const MemberPortalPage: React.FC = () => {
   const { user } = useAuth();
-  const { t } = usePreferences();
+  const { t, language } = usePreferences();
+  const isBn = language === 'bn';
   const { logo } = useLogo();
   const [data, setData] = useState<Portal | null>(null);
   const [transparency, setTransparency] = useState<Transparency | null>(null);
@@ -481,7 +483,7 @@ export const MemberPortalPage: React.FC = () => {
       <header>
         <p className="text-xs font-bold uppercase tracking-wider text-blue-400">{t('Member self-service')}</p>
         <h1 className="text-3xl font-extrabold text-white mt-1">
-          {t('Welcome,')} {data.member.name}
+          {t('Welcome,')} {localizeMemberName(data.member.name, language)}
         </h1>
         <p className="text-sm text-gray-400 mt-1">
           {data.member.memberId} · {t('Your shares, contributions, and account status.')}
@@ -516,7 +518,9 @@ export const MemberPortalPage: React.FC = () => {
           <div>
             <h2 className="font-bold text-white text-lg">{t('Member Quick Actions')}</h2>
             <p className="text-sm text-gray-400 mt-1">
-              পেমেন্ট ডিপোজিট স্লিপ জমা দিন অথবা ব্যক্তিগত স্টেটমেন্ট ডাউনলোড করুন
+              {isBn
+                ? 'পেমেন্ট ডিপোজিট স্লিপ জমা দিন অথবা ব্যক্তিগত স্টেটমেন্ট ডাউনলোড করুন'
+                : 'Submit your payment deposit slip or download your personal statement'}
             </p>
           </div>
           <div className="flex flex-wrap gap-3">
@@ -528,14 +532,14 @@ export const MemberPortalPage: React.FC = () => {
               }}
             >
               <PlusCircle size={16} />
-              পেমেন্ট স্লিপ জমা দিন / Deposit
+              {isBn ? 'পেমেন্ট স্লিপ জমা দিন' : 'Submit Deposit Slip'}
             </button>
             <button
               className="btn btn-secondary flex items-center gap-2"
               onClick={() => user?.memberId && download(`/members/${user.memberId}/statement.pdf`, 'my-member-statement.pdf')}
             >
               <FileDown size={16} />
-              Download Statement PDF
+              {t('Download Statement PDF')}
             </button>
           </div>
         </div>
@@ -574,7 +578,9 @@ export const MemberPortalPage: React.FC = () => {
               <CheckCircle2 size={16} className="text-emerald-400" />
             </div>
             <p className="summary-card-value text-white mt-2">{money(summaryTotalPayments)}</p>
-            <p className="text-[11px] text-emerald-300/80 mt-1">সর্বমোট পরিশোধিত চাঁদা ও জমাকৃত অর্থ</p>
+            <p className="text-[11px] text-emerald-300/80 mt-1">
+              {isBn ? 'সর্বমোট পরিশোধিত চাঁদা ও জমাকৃত অর্থ' : 'Total paid shares & contributions'}
+            </p>
           </div>
 
           <div className="rounded-xl border border-rose-500/30 bg-rose-950/20 p-4">
@@ -586,7 +592,9 @@ export const MemberPortalPage: React.FC = () => {
             </div>
             <p className="summary-card-value text-white mt-2">{money(summaryTotalDues)}</p>
             <p className="text-[11px] text-rose-300/80 mt-1">
-              {summaryCashoutDue > 0 ? 'মূল বকেয়া + জরিমানা + ক্যাশআউট' : 'মূল বকেয়া + জরিমানা + অন্যান্য'}
+              {summaryCashoutDue > 0
+                ? (isBn ? 'মূল বকেয়া + জরিমানা + ক্যাশআউট' : 'Principal + Penalty + Cashout Due')
+                : (isBn ? 'মূল বকেয়া + জরিমানা + অন্যান্য' : 'Principal + Penalty + Other')}
             </p>
           </div>
 
@@ -598,7 +606,9 @@ export const MemberPortalPage: React.FC = () => {
               <Clock size={16} className="text-blue-400" />
             </div>
             <p className="summary-card-value text-white mt-2">{money(summaryTotalPenaltyPaid)}</p>
-            <p className="text-[11px] text-blue-300/80 mt-1">দেরির কারণে ইতিমধ্যে প্রদত্ত জরিমানা</p>
+            <p className="text-[11px] text-blue-300/80 mt-1">
+              {isBn ? 'দেরির কারণে ইতিমধ্যে প্রদত্ত জরিমানা' : 'Late penalties already paid'}
+            </p>
           </div>
 
           <div className="rounded-xl border border-amber-500/30 bg-amber-950/20 p-4">
@@ -609,7 +619,9 @@ export const MemberPortalPage: React.FC = () => {
               <AlertCircle size={16} className="text-amber-400" />
             </div>
             <p className="summary-card-value text-white mt-2">{money(summaryTotalPenaltyDue)}</p>
-            <p className="text-[11px] text-amber-300/80 mt-1">অনাদায়ী বিলম্ব জরিমানার পরিমাণ</p>
+            <p className="text-[11px] text-amber-300/80 mt-1">
+              {isBn ? 'অনাদায়ী বিলম্ব জরিমানার পরিমাণ' : 'Unpaid late penalty balance'}
+            </p>
           </div>
 
           {summaryCashoutDue > 0 && (
@@ -621,7 +633,9 @@ export const MemberPortalPage: React.FC = () => {
                 <AlertCircle size={16} className="text-fuchsia-400" />
               </div>
               <p className="summary-card-value text-white mt-2">{money(summaryCashoutDue)}</p>
-              <p className="text-[11px] text-fuchsia-300/80 mt-1">অপরিশোধিত গেটওয়ে ক্যাশআউট ফি</p>
+              <p className="text-[11px] text-fuchsia-300/80 mt-1">
+                {isBn ? 'অপরিশোধিত গেটওয়ে ক্যাশআউট ফি' : 'Unpaid gateway cashout fee'}
+              </p>
             </div>
           )}
         </div>
@@ -633,14 +647,14 @@ export const MemberPortalPage: React.FC = () => {
           <div>
             <h2 className="font-bold text-white text-lg flex items-center gap-2">
               <Send size={18} className="text-emerald-400" />
-              আমার জমাকৃত পেমেন্ট স্লিপ ও অনুমোদন স্থিতি
+              {isBn ? 'আমার জমাকৃত পেমেন্ট স্লিপ ও অনুমোদন স্থিতি' : 'My Submitted Deposit Slips & Approval Status'}
             </h2>
             <p className="text-xs text-gray-400 mt-0.5">
-              আপনার প্রেরিত জমা রসিদ ও হিসাবরক্ষকের অনুমোদন অবস্থা (Live Review Queue)
+              {isBn ? 'আপনার প্রেরিত জমা রসিদ ও হিসাবরক্ষকের অনুমোদন অবস্থা' : 'Your submitted deposit receipts and accountant approval queue'}
             </p>
           </div>
           <span className="text-xs text-gray-400 font-medium bg-slate-800/80 px-2.5 py-1 rounded-lg border border-white/5">
-            মোট জমাদান: {deposits.length} টি
+            {isBn ? `মোট জমাদান: ${deposits.length} টি` : `Total Submitted: ${deposits.length}`}
           </span>
         </div>
 
@@ -648,13 +662,13 @@ export const MemberPortalPage: React.FC = () => {
           <table className="data-table min-w-[650px]">
             <thead>
               <tr>
-                <th>জমার তারিখ</th>
-                <th>উদ্দিষ্ট মাস</th>
-                <th>টাকার পরিমাণ</th>
-                <th>মাধ্যম ও TrxID</th>
-                <th>জমা স্লিপ</th>
-                <th>অনুমোদন স্থিতি</th>
-                <th className="text-right">অ্যাকশন</th>
+                <th>{isBn ? 'জমার তারিখ' : 'Deposit Date'}</th>
+                <th>{isBn ? 'উদ্দিষ্ট মাস' : 'Target Month'}</th>
+                <th>{isBn ? 'টাকার পরিমাণ' : 'Amount'}</th>
+                <th>{isBn ? 'মাধ্যম ও TrxID' : 'Method & TrxID'}</th>
+                <th>{isBn ? 'জমা স্লিপ' : 'Deposit Slip'}</th>
+                <th>{isBn ? 'অনুমোদন স্থিতি' : 'Status'}</th>
+                <th className="text-right">{isBn ? 'অ্যাকশন' : 'Action'}</th>
               </tr>
             </thead>
             <tbody>
@@ -665,7 +679,7 @@ export const MemberPortalPage: React.FC = () => {
                       {new Date(item.paymentDate || item.uploadedAt).toLocaleDateString()}
                     </td>
                     <td className="whitespace-nowrap font-medium text-blue-300 text-xs">
-                      {item.targetMonth ? `📅 ${item.targetMonth}` : 'সাধারণ জমা'}
+                      {item.targetMonth ? `📅 ${item.targetMonth}` : (isBn ? 'সাধারণ জমা' : 'General Deposit')}
                     </td>
                     <td className="font-bold text-emerald-400 whitespace-nowrap">
                       {money(item.amount)}
@@ -684,30 +698,30 @@ export const MemberPortalPage: React.FC = () => {
                           type="button"
                           onClick={() => handleViewSlip(item.receiptId, item.originalFilename, item.mimeType)}
                           className="btn btn-secondary btn-xs flex items-center gap-1.5 text-xs text-blue-300 hover:text-white"
-                          title="রসিদ স্লিপ দেখুন"
+                          title={isBn ? 'রসিদ স্লিপ দেখুন' : 'View deposit slip'}
                         >
                           <Eye size={13} />
-                          স্লিপ দেখুন
+                          {isBn ? 'স্লিপ দেখুন' : 'View Slip'}
                         </button>
                       ) : (
-                        <span className="text-[11px] text-gray-500 italic">স্লিপ নেই</span>
+                        <span className="text-[11px] text-gray-500 italic">{isBn ? 'স্লিপ নেই' : 'No slip'}</span>
                       )}
                     </td>
                     <td>
                       {item.status === 'POSTED' ? (
                         <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
                           <CheckCircle2 size={12} />
-                          অনুমোদিত
+                          {isBn ? 'অনুমোদিত' : 'Approved'}
                         </span>
                       ) : item.status === 'REJECTED' ? (
                         <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-500/20 text-rose-300 border border-rose-500/40">
                           <XCircle size={12} />
-                          প্রত্যাখ্যাত
+                          {isBn ? 'প্রত্যাখ্যাত' : 'Rejected'}
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/40">
                           <Clock size={12} />
-                          অপেক্ষমান
+                          {isBn ? 'অপেক্ষমান' : 'Pending'}
                         </span>
                       )}
                     </td>
@@ -719,10 +733,10 @@ export const MemberPortalPage: React.FC = () => {
                           className="btn btn-primary btn-xs flex items-center gap-1 ml-auto text-xs bg-blue-600 hover:bg-blue-500"
                         >
                           <ReceiptText size={13} />
-                          অফিসিয়াল রশিদ
+                          {isBn ? 'অফিসিয়াল রশিদ' : 'Official Receipt'}
                         </button>
                       ) : (
-                        <span className="text-xs text-gray-500">যাচাই চলছে</span>
+                        <span className="text-xs text-gray-500">{isBn ? 'যাচাই চলছে' : 'Under Review'}</span>
                       )}
                     </td>
                   </tr>
@@ -730,7 +744,9 @@ export const MemberPortalPage: React.FC = () => {
               ) : (
                 <tr>
                   <td colSpan={7} className="text-center text-gray-500 py-8">
-                    আপনি এখনও কোনো পেমেন্ট স্লিপ জমা দেননি। উপরের "পেমেন্ট স্লিপ জমা দিন" বোতামে ক্লিক করে সহজে স্লিপ পাঠান।
+                    {isBn
+                      ? 'আপনি এখনও কোনো পেমেন্ট স্লিপ জমা দেননি। উপরের "পেমেন্ট স্লিপ জমা দিন" বোতামে ক্লিক করে সহজে স্লিপ পাঠান।'
+                      : 'You have not submitted any deposit slips yet. Click "Submit Deposit Slip" above to send one.'}
                   </td>
                 </tr>
               )}
@@ -747,7 +763,7 @@ export const MemberPortalPage: React.FC = () => {
             {t('Contribution history')}
           </h2>
           <span className="text-xs text-gray-400 font-medium">
-            মোট পরিশোধিত ভাউচার: {data.payments.length} টি
+            {isBn ? `মোট পরিশোধিত ভাউচার: ${data.payments.length} টি` : `Total Paid Vouchers: ${data.payments.length}`}
           </span>
         </div>
         <div className="table-container">

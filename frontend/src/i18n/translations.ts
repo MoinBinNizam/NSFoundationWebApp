@@ -2283,6 +2283,10 @@ export const bangla: Record<string, string> = {
   'Save Signature': 'স্বাক্ষর সংরক্ষণ করুন',
   'Signature image must be less than 2MB': 'স্বাক্ষরের ছবি ২ মেগাবাইটের কম হতে হবে',
   'Failed to save signature': 'স্বাক্ষর সংরক্ষণ করা যায়নি',
+  'Download Statement PDF': 'স্টেটমেন্ট PDF ডাউনলোড করুন',
+  'Select accountant or partner wallet...': 'হিসাবরক্ষক বা পার্টনার ওয়ালেট নির্বাচন করুন...',
+  'Select wallet or accountant...': 'ওয়ালেট বা হিসাবরক্ষক নির্বাচন করুন...',
+  'Select top-up accountant or wallet...': 'টপ-আপ হিসাবরক্ষক বা ওয়ালেট নির্বাচন করুন...',
 };
 
 export const englishFromBangla = Object.fromEntries(Object.entries(bangla).map(([english, bengali]) => [bengali, english]));
