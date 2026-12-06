@@ -2287,6 +2287,7 @@ export const bangla: Record<string, string> = {
   'Select accountant or partner wallet...': 'হিসাবরক্ষক বা পার্টনার ওয়ালেট নির্বাচন করুন...',
   'Select wallet or accountant...': 'ওয়ালেট বা হিসাবরক্ষক নির্বাচন করুন...',
   'Select top-up accountant or wallet...': 'টপ-আপ হিসাবরক্ষক বা ওয়ালেট নির্বাচন করুন...',
+  'My Member Account': 'আমার সদস্য অ্যাকাউন্ট',
 };
 
 export const englishFromBangla = Object.fromEntries(Object.entries(bangla).map(([english, bengali]) => [bengali, english]));
