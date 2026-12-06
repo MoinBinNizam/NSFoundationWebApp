@@ -3,7 +3,7 @@ import { PaymentService } from '../services/payment.service.js';
 import { CustodyAccount } from '../models/CustodyAccount.js';
 import { GatewayRate } from '../models/GatewayRate.js';
 import { Member } from '../models/Member.js';
-import { IUser } from '../types/models.js';
+import { IUser, UserRole } from '../types/models.js';
 import { createError } from '../middlewares/error.js';
 import { isScopedAccountant, getScopedAccountantHolderIds } from '../middlewares/auth.js';
 
@@ -19,9 +19,13 @@ export class PaymentController {
    * uses PAYMENTS permission instead of MEMBERS permission so an assistant
    * accountant can collect from every active member without receiving member
    * management access. */
-  static async getCollectionMembers(_req: Request, res: Response, next: NextFunction) {
+  static async getCollectionMembers(req: AuthenticatedRequest, res: Response, next: NextFunction) {
     try {
-      const members = await Member.find({ status: 'ACTIVE' })
+      const memberFilter: Record<string, unknown> = { status: 'ACTIVE' };
+      if (req.user?.role === UserRole.MEMBER) {
+        memberFilter._id = req.user.memberId || '000000000000000000000000';
+      }
+      const members = await Member.find(memberFilter)
         .select('name memberId phone status cashoutDue auditRemarks2024')
         .sort({ memberId: 1 })
         .limit(500)
@@ -221,6 +225,12 @@ export class PaymentController {
         : receiverId
         ? String(receiverId)
         : undefined;
+      const effectiveMemberId =
+        req.user?.role === UserRole.MEMBER
+          ? (req.user.memberId ? String(req.user.memberId) : '000000000000000000000000')
+          : memberId
+          ? String(memberId)
+          : undefined;
       const result = await PaymentService.getPayments({
         page: page ? Number(page) : undefined,
         limit: limit ? Number(limit) : undefined,
@@ -230,7 +240,7 @@ export class PaymentController {
         year: year ? String(year) : undefined,
         month: month ? String(month) : undefined,
         day: day ? String(day) : undefined,
-        memberId: memberId ? String(memberId) : undefined,
+        memberId: effectiveMemberId,
       });
 
       res.status(200).json({
@@ -246,8 +256,11 @@ export class PaymentController {
   /**
    * GET /api/payments/member-summary/:memberId
    */
-  static async getMemberPaymentSummary(req: Request, res: Response, next: NextFunction) {
+  static async getMemberPaymentSummary(req: AuthenticatedRequest, res: Response, next: NextFunction) {
     try {
+      if (req.user?.role === UserRole.MEMBER && String(req.params.memberId) !== String(req.user.memberId || '')) {
+        return next(createError('Forbidden: Members can only view their own payment summary.', 403));
+      }
       const { year, month, day, timeframe } = req.query;
       const summary = await PaymentService.getMemberPaymentSummary(req.params.memberId, {
         year: year ? String(year) : undefined,
@@ -292,13 +305,30 @@ export class PaymentController {
   }
 
   /** GET /api/payments/dues */
-  static async getOutstandingDues(req: Request, res: Response, next: NextFunction) {
+  static async getOutstandingDues(req: AuthenticatedRequest, res: Response, next: NextFunction) {
     try {
       const result = await PaymentService.getOutstandingDues({
         year: req.query.year ? String(req.query.year) : undefined,
         month: req.query.month ? String(req.query.month) : undefined,
         search: req.query.search ? String(req.query.search) : undefined,
       });
+      if (req.user?.role === UserRole.MEMBER) {
+        const ownId = String(req.user.memberId || '');
+        const rows = (result.rows || []).filter((r: any) => String(r.member?._id) === ownId);
+        const principal = rows.reduce((s: number, r: any) => s + Number(r.principal || 0), 0);
+        const penalty = rows.reduce((s: number, r: any) => s + Number(r.penalty || 0), 0);
+        const cashout = rows.reduce((s: number, r: any) => s + Number(r.cashoutDue || 0), 0);
+        const total = rows.reduce((s: number, r: any) => s + Number(r.total || 0), 0);
+        res.status(200).json({
+          success: true,
+          data: {
+            ...result,
+            rows,
+            summary: { principal, penalty, cashout, total, memberCount: rows.length },
+          },
+        });
+        return;
+      }
       res.status(200).json({ success: true, data: result });
     } catch (error) {
       next(error);

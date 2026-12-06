@@ -9,6 +9,7 @@ import {
   generateNextMemberId,
 } from '../services/member.service.js';
 import { createError } from '../middlewares/error.js';
+import { UserRole } from '../types/models.js';
 import { previewMemberCsv, saveMemberCsv } from '../services/member-import.service.js';
 
 /**
@@ -34,6 +35,16 @@ export async function getMembersHandler(
 ): Promise<void> {
   try {
     const { search, status, page, limit, sortBy, sortOrder } = req.query;
+
+    if (req.user?.role === UserRole.MEMBER) {
+      const ownMember = req.user.memberId ? await getMemberById(String(req.user.memberId)).catch(() => null) : null;
+      res.status(200).json({
+        success: true,
+        data: ownMember ? [ownMember] : [],
+        pagination: { total: ownMember ? 1 : 0, page: 1, limit: 10, totalPages: 1 },
+      });
+      return;
+    }
 
     const result = await getMembers({
       search: search as string,
@@ -104,6 +115,9 @@ export async function getMemberByIdHandler(
   next: NextFunction
 ): Promise<void> {
   try {
+    if (req.user?.role === UserRole.MEMBER && String(req.params.id) !== String(req.user.memberId || '')) {
+      return next(createError('Forbidden: Members can only view their own profile.', 403));
+    }
     const member = await getMemberById(req.params.id);
     res.status(200).json({
       success: true,

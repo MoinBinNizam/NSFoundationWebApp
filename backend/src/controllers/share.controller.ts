@@ -12,17 +12,31 @@ import {
   getYearAccounts,
 } from '../services/share.service.js';
 import { createError } from '../middlewares/error.js';
+import { UserRole } from '../types/models.js';
 
 /**
  * GET /api/shares/stats
  * Global share statistics.
  */
 export async function getShareStatsHandler(
-  _req: AuthRequest,
+  req: AuthRequest,
   res: Response,
   next: NextFunction
 ): Promise<void> {
   try {
+    if (req.user?.role === UserRole.MEMBER) {
+      const own = req.user.memberId ? await getMemberCurrentShares(String(req.user.memberId)) : null;
+      res.status(200).json({
+        success: true,
+        data: {
+          totalActiveShares: own?.shareCount ?? 0,
+          totalMembers: own ? 1 : 0,
+          totalTransfers: 0,
+          total2024Reconciled: 0,
+        },
+      });
+      return;
+    }
     const stats = await getShareStats();
     res.status(200).json({
       success: true,
@@ -44,9 +58,13 @@ export async function getShareHistoryHandler(
 ): Promise<void> {
   try {
     const { memberId, effectiveMonth, eventType, page, limit } = req.query;
+    const effectiveMemberId =
+      req.user?.role === UserRole.MEMBER
+        ? (req.user.memberId ? String(req.user.memberId) : '000000000000000000000000')
+        : (memberId as string);
 
     const result = await getShareHistory({
-      memberId: memberId as string,
+      memberId: effectiveMemberId,
       effectiveMonth: effectiveMonth as string,
       eventType: eventType as string,
       page: page ? parseInt(page as string, 10) : 1,
@@ -68,12 +86,19 @@ export async function getShareHistoryHandler(
  * List of members with current share count and monthly obligation.
  */
 export async function getMembersWithSharesHandler(
-  _req: AuthRequest,
+  req: AuthRequest,
   res: Response,
   next: NextFunction
 ): Promise<void> {
   try {
-    const data = await getMembersWithShares();
+    const rawData = await getMembersWithShares();
+    const data =
+      req.user?.role === UserRole.MEMBER
+        ? {
+            ...rawData,
+            members: rawData.members.filter((m: any) => String(m._id) === String(req.user?.memberId || '')),
+          }
+        : rawData;
     res.status(200).json({
       success: true,
       data,
@@ -93,6 +118,9 @@ export async function getMemberShareDetailHandler(
   next: NextFunction
 ): Promise<void> {
   try {
+    if (req.user?.role === UserRole.MEMBER && String(req.params.memberId) !== String(req.user.memberId || '')) {
+      return next(createError('Forbidden: Members can only view their own share details.', 403));
+    }
     const data = await getMemberCurrentShares(req.params.memberId);
     res.status(200).json({
       success: true,
@@ -237,9 +265,13 @@ export async function getYearAccountsHandler(
 ): Promise<void> {
   try {
     const { year, memberId } = req.query;
+    const effectiveMemberId =
+      req.user?.role === UserRole.MEMBER
+        ? (req.user.memberId ? String(req.user.memberId) : '000000000000000000000000')
+        : (memberId as string);
     const accounts = await getYearAccounts({
       year: year ? parseInt(year as string, 10) : undefined,
-      memberId: memberId as string,
+      memberId: effectiveMemberId,
     });
 
     const summary = {

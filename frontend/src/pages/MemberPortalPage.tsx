@@ -226,6 +226,7 @@ export const MemberPortalPage: React.FC = () => {
   const [showDepositModal, setShowDepositModal] = useState(false);
   const [submittingDeposit, setSubmittingDeposit] = useState(false);
   const [depositSuccess, setDepositSuccess] = useState('');
+  const [selectedLedgerYear, setSelectedLedgerYear] = useState<string>('ALL');
 
   // Slip file upload state
   const [slipFile, setSlipFile] = useState<{
@@ -816,66 +817,181 @@ export const MemberPortalPage: React.FC = () => {
         </div>
       </section>
 
-      {/* Monthly Account Status */}
-      <section className="glass-card p-5">
-        <div className="flex items-center justify-between flex-wrap gap-2 mb-2">
-          <h2 className="font-bold text-white">{t('Monthly account status')}</h2>
-          <span className="text-xs text-gray-400">প্রতি মাসের চাঁদা ও কিস্তির বিবরণী</span>
-        </div>
-        <div className="table-container mt-4">
-          <table className="data-table min-w-[580px]">
-            <thead>
-              <tr>
-                <th>{t('Month')}</th>
-                <th>{t('Due')}</th>
-                <th>{t('Paid')}</th>
-                <th>{t('Status')}</th>
-                <th className="text-right">অ্যাকশন</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.ledgers.map((l) => {
-                const totalDue = Number(l.principalDue || 0) + Number(l.penaltyDue || 0);
-                const totalPaid = Number(l.principalPaid || 0) + Number(l.penaltyPaid || 0);
-                const isOverdue = totalDue > totalPaid;
-                const remainingDue = Math.max(0, totalDue - totalPaid);
+      {/* Yearly Account Summary */}
+      {(() => {
+        const yearMap = new Map<string, { year: string; due: number; paid: number; penaltyPaid: number; months: number }>();
+        for (const l of data.ledgers) {
+          const yr = (l.month || '').slice(0, 4) || '2024';
+          const cur = yearMap.get(yr) || { year: yr, due: 0, paid: 0, penaltyPaid: 0, months: 0 };
+          cur.due += Number(l.principalDue || 0) + Number(l.penaltyDue || 0);
+          cur.paid += Number(l.principalPaid || 0) + Number(l.penaltyPaid || 0);
+          cur.penaltyPaid += Number(l.penaltyPaid || 0);
+          cur.months += 1;
+          yearMap.set(yr, cur);
+        }
+        const yearlyRows = Array.from(yearMap.values()).sort((a, b) => b.year.localeCompare(a.year));
+        const ledgerYears = yearlyRows.map((r) => r.year);
 
-                return (
-                  <tr key={l._id}>
-                    <td className="font-medium text-white">{l.month}</td>
-                    <td className="text-rose-300 font-semibold">{money(totalDue)}</td>
-                    <td className="text-emerald-400 font-semibold">{money(totalPaid)}</td>
-                    <td>
-                      <span className={`badge ${!isOverdue ? 'badge-active' : 'badge-inactive'}`}>
-                        {l.status}
-                      </span>
-                    </td>
-                    <td className="text-right">
-                      {isOverdue && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setDepositForm({
-                              ...depositForm,
-                              targetMonth: l.month,
-                              amount: String(remainingDue),
-                            });
-                            setShowDepositModal(true);
-                          }}
-                          className="btn btn-primary btn-xs inline-flex items-center gap-1 text-xs bg-emerald-600 hover:bg-emerald-500 text-white"
-                        >
-                          <PlusCircle size={12} />
-                          জমা দিন
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </section>
+        return (
+          <>
+            <section className="glass-card p-5">
+              <div className="flex items-center justify-between flex-wrap gap-3 mb-4">
+                <div>
+                  <h2 className="font-bold text-white text-lg flex items-center gap-2">
+                    <BarChart3 size={18} className="text-indigo-400" />
+                    {isBn ? 'বাৎসরিক হিসাব সারসংক্ষেপ' : 'Yearly Account Summary'}
+                  </h2>
+                  <p className="text-xs text-gray-400 mt-0.5">
+                    {isBn
+                      ? 'প্রতি বছরের মোট প্রদেয়, পরিশোধিত অর্থ ও বকেয়া অবস্থা'
+                      : 'Annual obligation, total paid, and balance summary by year'}
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm flex items-center gap-1.5 text-xs"
+                    onClick={() => user?.memberId && download(`/members/${user.memberId}/statement.pdf`, `member-statement-${data.member.memberId}.pdf`)}
+                  >
+                    <FileDown size={14} />
+                    <span>{t('Download Statement PDF')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={downloadingImg}
+                    onClick={handleDownloadReportImage}
+                    className="btn btn-primary btn-sm flex items-center gap-1.5 text-xs"
+                  >
+                    <ImageIcon size={14} />
+                    <span>{downloadingImg ? t('Generating image...') : t('Download Report Image')}</span>
+                  </button>
+                </div>
+              </div>
+              <div className="table-container">
+                <table className="data-table min-w-[580px]">
+                  <thead>
+                    <tr>
+                      <th>{t('Year')}</th>
+                      <th>{isBn ? 'মাস সংখ্যা' : 'Months'}</th>
+                      <th>{t('Due')}</th>
+                      <th>{t('Paid')}</th>
+                      <th>{t('Penalty Paid')}</th>
+                      <th>{isBn ? 'অবশিষ্ট বকেয়া' : 'Remaining Due'}</th>
+                      <th>{t('Status')}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {yearlyRows.length > 0 ? yearlyRows.map((yr) => {
+                      const rem = Math.max(0, yr.due - yr.paid);
+                      return (
+                        <tr key={yr.year}>
+                          <td className="font-bold text-white font-mono">{yr.year}</td>
+                          <td className="text-gray-300">{yr.months}</td>
+                          <td className="text-rose-300 font-semibold">{money(yr.due)}</td>
+                          <td className="text-emerald-400 font-semibold">{money(yr.paid)}</td>
+                          <td className="text-blue-300">{money(yr.penaltyPaid)}</td>
+                          <td className={rem > 0 ? 'text-amber-300 font-bold' : 'text-gray-400'}>{money(rem)}</td>
+                          <td>
+                            <span className={`badge ${rem <= 0 ? 'badge-active' : 'badge-inactive'}`}>
+                              {rem <= 0 ? (isBn ? 'পরিশোধিত' : 'SETTLED') : (isBn ? 'বকেয়া' : 'DUE')}
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    }) : (
+                      <tr>
+                        <td colSpan={7} className="text-center text-gray-500 py-6">
+                          {isBn ? 'কোনো বাৎসরিক তথ্য পাওয়া যায়নি।' : 'No yearly ledger records found.'}
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            {/* Monthly Account Status */}
+            <section className="glass-card p-5">
+              <div className="flex items-center justify-between flex-wrap gap-3 mb-2">
+                <div>
+                  <h2 className="font-bold text-white">{t('Monthly account status')}</h2>
+                  <span className="text-xs text-gray-400">
+                    {isBn ? 'প্রতি মাসের চাঁদা ও কিস্তির বিবরণী' : 'Month-by-month contribution & installment ledger'}
+                  </span>
+                </div>
+                {ledgerYears.length > 0 && (
+                  <select
+                    aria-label={t('Year')}
+                    value={selectedLedgerYear}
+                    onChange={(e) => setSelectedLedgerYear(e.target.value)}
+                    className="form-select text-xs py-1.5 px-3"
+                  >
+                    <option value="ALL">{isBn ? 'সকল বছর' : 'All Years'}</option>
+                    {ledgerYears.map((yr) => (
+                      <option key={yr} value={yr}>{yr}</option>
+                    ))}
+                  </select>
+                )}
+              </div>
+              <div className="table-container mt-4">
+                <table className="data-table min-w-[580px]">
+                  <thead>
+                    <tr>
+                      <th>{t('Month')}</th>
+                      <th>{t('Due')}</th>
+                      <th>{t('Paid')}</th>
+                      <th>{t('Status')}</th>
+                      <th className="text-right">{isBn ? 'অ্যাকশন' : 'Action'}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.ledgers
+                      .filter((l) => selectedLedgerYear === 'ALL' || (l.month || '').startsWith(selectedLedgerYear))
+                      .map((l) => {
+                        const totalDue = Number(l.principalDue || 0) + Number(l.penaltyDue || 0);
+                        const totalPaid = Number(l.principalPaid || 0) + Number(l.penaltyPaid || 0);
+                        const isOverdue = totalDue > totalPaid;
+                        const remainingDue = Math.max(0, totalDue - totalPaid);
+
+                        return (
+                          <tr key={l._id}>
+                            <td className="font-medium text-white">{l.month}</td>
+                            <td className="text-rose-300 font-semibold">{money(totalDue)}</td>
+                            <td className="text-emerald-400 font-semibold">{money(totalPaid)}</td>
+                            <td>
+                              <span className={`badge ${!isOverdue ? 'badge-active' : 'badge-inactive'}`}>
+                                {l.status}
+                              </span>
+                            </td>
+                            <td className="text-right">
+                              {isOverdue && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setDepositForm({
+                                      ...depositForm,
+                                      targetMonth: l.month,
+                                      amount: String(remainingDue),
+                                    });
+                                    setShowDepositModal(true);
+                                  }}
+                                  className="btn btn-primary btn-xs inline-flex items-center gap-1 text-xs bg-emerald-600 hover:bg-emerald-500 text-white"
+                                >
+                                  <PlusCircle size={12} />
+                                  {isBn ? 'জমা দিন' : 'Deposit'}
+                                </button>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          </>
+        );
+      })()}
 
       {/* Transparency Section */}
       <section className="glass-card p-5">
@@ -884,7 +1000,9 @@ export const MemberPortalPage: React.FC = () => {
           <div>
             <h2 className="font-bold text-white">{t('NS Foundation today')}</h2>
             <p className="text-sm text-gray-400 mt-1">
-              Organization-level information approved by the Super Admin. It does not include other Members’ personal records.
+              {isBn
+                ? 'সুপার অ্যাডমিন কর্তৃক অনুমোদিত সংগঠনের সামগ্রিক আর্থিক তথ্য (অন্যান্য সদস্যদের ব্যক্তিগত তথ্য এখানে অন্তর্ভুক্ত নয়)।'
+                : 'Organization-level information approved by the Super Admin. It does not include other Members’ personal records.'}
             </p>
           </div>
         </div>
@@ -900,7 +1018,11 @@ export const MemberPortalPage: React.FC = () => {
               icon={<TrendingUp />}
               label={t('Net realized profit')}
               value={money(transparency.netRealizedProfit || 0)}
-              note={`Profit ${money(transparency.realizedProfit || 0)} · Loss ${money(transparency.realizedLoss || 0)}`}
+              note={
+                isBn
+                  ? `লাভ ${money(transparency.realizedProfit || 0)} · ক্ষতি ${money(transparency.realizedLoss || 0)}`
+                  : `Profit ${money(transparency.realizedProfit || 0)} · Loss ${money(transparency.realizedLoss || 0)}`
+              }
             />
           )}
           {disclosure.showExpectedProfit && (
@@ -908,7 +1030,7 @@ export const MemberPortalPage: React.FC = () => {
               icon={<TrendingUp />}
               label={t('Expected active-project profit')}
               value={money(transparency.expectedProfit || 0)}
-              note="Projection only; not guaranteed."
+              note={isBn ? 'সম্ভাব্য প্রাক্কলিত হিসাব; নিশ্চিত নয়।' : 'Projection only; not guaranteed.'}
             />
           )}
         </div>
@@ -945,7 +1067,9 @@ export const MemberPortalPage: React.FC = () => {
                 ) : (
                   <tr>
                     <td colSpan={5} className="text-center text-gray-500 py-7">
-                      No active or matured projects are available yet.
+                      {isBn
+                        ? 'এখনও কোনো সক্রিয় বা সমাপ্ত বিনিয়োগ প্রকল্প পাওয়া যায়নি।'
+                        : 'No active or matured projects are available yet.'}
                     </td>
                   </tr>
                 )}
@@ -957,7 +1081,9 @@ export const MemberPortalPage: React.FC = () => {
           <div className="mt-5 pt-5 border-t border-white/10">
             <h3 className="font-semibold text-white">{t('Annual profit & loss reports')}</h3>
             <p className="text-xs text-gray-400 mt-1">
-              Only final, locked annual reports are available. Audit packs and operational detail remain restricted.
+              {isBn
+                ? 'শুধুমাত্র চূড়ান্ত ও লককৃত বার্ষিক প্রতিবেদন এখানে ডাউনলোডের জন্য পাওয়া যাবে।'
+                : 'Only final, locked annual reports are available. Audit packs and operational detail remain restricted.'}
             </p>
             <div className="flex flex-wrap gap-2 mt-3">
               {transparency.availableAnnualReportYears?.length ? (
@@ -972,7 +1098,9 @@ export const MemberPortalPage: React.FC = () => {
                   </button>
                 ))
               ) : (
-                <span className="text-sm text-gray-500">No locked annual report is available yet.</span>
+                <span className="text-sm text-gray-500">
+                  {isBn ? 'এখনও কোনো লককৃত বার্ষিক প্রতিবেদন তৈরি হয়নি।' : 'No locked annual report is available yet.'}
+                </span>
               )}
             </div>
           </div>
