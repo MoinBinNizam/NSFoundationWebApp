@@ -1308,47 +1308,47 @@ export const DashboardPage: React.FC = () => {
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <div className="p-4 rounded-xl bg-slate-900/60 border border-white/5 flex flex-col justify-between hover:border-white/10 transition-all">
+                  <div className="glass-card p-5 border-l-4 border-l-indigo-500 min-w-0 overflow-hidden flex flex-col justify-between">
                     <div>
-                      <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase tracking-wider">
+                      <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
                         <span>{t('Capital Invested')}</span>
-                        <DollarSign size={16} className="text-indigo-400" />
+                        <DollarSign size={18} className="text-indigo-400 shrink-0" />
                       </div>
-                      <p className="text-xl sm:text-2xl font-extrabold text-white mt-2">
+                      <p className="summary-card-value text-white mt-2">
                         {money(dashboard.metrics.investments.totalCapitalInvested)}
                       </p>
                     </div>
-                    <span className="text-[11px] text-gray-400 mt-2 block">
+                    <span className="text-[11px] text-gray-500 mt-1 block">
                       {t('Total principal invested in projects')}
                     </span>
                   </div>
 
-                  <div className="p-4 rounded-xl bg-slate-900/60 border border-white/5 flex flex-col justify-between hover:border-white/10 transition-all">
+                  <div className="glass-card p-5 border-l-4 border-l-cyan-500 min-w-0 overflow-hidden flex flex-col justify-between">
                     <div>
-                      <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase tracking-wider">
+                      <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
                         <span>{t('Active Projects')}</span>
-                        <Layers size={16} className="text-cyan-400" />
+                        <Layers size={18} className="text-cyan-400 shrink-0" />
                       </div>
-                      <p className="text-xl sm:text-2xl font-extrabold text-cyan-400 mt-2">
+                      <p className="summary-card-value text-cyan-400 mt-2">
                         {dashboard.metrics.investments.activeProjectsCount} {t('Projects')}
                       </p>
                     </div>
-                    <span className="text-[11px] text-gray-400 mt-2 block">
+                    <span className="text-[11px] text-gray-500 mt-1 block">
                       {t('Projects currently running')}
                     </span>
                   </div>
 
-                  <div className="p-4 rounded-xl bg-slate-900/60 border border-white/5 flex flex-col justify-between hover:border-white/10 transition-all">
+                  <div className="glass-card p-5 border-l-4 border-l-emerald-500 min-w-0 overflow-hidden flex flex-col justify-between">
                     <div>
-                      <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase tracking-wider">
+                      <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
                         <span>{t('Realized Net Profit')}</span>
-                        <Sparkles size={16} className="text-emerald-400" />
+                        <Sparkles size={18} className="text-emerald-400 shrink-0" />
                       </div>
-                      <p className="text-xl sm:text-2xl font-extrabold text-emerald-400 mt-2">
+                      <p className="summary-card-value text-emerald-400 mt-2">
                         {money(dashboard.metrics.investments.netRealizedProfit)}
                       </p>
                     </div>
-                    <span className="text-[11px] text-gray-400 mt-2 block">
+                    <span className="text-[11px] text-gray-500 mt-1 block">
                       {t('Total profit returned to the society')}
                     </span>
                   </div>
@@ -1589,28 +1589,37 @@ const DashboardAlerts: React.FC<{
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-3">
-        <button type="button" onClick={() => onOpenReport('dues')} className="min-w-0 rounded-xl border border-amber-500/20 bg-amber-500/[0.06] p-4 text-left transition-colors hover:bg-amber-500/[0.1] focus:outline-none focus:ring-2 focus:ring-amber-400/70">
-          <p className="text-xs font-bold uppercase tracking-wider text-amber-300">{t('Due aging')}</p>
-          <p className="mt-2 text-2xl font-extrabold text-white">{money(criticalDue?.total || 0)}</p>
-          <p className="mt-1 text-xs text-gray-400">{criticalDue?.count || 0} {t('ledger months over 90 days')} · {alerts.overdueMembers} {t('affected members')}</p>
+        <button type="button" onClick={() => onOpenReport('dues')} className="glass-card w-full p-5 border-l-4 border-l-amber-500 min-w-0 overflow-hidden text-left hover:border-amber-500/50 transition-all focus:outline-none focus:ring-2 focus:ring-amber-400/70">
+          <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
+            <span>{t('Due aging')}</span>
+            <Clock size={18} className="text-amber-400 shrink-0" />
+          </div>
+          <p className="summary-card-value text-amber-400 mt-2">{money(criticalDue?.total || 0)}</p>
+          <span className="text-[11px] text-gray-500 mt-1 block">{criticalDue?.count || 0} {t('ledger months over 90 days')} · {alerts.overdueMembers} {t('affected members')}</span>
           <div className="mt-3 flex gap-1" aria-hidden="true">
             {alerts.dueAging.map((item) => <span key={item.label} className="h-1.5 flex-1 rounded-full bg-amber-400/30" style={{ opacity: item.total > 0 ? 1 : 0.25 }} />)}
           </div>
         </button>
 
-        <button type="button" onClick={() => onOpenReport('custody')} className="min-w-0 rounded-xl border border-blue-500/20 bg-blue-500/[0.06] p-4 text-left transition-colors hover:bg-blue-500/[0.1] focus:outline-none focus:ring-2 focus:ring-blue-400/70">
-          <p className="text-xs font-bold uppercase tracking-wider text-blue-300">{t('Low custody balances')}</p>
-          <p className="mt-2 text-2xl font-extrabold text-white">{alerts.lowCustodyAccounts.length}</p>
-          <p className="mt-1 text-xs text-gray-400">{t('Accounts at or below')} {money(alerts.lowBalanceThreshold)}</p>
-          <p className="mt-3 truncate text-xs font-semibold text-blue-200">{alerts.lowCustodyAccounts.length ? alerts.lowCustodyAccounts.map((account) => account.name).join(' · ') : t('No low-balance accounts')}</p>
+        <button type="button" onClick={() => onOpenReport('custody')} className="glass-card w-full p-5 border-l-4 border-l-blue-500 min-w-0 overflow-hidden text-left hover:border-blue-500/50 transition-all focus:outline-none focus:ring-2 focus:ring-blue-400/70">
+          <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
+            <span>{t('Low custody balances')}</span>
+            <Landmark size={18} className="text-blue-400 shrink-0" />
+          </div>
+          <p className="summary-card-value text-blue-400 mt-2">{alerts.lowCustodyAccounts.length}</p>
+          <span className="text-[11px] text-gray-500 mt-1 block">{t('Accounts at or below')} {money(alerts.lowBalanceThreshold)}</span>
+          <p className="mt-2 truncate text-xs font-semibold text-blue-400">{alerts.lowCustodyAccounts.length ? alerts.lowCustodyAccounts.map((account) => account.name).join(' · ') : t('No low-balance accounts')}</p>
         </button>
 
         {showInvestments && (
-          <button type="button" onClick={() => onOpenReport('investments')} className="min-w-0 rounded-xl border border-indigo-500/20 bg-indigo-500/[0.06] p-4 text-left transition-colors hover:bg-indigo-500/[0.1] focus:outline-none focus:ring-2 focus:ring-indigo-400/70">
-            <p className="text-xs font-bold uppercase tracking-wider text-indigo-300">{t('Maturity reminders')}</p>
-            <p className="mt-2 text-2xl font-extrabold text-white">{alerts.investmentMaturities.length}</p>
-            <p className="mt-1 text-xs text-gray-400">{t('Active projects maturing within 30 days')}</p>
-            <p className="mt-3 max-w-full truncate text-xs font-semibold text-indigo-200">{alerts.investmentMaturities.length ? alerts.investmentMaturities.map((project) => `${project.name} (${project.daysRemaining}${t(' days')})`).join(' · ') : t('No upcoming maturities')}</p>
+          <button type="button" onClick={() => onOpenReport('investments')} className="glass-card w-full p-5 border-l-4 border-l-indigo-500 min-w-0 overflow-hidden text-left hover:border-indigo-500/50 transition-all focus:outline-none focus:ring-2 focus:ring-indigo-400/70">
+            <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
+              <span>{t('Maturity reminders')}</span>
+              <TrendingUp size={18} className="text-indigo-400 shrink-0" />
+            </div>
+            <p className="summary-card-value text-indigo-400 mt-2">{alerts.investmentMaturities.length}</p>
+            <span className="text-[11px] text-gray-500 mt-1 block">{t('Active projects maturing within 30 days')}</span>
+            <p className="mt-2 max-w-full truncate text-xs font-semibold text-indigo-400">{alerts.investmentMaturities.length ? alerts.investmentMaturities.map((project) => `${project.name} (${project.daysRemaining}${t(' days')})`).join(' · ') : t('No upcoming maturities')}</p>
           </button>
         )}
       </div>
