@@ -366,34 +366,42 @@ export const ReinvestmentsPage: React.FC = () => {
 
   const accountantAccounts = accounts.filter((account) => account.accountType === 'ACCOUNTANT_CUSTODY');
   const activeProjects = projects.filter((project) => !['CLOSED', 'DEFAULTED'].includes(project.status));
-  const statCards: Array<{ label: string; value: number | undefined; subtext: string; icon: React.ElementType; color: string; valueColor?: string }> = [
+  const statCards: Array<{ label: string; value: number | undefined; subtext: string; icon: React.ElementType; color: string; borderClass: string; valueColor?: string }> = [
     {
       label: 'In organization wallets',
       value: stats?.totalWalletHoldings,
       subtext: `${stats?.totalWallets ?? wallets.length} ${t('external wallets')}`,
       icon: WalletCards,
-      color: 'text-violet-300',
+      color: 'text-purple-400',
+      borderClass: 'border-l-purple-500',
+      valueColor: 'text-purple-400',
     },
     {
       label: 'Total Invested Principal',
       value: stats?.totalInvestedPrincipal,
       subtext: `${stats?.totalProjectsCount ?? projects.length} ${t('total projects')}`,
       icon: CircleDollarSign,
-      color: 'text-emerald-300',
+      color: 'text-emerald-400',
+      borderClass: 'border-l-emerald-500',
+      valueColor: 'text-emerald-400',
     },
     {
       label: 'Reinvested proceeds',
       value: stats?.totalReinvestedProceeds,
       subtext: `${stats?.activeReinvestmentChains ?? chains.length} ${t('capital chains')}`,
       icon: Repeat2,
-      color: 'text-blue-300',
+      color: 'text-blue-400',
+      borderClass: 'border-l-blue-500',
+      valueColor: 'text-blue-400',
     },
     {
       label: 'Principal Returned',
       value: stats?.totalPrincipalReturned,
       subtext: `${t('Active Principal')}: ${money(stats?.totalActivePrincipal ?? 0)}`,
       icon: Landmark,
-      color: 'text-cyan-300',
+      color: 'text-cyan-400',
+      borderClass: 'border-l-cyan-500',
+      valueColor: 'text-white',
     },
     {
       label: 'Net Realized Profit',
@@ -401,14 +409,17 @@ export const ReinvestmentsPage: React.FC = () => {
       subtext: `${t('Profit')}: ${money(stats?.totalProfitRealized ?? 0)} · ${t('Loss')}: ${money(stats?.totalLossRealized ?? 0)}`,
       icon: (stats?.netRealizedProfit ?? 0) >= 0 ? TrendingUp : TrendingDown,
       color: (stats?.netRealizedProfit ?? 0) >= 0 ? 'text-emerald-400' : 'text-rose-400',
-      valueColor: (stats?.netRealizedProfit ?? 0) >= 0 ? 'text-emerald-300' : 'text-rose-300',
+      borderClass: (stats?.netRealizedProfit ?? 0) >= 0 ? 'border-l-emerald-500' : 'border-l-rose-500',
+      valueColor: (stats?.netRealizedProfit ?? 0) >= 0 ? 'text-emerald-400' : 'text-rose-400',
     },
     {
       label: 'Liquidated to accountants',
       value: stats?.totalLiquidatedToAccountants,
       subtext: `${auditEvents.length} ${t('audit events')}`,
       icon: BanknoteArrowDown,
-      color: 'text-amber-300',
+      color: 'text-amber-400',
+      borderClass: 'border-l-amber-500',
+      valueColor: 'text-amber-400',
     },
   ];
 
@@ -432,14 +443,14 @@ export const ReinvestmentsPage: React.FC = () => {
     {notice && <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200">{notice}</div>}
 
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {statCards.map(({ label, value, subtext, icon: Icon, color, valueColor }) => (
-        <div key={label} className="glass-card p-5 min-w-0 overflow-hidden shadow-lg">
-          <div className="flex items-start justify-between gap-2">
-            <p className="text-xs font-semibold uppercase tracking-wider text-gray-400">{t(label)}</p>
-            <Icon size={19} className={`shrink-0 ${color}`} />
+      {statCards.map(({ label, value, subtext, icon: Icon, color, borderClass, valueColor }) => (
+        <div key={label} className={`glass-card p-5 border-l-4 ${borderClass} min-w-0 overflow-hidden`}>
+          <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
+            <span>{t(label)}</span>
+            <Icon size={18} className={`shrink-0 ${color}`} />
           </div>
-          <p className={`mt-2.5 summary-card-value ${valueColor || 'text-white'}`}>{money(Number(value ?? 0))}</p>
-          <p className="mt-1.5 text-[11px] text-gray-400 truncate" title={subtext}>{subtext}</p>
+          <p className={`summary-card-value mt-2 ${valueColor || 'text-white'}`}>{money(Number(value ?? 0))}</p>
+          <span className="text-[11px] text-gray-500 mt-1 block truncate" title={subtext}>{subtext}</span>
         </div>
       ))}
     </div>

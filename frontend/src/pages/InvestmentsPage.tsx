@@ -21,7 +21,6 @@ import {
   ArrowUpRight,
   ArrowDownLeft,
   Eye,
-  Sparkles,
   Repeat,
   Wallet,
   FileSpreadsheet,
@@ -1121,95 +1120,76 @@ export const InvestmentsPage: React.FC = () => {
       {stats && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {/* Total Capital Invested */}
-          <div className="p-4 rounded-xl bg-gradient-to-br from-[#12231c] to-[#0d1a15] border border-emerald-500/20 relative overflow-hidden">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-gray-400 uppercase tracking-wider">
-                {t('Total Capital Invested')}
-              </span>
-              <div className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-400">
-                <TrendingUp className="w-4 h-4" />
-              </div>
+          <div className="glass-card p-5 border-l-4 border-l-emerald-500 min-w-0 overflow-hidden">
+            <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
+              <span>{t('Total Capital Invested')}</span>
+              <TrendingUp size={18} className="text-emerald-400 shrink-0" />
             </div>
-            <div className="mt-2 flex items-baseline gap-2">
-              <span className="summary-card-value text-white tracking-tight">
-                {formatMoney(stats.totalCapitalInvested)}
-              </span>
-            </div>
-            <div className="mt-2 text-xs text-emerald-400 flex items-center gap-1">
-              <Sparkles className="w-3 h-3" />
+            <p className="summary-card-value text-white mt-2">
+              {formatMoney(stats.totalCapitalInvested)}
+            </p>
+            <span className="text-[11px] text-gray-500 mt-1 block">
               {t(`Across ${stats.totalProjectsCount} projects (${stats.activeProjectsCount} Active)`)}
-            </div>
+            </span>
           </div>
 
           {/* Active Capital Currently Deployed */}
-          <div className="p-4 rounded-xl bg-gradient-to-br from-[#171e2e] to-[#0f1422] border border-blue-500/20 relative overflow-hidden">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-gray-400 uppercase tracking-wider">
-                {t('Active Capital Deployed')}
-              </span>
-              <div className="w-8 h-8 rounded-lg bg-blue-500/10 flex items-center justify-center text-blue-400">
-                <Building2 className="w-4 h-4" />
-              </div>
+          <div className="glass-card p-5 border-l-4 border-l-blue-500 min-w-0 overflow-hidden">
+            <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
+              <span>{t('Active Capital Deployed')}</span>
+              <Building2 size={18} className="text-blue-400 shrink-0" />
             </div>
-            <div className="mt-2">
-              <span className="summary-card-value text-blue-300 tracking-tight">
-                {formatMoney(stats.activeDeployedCapital)}
-              </span>
-            </div>
-            <div className="mt-2 text-xs text-gray-400">
+            <p className="summary-card-value text-blue-400 mt-2">
+              {formatMoney(stats.activeDeployedCapital)}
+            </p>
+            <span className="text-[11px] text-gray-500 mt-1 block">
               {t('Unreturned principal in live projects')}
-            </div>
+            </span>
           </div>
 
           {/* Total Principal Returned */}
-          <div className="p-4 rounded-xl bg-gradient-to-br from-[#1e1b2e] to-[#131124] border border-purple-500/20 relative overflow-hidden">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-gray-400 uppercase tracking-wider">
-                {t('Principal Returned')}
-              </span>
-              <div className="w-8 h-8 rounded-lg bg-purple-500/10 flex items-center justify-center text-purple-400">
-                <Layers className="w-4 h-4" />
-              </div>
+          <div className="glass-card p-5 border-l-4 border-l-purple-500 min-w-0 overflow-hidden">
+            <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
+              <span>{t('Principal Returned')}</span>
+              <Layers size={18} className="text-purple-400 shrink-0" />
             </div>
-            <div className="mt-2">
-              <span className="summary-card-value text-purple-300 tracking-tight">
-                {formatMoney(stats.totalPrincipalReturned)}
-              </span>
-            </div>
-            <div className="mt-2 text-xs text-gray-400">
+            <p className="summary-card-value text-purple-400 mt-2">
+              {formatMoney(stats.totalPrincipalReturned)}
+            </p>
+            <span className="text-[11px] text-gray-500 mt-1 block">
               {t('Liquidated & returned to custody')}
-            </div>
+            </span>
           </div>
 
           {/* Net Realized Profit & ROI */}
-          <div className="p-4 rounded-xl bg-[#111827] border border-white/10 flex flex-col justify-between">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-gray-400 uppercase tracking-wider">
-                {t('Realized Profit / ROI')}
-              </span>
+          <div
+            className={`glass-card p-5 border-l-4 min-w-0 overflow-hidden ${
+              stats.netRealizedProfit >= 0 ? 'border-l-emerald-500' : 'border-l-rose-500'
+            }`}
+          >
+            <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
+              <span>{t('Realized Profit / ROI')}</span>
               <span
-                className={`text-xs px-2 py-0.5 rounded font-bold ${
+                className={`text-[10px] px-1.5 py-0.5 rounded font-bold shrink-0 ${
                   stats.netRealizedProfit >= 0
                     ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
                     : 'bg-rose-500/10 text-rose-400 border border-rose-500/20'
                 }`}
               >
-                {stats.overallROI}% Net ROI
+                {stats.overallROI}% ROI
               </span>
             </div>
-            <div className="mt-2">
-              <span
-                className={`summary-card-value tracking-tight ${
-                  stats.netRealizedProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'
-                }`}
-              >
-                {stats.netRealizedProfit >= 0 ? '+' : ''}{formatMoney(stats.netRealizedProfit)}
-              </span>
-            </div>
-            <div className="mt-2 text-xs text-gray-400 flex items-center justify-between gap-2">
+            <p
+              className={`summary-card-value mt-2 ${
+                stats.netRealizedProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'
+              }`}
+            >
+              {stats.netRealizedProfit >= 0 ? '+' : ''}{formatMoney(stats.netRealizedProfit)}
+            </p>
+            <span className="text-[11px] text-gray-500 mt-1 flex items-center justify-between gap-2">
               <span>{t('Profit')}: +{formatMoney(stats.totalProfitRealized)}</span>
               {stats.totalLosses > 0 && <span className="text-rose-400">{t('Loss')}: -{formatMoney(stats.totalLosses)}</span>}
-            </div>
+            </span>
           </div>
         </div>
       )}

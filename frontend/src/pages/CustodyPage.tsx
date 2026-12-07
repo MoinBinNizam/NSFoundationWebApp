@@ -632,91 +632,73 @@ export const CustodyPage: React.FC = () => {
       {summary && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {/* Total Liquid Funds */}
-          <div className="p-4 rounded-xl bg-gradient-to-br from-[#131b2e] to-[#0f172a] border border-indigo-500/20 relative overflow-hidden">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-gray-400 uppercase tracking-wider">
-                {t('Total Liquid Funds')}
-              </span>
-              <div className="w-8 h-8 rounded-lg bg-indigo-500/10 flex items-center justify-center text-indigo-400">
-                <Wallet className="w-4 h-4" />
-              </div>
+          <div className="glass-card p-5 border-l-4 border-l-indigo-500 min-w-0 overflow-hidden">
+            <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
+              <span>{t('Total Liquid Funds')}</span>
+              <Wallet size={18} className="text-indigo-400 shrink-0" />
             </div>
-            <div className="mt-2 flex items-baseline gap-2">
-              <span className="summary-card-value text-white tracking-tight">
-                {formatMoney(summary.totalLiquidFunds)}
-              </span>
-            </div>
-            <div className="mt-2 text-xs text-indigo-400 flex items-center gap-1">
-              <Sparkles className="w-3 h-3" />
-              Derived from {summary.totalAccountsCount} {t('custody accounts')}
-            </div>
+            <p className="summary-card-value text-white mt-2">
+              {formatMoney(summary.totalLiquidFunds)}
+            </p>
+            <span className="text-[11px] text-gray-500 mt-1 block">
+              {summary.totalAccountsCount} {t('custody accounts')}
+            </span>
           </div>
 
           {/* Moin Custody Total */}
           {(!isScopedAccountant || user?.accountantType === 'PRIMARY') && (
-          <div className="p-4 rounded-xl bg-gradient-to-br from-[#1e1b2e] to-[#131124] border border-purple-500/20 relative overflow-hidden">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-gray-400 uppercase tracking-wider">
-                {t('Moin Custody (Primary)')}
-              </span>
-              <div className="w-8 h-8 rounded-lg bg-purple-500/10 flex items-center justify-center text-purple-400">
-                <Shield className="w-4 h-4" />
-              </div>
+          <div className="glass-card p-5 border-l-4 border-l-purple-500 min-w-0 overflow-hidden">
+            <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
+              <span>{t('Moin Custody (Primary)')}</span>
+              <Shield size={18} className="text-purple-400 shrink-0" />
             </div>
-            <div className="mt-2">
-              <span className="summary-card-value text-purple-300 tracking-tight">
-                {formatMoney(summary.totalMoinCustody)}
-              </span>
-            </div>
-            <div className="mt-2 text-xs text-gray-400">
+            <p className="summary-card-value text-purple-400 mt-2">
+              {formatMoney(summary.totalMoinCustody)}
+            </p>
+            <span className="text-[11px] text-gray-500 mt-1 block">
               Cash + Islami Bank + bKash
-            </div>
+            </span>
           </div>
           )}
 
           {/* Samrat Custody Total */}
           {(!isScopedAccountant || user?.accountantType === 'ASSISTANT') && (
-          <div className="p-4 rounded-xl bg-gradient-to-br from-[#1a2333] to-[#101926] border border-blue-500/20 relative overflow-hidden">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-gray-400 uppercase tracking-wider">
-                {t('Samrat Custody (Assistant)')}
-              </span>
-              <div className="w-8 h-8 rounded-lg bg-blue-500/10 flex items-center justify-center text-blue-400">
-                <Layers className="w-4 h-4" />
-              </div>
+          <div className="glass-card p-5 border-l-4 border-l-blue-500 min-w-0 overflow-hidden">
+            <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
+              <span>{t('Samrat Custody (Assistant)')}</span>
+              <Layers size={18} className="text-blue-400 shrink-0" />
             </div>
-            <div className="mt-2">
-              <span className="summary-card-value text-blue-300 tracking-tight">
-                {formatMoney(summary.totalSamratCustody)}
-              </span>
-            </div>
-            <div className="mt-2 text-xs text-gray-400">
+            <p className="summary-card-value text-blue-400 mt-2">
+              {formatMoney(summary.totalSamratCustody)}
+            </p>
+            <span className="text-[11px] text-gray-500 mt-1 block">
               Cash + Nagad + bKash
-            </div>
+            </span>
           </div>
           )}
 
           {/* Channels Breakdown */}
-          <div className="p-4 rounded-xl bg-[#111827] border border-white/10 flex flex-col justify-between">
-            <span className="text-xs font-medium text-gray-400 uppercase tracking-wider">
-              {t('Channel Allocations')}
-            </span>
+          <div className="glass-card p-5 border-l-4 border-l-emerald-500 min-w-0 overflow-hidden flex flex-col justify-between">
+            <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
+              <span>{t('Channel Allocations')}</span>
+              <Sparkles size={18} className="text-emerald-400 shrink-0" />
+            </div>
             <div className="grid grid-cols-2 gap-2 mt-2">
               <div className="text-xs">
-                <span className="text-gray-400 block">Bank:</span>
-                <span className="font-semibold text-blue-400">BDT {(summary.channelTotals.BANK || 0).toLocaleString()}</span>
+                <span className="text-gray-400 block">{t('Bank')}:</span>
+                <span className="font-semibold text-blue-400">{formatMoney(summary.channelTotals.BANK || 0)}</span>
               </div>
               <div className="text-xs">
-                <span className="text-gray-400 block">Cash:</span>
-                <span className="font-semibold text-emerald-400">BDT {(summary.channelTotals.CASH || 0).toLocaleString()}</span>
+                <span className="text-gray-400 block">{t('Cash')}:</span>
+                <span className="font-semibold text-emerald-400">{formatMoney(summary.channelTotals.CASH || 0)}</span>
               </div>
               <div className="text-xs">
                 <span className="text-gray-400 block">Nagad:</span>
-                <span className="font-semibold text-orange-400">BDT {(summary.channelTotals.NAGAD || 0).toLocaleString()}</span>
+                <span className="font-semibold text-orange-400">{formatMoney(summary.channelTotals.NAGAD || 0)}</span>
               </div>
               <div className="text-xs">
                 <span className="text-gray-400 block">bKash:</span>
-                <span className="font-semibold text-pink-400">BDT {(summary.channelTotals.BKASH || 0).toLocaleString()}</span>
+                <span className="font-semibold text-pink-400">{formatMoney(summary.channelTotals.BKASH || 0)}</span>
               </div>
             </div>
           </div>

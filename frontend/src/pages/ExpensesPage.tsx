@@ -255,25 +255,33 @@ export const ExpensesPage: React.FC = () => {
       label: "Selected-period expenses",
       value: money(stats?.totalExpense || 0),
       icon: TrendingDown,
-      color: "text-rose-300",
+      color: "text-rose-400",
+      borderClass: "border-l-rose-500",
+      valueColor: "text-rose-400",
     },
     {
       label: "Current-month expenses",
       value: money(stats?.currentMonthTotal || 0),
       icon: ReceiptText,
-      color: "text-amber-300",
+      color: "text-amber-400",
+      borderClass: "border-l-amber-500",
+      valueColor: "text-amber-400",
     },
     {
       label: "Expense transactions",
       value: String(stats?.count || 0),
       icon: FileText,
-      color: "text-blue-300",
+      color: "text-blue-400",
+      borderClass: "border-l-blue-500",
+      valueColor: "text-white",
     },
     {
       label: "Largest category",
       value: stats?.largestCategory?.category || "—",
       icon: Tag,
-      color: "text-violet-300",
+      color: "text-purple-400",
+      borderClass: "border-l-purple-500",
+      valueColor: "text-purple-400",
       caption: stats?.largestCategory
         ? money(stats.largestCategory.total)
         : undefined,
@@ -303,29 +311,29 @@ export const ExpensesPage: React.FC = () => {
       {error && <Alert color="red" text={error} />}
       {notice && <Alert color="emerald" text={notice} />}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {statCards.map(({ label, value, icon: Icon, color, caption }) => (
+        {statCards.map(({ label, value, icon: Icon, color, borderClass, valueColor, caption }) => (
           <div
             key={label}
-            className="glass-card p-5 min-w-0 overflow-hidden shadow-lg"
+            className={`glass-card p-5 border-l-4 ${borderClass} min-w-0 overflow-hidden`}
           >
-            <div className="flex items-start justify-between gap-2">
-              <p className="text-xs font-semibold uppercase tracking-wider text-gray-400">{t(label)}</p>
-              <Icon size={20} className={`shrink-0 ${color}`} />
+            <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
+              <span>{t(label)}</span>
+              <Icon size={18} className={`shrink-0 ${color}`} />
             </div>
             <p
-              className="mt-3 summary-card-value text-white"
+              className={`summary-card-value mt-2 ${valueColor}`}
               title={value}
             >
               {value}
             </p>
-            <p className="mt-1 text-xs text-gray-500">
+            <span className="text-[11px] text-gray-500 mt-1 block">
               {caption ||
                 (label === "Expense transactions"
                   ? t('Immutable ledger events')
                   : label === "Largest category"
                     ? t('No expense in selected period')
                     : t('Filtered live total'))}
-            </p>
+            </span>
           </div>
         ))}
       </div>

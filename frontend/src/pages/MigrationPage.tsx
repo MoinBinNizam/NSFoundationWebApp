@@ -612,11 +612,9 @@ export const MigrationPage: React.FC = () => {
           {/* 5 Overview Stat Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
             {/* Step 1: Members */}
-            <div className="glass-card p-4 border border-emerald-500/20 space-y-2.5">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold text-emerald-400 uppercase tracking-wide">
-                  {t('1. Members & Shares')}
-                </span>
+            <div className="glass-card p-5 border-l-4 border-l-emerald-500 min-w-0 overflow-hidden">
+              <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
+                <span className="text-emerald-400">{t('1. Members & Shares')}</span>
                 <span
                   className={`badge ${
                     overview?.members?.status === 'SYNCED'
@@ -629,25 +627,18 @@ export const MigrationPage: React.FC = () => {
                   {t(overview?.members?.status || 'PENDING')}
                 </span>
               </div>
-              <div>
-                <div className="summary-card-value text-white">
-                  {overview?.members?.count || 0} / {overview?.members?.expectedCount || 35}
-                </div>
-                <div className="text-[11px] text-gray-400 mt-0.5">
-                  {t('Members Profiles Synced')}
-                </div>
+              <div className="summary-card-value text-white mt-2">
+                {overview?.members?.count || 0} / {overview?.members?.expectedCount || 35}
               </div>
-              <div className="text-[10px] text-gray-500 border-t border-white/5 pt-1.5">
-                {t('35 Initial Shares Baseline')}
-              </div>
+              <span className="text-[11px] text-gray-500 mt-1 block">
+                {t('Members Profiles Synced')} · {t('35 Initial Shares Baseline')}
+              </span>
             </div>
 
             {/* Step 2: 2024 */}
-            <div className="glass-card p-4 border border-blue-500/20 space-y-2.5">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold text-blue-400 uppercase tracking-wide">
-                  {t('2. 2024 Payments')}
-                </span>
+            <div className="glass-card p-5 border-l-4 border-l-blue-500 min-w-0 overflow-hidden">
+              <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
+                <span className="text-blue-400">{t('2. 2024 Payments')}</span>
                 <span
                   className={`badge ${
                     overview?.year2024.status === 'SYNCED'
@@ -660,26 +651,18 @@ export const MigrationPage: React.FC = () => {
                   {t(overview?.year2024.status || 'PENDING')}
                 </span>
               </div>
-              <div>
-                <div className="summary-card-value text-white">
-                  {formatMoney(overview?.year2024.totalAmount)}
-                </div>
-                <div className="text-[11px] text-gray-400 mt-0.5">
-                  {overview?.year2024.paymentsCount || 0} / {overview?.year2024.expectedPayments || 304}{' '}
-                  {t('Payments')}
-                </div>
+              <div className="summary-card-value text-white mt-2">
+                {formatMoney(overview?.year2024.totalAmount)}
               </div>
-              <div className="text-[10px] text-gray-500 border-t border-white/5 pt-1.5">
-                {overview?.year2024.ledgersCount || 0} {t('Ledgers')} • {t('Jan-Dec 2024')}
-              </div>
+              <span className="text-[11px] text-gray-500 mt-1 block">
+                {overview?.year2024.paymentsCount || 0} / {overview?.year2024.expectedPayments || 304} {t('Payments')} · {overview?.year2024.ledgersCount || 0} {t('Ledgers')}
+              </span>
             </div>
 
             {/* Step 3: 2025 */}
-            <div className="glass-card p-4 border border-cyan-500/20 space-y-2.5">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold text-cyan-400 uppercase tracking-wide">
-                  {t('3. 2025 Payments')}
-                </span>
+            <div className="glass-card p-5 border-l-4 border-l-cyan-500 min-w-0 overflow-hidden">
+              <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
+                <span className="text-cyan-400">{t('3. 2025 Payments')}</span>
                 <span
                   className={`badge ${
                     overview?.year2025.status === 'SYNCED'
@@ -692,26 +675,18 @@ export const MigrationPage: React.FC = () => {
                   {t(overview?.year2025.status || 'PENDING')}
                 </span>
               </div>
-              <div>
-                <div className="summary-card-value text-white">
-                  {formatMoney(overview?.year2025.totalAmount)}
-                </div>
-                <div className="text-[11px] text-gray-400 mt-0.5">
-                  {overview?.year2025.paymentsCount || 0} / {overview?.year2025.expectedPayments || 60}{' '}
-                  {t('Payments')}
-                </div>
+              <div className="summary-card-value text-white mt-2">
+                {formatMoney(overview?.year2025.totalAmount)}
               </div>
-              <div className="text-[10px] text-gray-500 border-t border-white/5 pt-1.5">
-                {t('Jan, Feb, Mar, Apr 2025')}
-              </div>
+              <span className="text-[11px] text-gray-500 mt-1 block">
+                {overview?.year2025.paymentsCount || 0} / {overview?.year2025.expectedPayments || 60} {t('Payments')} · {t('Jan, Feb, Mar, Apr 2025')}
+              </span>
             </div>
 
             {/* Step 4: Expenses */}
-            <div className="glass-card p-4 border border-amber-500/20 space-y-2.5">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold text-amber-400 uppercase tracking-wide">
-                  {t('4. Historical Expenses')}
-                </span>
+            <div className="glass-card p-5 border-l-4 border-l-amber-500 min-w-0 overflow-hidden">
+              <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
+                <span className="text-amber-400">{t('4. Historical Expenses')}</span>
                 <span
                   className={`badge ${
                     overview?.expenses.status === 'SYNCED'
@@ -724,26 +699,18 @@ export const MigrationPage: React.FC = () => {
                   {t(overview?.expenses.status || 'PENDING')}
                 </span>
               </div>
-              <div>
-                <div className="summary-card-value text-white">
-                  {formatMoney(overview?.expenses.totalAmount)}
-                </div>
-                <div className="text-[11px] text-gray-400 mt-0.5">
-                  {overview?.expenses.count || 0} / {overview?.expenses.expectedCount || 5}{' '}
-                  {t('Vouchers')}
-                </div>
+              <div className="summary-card-value text-white mt-2">
+                {formatMoney(overview?.expenses.totalAmount)}
               </div>
-              <div className="text-[10px] text-gray-500 border-t border-white/5 pt-1.5">
-                {t('EXP-2024-001 to 005')}
-              </div>
+              <span className="text-[11px] text-gray-500 mt-1 block">
+                {overview?.expenses.count || 0} / {overview?.expenses.expectedCount || 5} {t('Vouchers')} · {t('EXP-2024-001 to 005')}
+              </span>
             </div>
 
             {/* Step 5: Investments */}
-            <div className="glass-card p-4 border border-purple-500/20 space-y-2.5">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold text-purple-400 uppercase tracking-wide">
-                  {t('5. Investments')}
-                </span>
+            <div className="glass-card p-5 border-l-4 border-l-purple-500 min-w-0 overflow-hidden">
+              <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
+                <span className="text-purple-400">{t('5. Investments')}</span>
                 <span
                   className={`badge ${
                     overview?.investments.status === 'SYNCED'
@@ -756,18 +723,12 @@ export const MigrationPage: React.FC = () => {
                   {t(overview?.investments.status || 'PENDING')}
                 </span>
               </div>
-              <div>
-                <div className="summary-card-value text-white">
-                  {formatMoney(overview?.investments.totalFunded)}
-                </div>
-                <div className="text-[11px] text-gray-400 mt-0.5">
-                  {overview?.investments.projectsCount || 0} / {overview?.investments.expectedProjects || 20}{' '}
-                  {t('Projects')}
-                </div>
+              <div className="summary-card-value text-white mt-2">
+                {formatMoney(overview?.investments.totalFunded)}
               </div>
-              <div className="text-[10px] text-gray-500 border-t border-white/5 pt-1.5">
-                {t('Wallets, Dues & Profit')}
-              </div>
+              <span className="text-[11px] text-gray-500 mt-1 block">
+                {overview?.investments.projectsCount || 0} / {overview?.investments.expectedProjects || 20} {t('Projects')} · {t('Wallets, Dues & Profit')}
+              </span>
             </div>
           </div>
 
