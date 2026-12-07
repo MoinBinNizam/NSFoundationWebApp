@@ -461,67 +461,51 @@ export const SharesPage: React.FC<{ initialTab?: 'positions' | 'dues' | 'annual'
       />
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        <div className="glass-card p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider">
-              {t('Total Society Shares')}
-            </span>
-            <div className="p-2 rounded-lg bg-blue-500/15 text-blue-400">
-              <PieChart size={20} />
-            </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="glass-card p-5 border-l-4 border-l-blue-500 min-w-0 overflow-hidden">
+          <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
+            <span>{t('Total Society Shares')}</span>
+            <PieChart size={18} className="text-blue-400 shrink-0" />
           </div>
-          <p className="summary-card-value text-white mt-3">{stats.totalActiveShares}</p>
-          <span className="text-xs text-gray-500 mt-1 block">
+          <p className="summary-card-value text-white mt-2">{stats.totalActiveShares}</p>
+          <span className="text-[11px] text-gray-500 mt-1 block">
             {t('Active share distribution pool')}
           </span>
         </div>
 
-        <div className="glass-card p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider">
-              {t('Monthly Obligation Pool')}
-            </span>
-            <div className="p-2 rounded-lg bg-emerald-500/15 text-emerald-400">
-              <Coins size={20} />
-            </div>
+        <div className="glass-card p-5 border-l-4 border-l-emerald-500 min-w-0 overflow-hidden">
+          <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
+            <span>{t('Monthly Obligation Pool')}</span>
+            <Coins size={18} className="text-emerald-400 shrink-0" />
           </div>
-          <p className="summary-card-value text-emerald-400 mt-3">
+          <p className="summary-card-value text-emerald-400 mt-2">
             {taka(stats.monthlyObligationPool)}
           </p>
-          <span className="text-xs text-gray-500 mt-1 block">
+          <span className="text-[11px] text-gray-500 mt-1 block">
             {t('Monthly share amount:')} {taka(stats.shareValue)} {t('per share')}
           </span>
         </div>
 
-        <div className="glass-card p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider">
-              {t('2024 Reconciled Settled')}
-            </span>
-            <div className="p-2 rounded-lg bg-indigo-500/15 text-indigo-400">
-              <CalendarCheck size={20} />
-            </div>
+        <div className="glass-card p-5 border-l-4 border-l-indigo-500 min-w-0 overflow-hidden">
+          <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
+            <span>{t('2024 Reconciled Settled')}</span>
+            <CalendarCheck size={18} className="text-indigo-400 shrink-0" />
           </div>
-          <p className="summary-card-value text-indigo-300 mt-3">
+          <p className="summary-card-value text-indigo-400 mt-2">
             {stats.total2024Reconciled}
           </p>
-          <span className="text-xs text-gray-500 mt-1 block">
+          <span className="text-[11px] text-gray-500 mt-1 block">
             {t('Finalized against Dec 2024 shares')}
           </span>
         </div>
 
-        <div className="glass-card p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider">
-              {t('Peer Share Transfers')}
-            </span>
-            <div className="p-2 rounded-lg bg-amber-500/15 text-amber-400">
-              <Repeat size={20} />
-            </div>
+        <div className="glass-card p-5 border-l-4 border-l-amber-500 min-w-0 overflow-hidden">
+          <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
+            <span>{t('Peer Share Transfers')}</span>
+            <Repeat size={18} className="text-amber-400 shrink-0" />
           </div>
-          <p className="summary-card-value text-amber-400 mt-3">{stats.totalTransfers}</p>
-          <span className="text-xs text-gray-500 mt-1 block">
+          <p className="summary-card-value text-amber-400 mt-2">{stats.totalTransfers}</p>
+          <span className="text-[11px] text-gray-500 mt-1 block">
             {t('Post-2024 secondary movements')}
           </span>
         </div>
@@ -706,15 +690,15 @@ export const SharesPage: React.FC<{ initialTab?: 'positions' | 'dues' | 'annual'
 
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
             {[
-              [t('Total Due'), dues?.summary.total || 0, 'text-rose-300'],
-              [t('Total principal due'), dues?.summary.principal || 0, 'text-blue-300'],
-              [`${t('Current-period principal')} (${dues?.filters.referencePeriod || '—'})`, dues?.summary.currentPrincipal || 0, 'text-cyan-300'],
-              [`${t('Previous-period principal')} (${dues?.filters.previousPeriod || '—'})`, dues?.summary.previousPrincipal || 0, 'text-indigo-300'],
-              [t('Penalty due'), dues?.summary.penalty || 0, 'text-amber-300'],
-              [t('Cash-out due'), dues?.summary.cashout || 0, 'text-fuchsia-300'],
-            ].map(([label, amount, color]) => (
-              <div key={String(label)} className="glass-card p-4 min-w-0 overflow-hidden">
-                <p className="text-xs uppercase tracking-wide text-gray-400 font-semibold">{label}</p>
+              [t('Total Due'), dues?.summary.total || 0, 'text-rose-400', 'border-l-rose-500'],
+              [t('Total principal due'), dues?.summary.principal || 0, 'text-blue-400', 'border-l-blue-500'],
+              [`${t('Current-period principal')} (${dues?.filters.referencePeriod || '—'})`, dues?.summary.currentPrincipal || 0, 'text-cyan-400', 'border-l-cyan-500'],
+              [`${t('Previous-period principal')} (${dues?.filters.previousPeriod || '—'})`, dues?.summary.previousPrincipal || 0, 'text-indigo-400', 'border-l-indigo-500'],
+              [t('Penalty due'), dues?.summary.penalty || 0, 'text-amber-400', 'border-l-amber-500'],
+              [t('Cash-out due'), dues?.summary.cashout || 0, 'text-purple-400', 'border-l-purple-500'],
+            ].map(([label, amount, color, borderClass]) => (
+              <div key={String(label)} className={`glass-card p-5 border-l-4 ${borderClass} min-w-0 overflow-hidden`}>
+                <p className="text-xs uppercase font-semibold text-gray-400">{label}</p>
                 <p className={`summary-card-value mt-2 ${color}`}>{taka(Number(amount))}</p>
               </div>
             ))}
@@ -773,83 +757,83 @@ export const SharesPage: React.FC<{ initialTab?: 'positions' | 'dues' | 'annual'
           )}
 
           {/* Dynamic KPI Summary Cards */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-            <div className="glass-card p-3.5 min-w-0 overflow-hidden border border-emerald-500/20 bg-emerald-500/5 rounded-xl">
-              <div className="flex items-center justify-between text-xs text-gray-400 mb-1">
-                <span className="font-medium text-emerald-300">{t('Total Collections')}</span>
-                <Coins size={15} className="text-emerald-400 shrink-0" />
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+            <div className="glass-card p-5 border-l-4 border-l-emerald-500 min-w-0 overflow-hidden">
+              <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
+                <span>{t('Total Collections')}</span>
+                <Coins size={18} className="text-emerald-400 shrink-0" />
               </div>
-              <p className="summary-card-value text-white">
+              <p className="summary-card-value text-white mt-2">
                 {taka(computedSummary.totalPaid)}
               </p>
-              <p className="text-[11px] text-gray-400 mt-0.5">
+              <span className="text-[11px] text-gray-500 mt-1 block">
                 {t('All payment receipts')} ({selectedYear})
-              </p>
+              </span>
             </div>
 
-            <div className="glass-card p-3.5 min-w-0 overflow-hidden border border-blue-500/20 bg-blue-500/5 rounded-xl">
-              <div className="flex items-center justify-between text-xs text-gray-400 mb-1">
-                <span className="font-medium text-blue-300">{t('Principal Collected')}</span>
-                <CheckCircle2 size={15} className="text-blue-400 shrink-0" />
+            <div className="glass-card p-5 border-l-4 border-l-blue-500 min-w-0 overflow-hidden">
+              <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
+                <span>{t('Principal Collected')}</span>
+                <CheckCircle2 size={18} className="text-blue-400 shrink-0" />
               </div>
-              <p className="summary-card-value text-white">
+              <p className="summary-card-value text-blue-400 mt-2">
                 {taka(computedSummary.totalPrincipalPaid)}
               </p>
-              <p className="text-[11px] text-gray-400 mt-0.5">
+              <span className="text-[11px] text-gray-500 mt-1 block">
                 {t('Obligation')}: {taka(computedSummary.totalAnnualObligation)}
-              </p>
+              </span>
             </div>
 
-            <div className="glass-card p-3.5 min-w-0 overflow-hidden border border-amber-500/20 bg-amber-500/5 rounded-xl">
-              <div className="flex items-center justify-between text-xs text-gray-400 mb-1">
-                <span className="font-medium text-amber-300">{t('Penalty Collected')}</span>
-                <AlertTriangle size={15} className="text-amber-400 shrink-0" />
+            <div className="glass-card p-5 border-l-4 border-l-amber-500 min-w-0 overflow-hidden">
+              <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
+                <span>{t('Penalty Collected')}</span>
+                <AlertTriangle size={18} className="text-amber-400 shrink-0" />
               </div>
-              <p className="summary-card-value text-amber-300">
+              <p className="summary-card-value text-amber-400 mt-2">
                 {taka(computedSummary.totalPenaltyPaid)}
               </p>
-              <p className="text-[11px] text-gray-400 mt-0.5">
+              <span className="text-[11px] text-gray-500 mt-1 block">
                 {t('Late penalty fines')}
-              </p>
+              </span>
             </div>
 
-            <div className="glass-card p-3.5 min-w-0 overflow-hidden border border-cyan-500/20 bg-cyan-500/5 rounded-xl">
-              <div className="flex items-center justify-between text-xs text-gray-400 mb-1">
-                <span className="font-medium text-cyan-300">{t('Cash Out Charges')}</span>
-                <ArrowRightLeft size={15} className="text-cyan-400 shrink-0" />
+            <div className="glass-card p-5 border-l-4 border-l-cyan-500 min-w-0 overflow-hidden">
+              <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
+                <span>{t('Cash Out Charges')}</span>
+                <ArrowRightLeft size={18} className="text-cyan-400 shrink-0" />
               </div>
-              <p className="summary-card-value text-cyan-300">
+              <p className="summary-card-value text-cyan-400 mt-2">
                 {taka(computedSummary.totalCashoutPaid)}
               </p>
-              <p className="text-[11px] text-gray-400 mt-0.5">
+              <span className="text-[11px] text-gray-500 mt-1 block">
                 {t('Gateway fees collected')}
-              </p>
+              </span>
             </div>
 
-            <div className="glass-card p-3.5 min-w-0 overflow-hidden border border-purple-500/20 bg-purple-500/5 rounded-xl">
-              <div className="flex items-center justify-between text-xs text-gray-400 mb-1">
-                <span className="font-medium text-purple-300">{t('Advance Credits')}</span>
-                <Layers size={15} className="text-purple-400 shrink-0" />
+            <div className="glass-card p-5 border-l-4 border-l-purple-500 min-w-0 overflow-hidden">
+              <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
+                <span>{t('Advance Credits')}</span>
+                <Layers size={18} className="text-purple-400 shrink-0" />
               </div>
-              <p className="summary-card-value text-purple-300">
+              <p className="summary-card-value text-purple-400 mt-2">
                 {taka(computedSummary.totalAdvance)}
               </p>
-              <p className="text-[11px] text-gray-400 mt-0.5">
+              <span className="text-[11px] text-gray-500 mt-1 block">
                 {t('Surplus carryover')}
-              </p>
+              </span>
             </div>
 
-            <div className="glass-card p-3.5 min-w-0 overflow-hidden border border-rose-500/20 bg-rose-500/5 rounded-xl">
-              <div className="flex items-center justify-between text-xs text-gray-400 mb-1">
-                <span className="font-medium text-rose-300">{t('Outstanding Shortfall')}</span>
-                <AlertCircle size={15} className="text-rose-400 shrink-0" />
+            <div className="glass-card p-5 border-l-4 border-l-rose-500 min-w-0 overflow-hidden">
+              <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
+                <span>{t('Outstanding Shortfall')}</span>
+                <AlertCircle size={18} className="text-rose-400 shrink-0" />
               </div>
-              <p className="summary-card-value text-rose-300">
+              <p className="summary-card-value text-rose-400 mt-2">
                 {taka(computedSummary.totalShortfall)}
               </p>
-              <p className="text-[11px] text-gray-400 mt-0.5">
+              <span className="text-[11px] text-gray-500 mt-1 block">
                 {computedSummary.settledMembers}/{computedSummary.totalMembers} {t('Settled')}
-              </p>
+              </span>
             </div>
           </div>
 

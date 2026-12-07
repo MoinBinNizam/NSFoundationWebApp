@@ -688,154 +688,134 @@ export const DocumentsPage: React.FC = () => {
                 const cashoutPaid = Number(s.totalCashoutPaid ?? s.totalCashoutChargePaid ?? 0);
 
                 return (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4">
                     {/* Total Paid */}
-                    <div className="rounded-xl border border-emerald-500/30 bg-emerald-950/20 p-3.5 shadow-sm">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-semibold text-emerald-400 uppercase tracking-wider">
-                          {t('Total Paid')}
-                        </span>
-                        <CheckCircle2 size={15} className="text-emerald-400" />
+                    <div className="glass-card p-5 border-l-4 border-l-emerald-500 min-w-0 overflow-hidden">
+                      <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
+                        <span>{t('Total Paid')}</span>
+                        <CheckCircle2 size={18} className="text-emerald-400 shrink-0" />
                       </div>
-                      <p className="text-xl font-black text-white mt-1.5">
-                        ৳ {totalPaid.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                      <p className="summary-card-value text-white mt-2">
+                        {money(totalPaid)}
                       </p>
-                      <p className="text-[10px] text-emerald-300/80 mt-1">{t('Total payments and contributions collected')}</p>
+                      <span className="text-[11px] text-gray-500 mt-1 block">{t('Total payments and contributions collected')}</span>
                     </div>
 
                     {/* Total Principal Paid */}
-                    <div className="rounded-xl border border-cyan-500/30 bg-cyan-950/20 p-3.5 shadow-sm">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-semibold text-cyan-400 uppercase tracking-wider">
-                          {t('Total Principal Paid')}
-                        </span>
-                        <Layers size={15} className="text-cyan-400" />
+                    <div className="glass-card p-5 border-l-4 border-l-cyan-500 min-w-0 overflow-hidden">
+                      <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
+                        <span>{t('Total Principal Paid')}</span>
+                        <Layers size={18} className="text-cyan-400 shrink-0" />
                       </div>
-                      <p className="text-xl font-black text-white mt-1.5">
-                        ৳ {principalPaid.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                      <p className="summary-card-value text-cyan-400 mt-2">
+                        {money(principalPaid)}
                       </p>
-                      <p className="text-[10px] text-cyan-300/80 mt-1">{t('Principal collected towards obligation')}</p>
+                      <span className="text-[11px] text-gray-500 mt-1 block">{t('Principal collected towards obligation')}</span>
                     </div>
 
                     {/* Total Advanced Paid (Shown only if > 0) */}
                     {advancedPaid > 0 && (
-                      <div className="rounded-xl border border-indigo-500/30 bg-indigo-950/20 p-3.5 shadow-sm">
-                        <div className="flex items-center justify-between">
-                          <span className="text-[11px] font-semibold text-indigo-400 uppercase tracking-wider">
-                            {t('Total Advanced Paid')}
-                          </span>
-                          <Sparkles size={15} className="text-indigo-400" />
+                      <div className="glass-card p-5 border-l-4 border-l-indigo-500 min-w-0 overflow-hidden">
+                        <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
+                          <span>{t('Total Advanced Paid')}</span>
+                          <Sparkles size={18} className="text-indigo-400 shrink-0" />
                         </div>
-                        <p className="text-xl font-black text-white mt-1.5">
-                          ৳ {advancedPaid.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                        <p className="summary-card-value text-indigo-400 mt-2">
+                          {money(advancedPaid)}
                         </p>
-                        <p className="text-[10px] text-indigo-300/80 mt-1">{t('Prepaid advance for future months')}</p>
+                        <span className="text-[11px] text-gray-500 mt-1 block">{t('Prepaid advance for future months')}</span>
                       </div>
                     )}
 
                     {/* Total Penalty Paid (Shown only if > 0) */}
                     {penaltyPaid > 0 && (
-                      <div className="rounded-xl border border-blue-500/30 bg-blue-950/20 p-3.5 shadow-sm">
-                        <div className="flex items-center justify-between">
-                          <span className="text-[11px] font-semibold text-blue-400 uppercase tracking-wider">
-                            {t('Total Penalty Paid')}
-                          </span>
-                          <Clock size={15} className="text-blue-400" />
+                      <div className="glass-card p-5 border-l-4 border-l-blue-500 min-w-0 overflow-hidden">
+                        <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
+                          <span>{t('Total Penalty Paid')}</span>
+                          <Clock size={18} className="text-blue-400 shrink-0" />
                         </div>
-                        <p className="text-xl font-black text-white mt-1.5">
-                          ৳ {penaltyPaid.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                        <p className="summary-card-value text-blue-400 mt-2">
+                          {money(penaltyPaid)}
                         </p>
-                        <p className="text-[10px] text-blue-300/80 mt-1">{t('Late penalty fines already paid')}</p>
+                        <span className="text-[11px] text-gray-500 mt-1 block">{t('Late penalty fines already paid')}</span>
                       </div>
                     )}
 
                     {/* Total Cash-out Charge Paid (Shown only if > 0) */}
                     {cashoutPaid > 0 && (
-                      <div className="rounded-xl border border-fuchsia-500/30 bg-fuchsia-950/20 p-3.5 shadow-sm">
-                        <div className="flex items-center justify-between">
-                          <span className="text-[11px] font-semibold text-fuchsia-400 uppercase tracking-wider">
-                            {t('Total Cash-out Charge Paid')}
-                          </span>
-                          <CreditCard size={15} className="text-fuchsia-400" />
+                      <div className="glass-card p-5 border-l-4 border-l-purple-500 min-w-0 overflow-hidden">
+                        <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
+                          <span>{t('Total Cash-out Charge Paid')}</span>
+                          <CreditCard size={18} className="text-purple-400 shrink-0" />
                         </div>
-                        <p className="text-xl font-black text-white mt-1.5">
-                          ৳ {cashoutPaid.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                        <p className="summary-card-value text-purple-400 mt-2">
+                          {money(cashoutPaid)}
                         </p>
-                        <p className="text-[10px] text-fuchsia-300/80 mt-1">{t('Gateway cash-out fees already paid')}</p>
+                        <span className="text-[11px] text-gray-500 mt-1 block">{t('Gateway cash-out fees already paid')}</span>
                       </div>
                     )}
 
                     {/* Dues Section: All Cleared vs Breakdown */}
                     {totalDue === 0 ? (
-                      <div className="rounded-xl border border-emerald-500/40 bg-emerald-950/25 p-3.5 shadow-sm">
-                        <div className="flex items-center justify-between">
-                          <span className="text-[11px] font-semibold text-emerald-400 uppercase tracking-wider">
-                            {t('All Dues Cleared')}
-                          </span>
-                          <CheckCircle2 size={16} className="text-emerald-400" />
+                      <div className="glass-card p-5 border-l-4 border-l-emerald-500 min-w-0 overflow-hidden">
+                        <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
+                          <span>{t('All Dues Cleared')}</span>
+                          <CheckCircle2 size={18} className="text-emerald-400 shrink-0" />
                         </div>
-                        <p className="text-xl font-black text-emerald-300 mt-1.5">
-                          ৳ 0.00
+                        <p className="summary-card-value text-emerald-400 mt-2">
+                          {money(0)}
                         </p>
-                        <p className="text-[10px] text-emerald-300/80 mt-1">{t('No outstanding dues for this member')}</p>
+                        <span className="text-[11px] text-gray-500 mt-1 block">{t('No outstanding dues for this member')}</span>
                       </div>
                     ) : (
                       <>
-                        <div className="rounded-xl border border-rose-500/40 bg-rose-950/25 p-3.5 shadow-sm">
-                          <div className="flex items-center justify-between">
-                            <span className="text-[11px] font-semibold text-rose-400 uppercase tracking-wider">
-                              {t('Total Due')}
-                            </span>
-                            <AlertCircle size={15} className="text-rose-400" />
+                        <div className="glass-card p-5 border-l-4 border-l-rose-500 min-w-0 overflow-hidden">
+                          <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
+                            <span>{t('Total Due')}</span>
+                            <AlertCircle size={18} className="text-rose-400 shrink-0" />
                           </div>
-                          <p className="text-xl font-black text-rose-200 mt-1.5">
-                            ৳ {totalDue.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                          <p className="summary-card-value text-rose-400 mt-2">
+                            {money(totalDue)}
                           </p>
-                          <p className="text-[10px] text-rose-300/80 mt-1">{t('Total outstanding obligation')}</p>
+                          <span className="text-[11px] text-gray-500 mt-1 block">{t('Total outstanding obligation')}</span>
                         </div>
 
                         {principalDue > 0 && (
-                          <div className="rounded-xl border border-sky-500/30 bg-sky-950/20 p-3.5 shadow-sm">
-                            <div className="flex items-center justify-between">
-                              <span className="text-[11px] font-semibold text-sky-400 uppercase tracking-wider">
-                                {t('Principal Due')}
-                              </span>
-                              <Layers size={15} className="text-sky-400" />
+                          <div className="glass-card p-5 border-l-4 border-l-blue-500 min-w-0 overflow-hidden">
+                            <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
+                              <span>{t('Principal Due')}</span>
+                              <Layers size={18} className="text-blue-400 shrink-0" />
                             </div>
-                            <p className="text-xl font-black text-white mt-1.5">
-                              ৳ {principalDue.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                            <p className="summary-card-value text-white mt-2">
+                              {money(principalDue)}
                             </p>
-                            <p className="text-[10px] text-sky-300/80 mt-1">{t('Unpaid monthly principal shares')}</p>
+                            <span className="text-[11px] text-gray-500 mt-1 block">{t('Unpaid monthly principal shares')}</span>
                           </div>
                         )}
 
                         {penaltyDue > 0 && (
-                          <div className="rounded-xl border border-amber-500/30 bg-amber-950/20 p-3.5 shadow-sm">
-                            <div className="flex items-center justify-between">
-                              <span className="text-[11px] font-semibold text-amber-400 uppercase tracking-wider">
-                                {t('Penalty Due')}
-                              </span>
-                              <AlertCircle size={15} className="text-amber-400" />
+                          <div className="glass-card p-5 border-l-4 border-l-amber-500 min-w-0 overflow-hidden">
+                            <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
+                              <span>{t('Penalty Due')}</span>
+                              <AlertCircle size={18} className="text-amber-400 shrink-0" />
                             </div>
-                            <p className="text-xl font-black text-white mt-1.5">
-                              ৳ {penaltyDue.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                            <p className="summary-card-value text-amber-400 mt-2">
+                              {money(penaltyDue)}
                             </p>
-                            <p className="text-[10px] text-amber-300/80 mt-1">{t('Outstanding late penalty fines')}</p>
+                            <span className="text-[11px] text-gray-500 mt-1 block">{t('Outstanding late penalty fines')}</span>
                           </div>
                         )}
 
                         {cashoutDue > 0 && (
-                          <div className="rounded-xl border border-fuchsia-500/30 bg-fuchsia-950/20 p-3.5 shadow-sm">
-                            <div className="flex items-center justify-between">
-                              <span className="text-[11px] font-semibold text-fuchsia-400 uppercase tracking-wider">
-                                {t('Due Cash Out Charge')}
-                              </span>
-                              <CreditCard size={15} className="text-fuchsia-400" />
+                          <div className="glass-card p-5 border-l-4 border-l-purple-500 min-w-0 overflow-hidden">
+                            <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
+                              <span>{t('Due Cash Out Charge')}</span>
+                              <CreditCard size={18} className="text-purple-400 shrink-0" />
                             </div>
-                            <p className="text-xl font-black text-white mt-1.5">
-                              ৳ {cashoutDue.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                            <p className="summary-card-value text-purple-400 mt-2">
+                              {money(cashoutDue)}
                             </p>
-                            <p className="text-[10px] text-fuchsia-300/80 mt-1">{t('Unpaid gateway cash-out fee')}</p>
+                            <span className="text-[11px] text-gray-500 mt-1 block">{t('Unpaid gateway cash-out fee')}</span>
                           </div>
                         )}
                       </>
@@ -871,7 +851,7 @@ export const DocumentsPage: React.FC = () => {
                     <th>{t('ID:')}</th>
                     <th>{t('Member')}</th>
                     <th>{t('Phone:')}</th>
-                    <th className="text-center">{t('Shares:')}</th>
+                    <th className="text-center">{t('Shares')}</th>
                     <th>{t('Status')}</th>
                     <th className="text-right">{t('Action')}</th>
                   </tr>
@@ -1047,69 +1027,61 @@ export const DocumentsPage: React.FC = () => {
               {/* 4 Executive Metric Cards */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 {/* 1. Collections */}
-                <div className="rounded-2xl border border-emerald-500/30 bg-emerald-950/20 p-4 shadow-sm space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-bold text-emerald-400 uppercase tracking-wider">
-                      {t('Total Fund Collections') || 'মোট সংগৃহীত চাঁদা'}
-                    </span>
-                    <WalletCards size={16} className="text-emerald-400" />
+                <div className="glass-card p-5 border-l-4 border-l-emerald-500 min-w-0 overflow-hidden">
+                  <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
+                    <span>{t('Total Fund Collections') || 'মোট সংগৃহীত চাঁদা'}</span>
+                    <WalletCards size={18} className="text-emerald-400 shrink-0" />
                   </div>
-                  <p className="summary-card-value text-white">
+                  <p className="summary-card-value text-white mt-2">
                     {money(annualData.collections)}
                   </p>
-                  <p className="text-[10px] text-emerald-300/80">
+                  <span className="text-[11px] text-gray-500 mt-1 block">
                     {language === 'bn'
                       ? `মূল: ${money(annualData.principal)} | জরিমানা: ${money(annualData.penalties)}`
                       : `Principal: ${money(annualData.principal)} | Penalty: ${money(annualData.penalties)}`}
-                  </p>
+                  </span>
                 </div>
 
                 {/* 2. Custody Balance */}
-                <div className="rounded-2xl border border-sky-500/30 bg-sky-950/20 p-4 shadow-sm space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-bold text-sky-400 uppercase tracking-wider">
-                      {t('Total Custody Balance') || 'সমাপনী তহবিল স্থিতি'}
-                    </span>
-                    <ShieldCheck size={16} className="text-sky-400" />
+                <div className="glass-card p-5 border-l-4 border-l-blue-500 min-w-0 overflow-hidden">
+                  <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
+                    <span>{t('Total Custody Balance') || 'সমাপনী তহবিল স্থিতি'}</span>
+                    <ShieldCheck size={18} className="text-blue-400 shrink-0" />
                   </div>
-                  <p className="summary-card-value text-white">
+                  <p className="summary-card-value text-blue-400 mt-2">
                     {money(annualData.custodyBalance)}
                   </p>
-                  <p className="text-[10px] text-sky-300/80">
+                  <span className="text-[11px] text-gray-500 mt-1 block">
                     {language === 'bn' ? 'সক্রিয় ব্যাংক ও হিসাবরক্ষক অ্যাকাউন্টে মোট জিম্মা' : 'Verified cash and bank custody holdings'}
-                  </p>
+                  </span>
                 </div>
 
                 {/* 3. Investment Returns */}
-                <div className="rounded-2xl border border-indigo-500/30 bg-indigo-950/20 p-4 shadow-sm space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-bold text-indigo-400 uppercase tracking-wider">
-                      {t('Project Capital & Returns') || 'বিনিয়োগ ও প্রকল্প রিটার্ন'}
-                    </span>
-                    <TrendingUp size={16} className="text-indigo-400" />
+                <div className="glass-card p-5 border-l-4 border-l-indigo-500 min-w-0 overflow-hidden">
+                  <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
+                    <span>{t('Project Capital & Returns') || 'বিনিয়োগ ও প্রকল্প রিটার্ন'}</span>
+                    <TrendingUp size={18} className="text-indigo-400 shrink-0" />
                   </div>
-                  <p className="summary-card-value text-white">
+                  <p className="summary-card-value text-indigo-400 mt-2">
                     {money(annualData.investmentReturns)}
                   </p>
-                  <p className="text-[10px] text-indigo-300/80">
+                  <span className="text-[11px] text-gray-500 mt-1 block">
                     {language === 'bn' ? `অর্জিত নিট মুনাফা: ${money(annualData.realizedProfit)}` : `Net Realized Profit: ${money(annualData.realizedProfit)}`}
-                  </p>
+                  </span>
                 </div>
 
                 {/* 4. Outstanding Dues */}
-                <div className="rounded-2xl border border-amber-500/30 bg-amber-950/20 p-4 shadow-sm space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-bold text-amber-400 uppercase tracking-wider">
-                      {t('Year-End Outstanding Dues') || 'বছর শেষে মোট বকেয়া'}
-                    </span>
-                    <AlertCircle size={16} className="text-amber-400" />
+                <div className="glass-card p-5 border-l-4 border-l-amber-500 min-w-0 overflow-hidden">
+                  <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
+                    <span>{t('Year-End Outstanding Dues') || 'বছর শেষে মোট বকেয়া'}</span>
+                    <AlertCircle size={18} className="text-amber-400 shrink-0" />
                   </div>
-                  <p className="summary-card-value text-white">
+                  <p className="summary-card-value text-amber-400 mt-2">
                     {money(annualData.outstandingDues)}
                   </p>
-                  <p className="text-[10px] text-amber-300/80">
+                  <span className="text-[11px] text-gray-500 mt-1 block">
                     {language === 'bn' ? 'বাৎসরিক সমাপনী অনুযায়ী মোট বকেয়া চাঁদা ও ফি' : 'Total unresolved member share & penalty dues'}
-                  </p>
+                  </span>
                 </div>
               </div>
 
@@ -1370,67 +1342,59 @@ export const DocumentsPage: React.FC = () => {
               {/* 4 Audit Metric Cards */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 {/* 1. Total Events */}
-                <div className="rounded-2xl border border-rose-500/30 bg-rose-950/20 p-4 shadow-sm space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-bold text-rose-400 uppercase tracking-wider">
-                      {t('Total Audit Events') || 'সর্বমোট অডিট ইভেন্ট'}
-                    </span>
-                    <ShieldCheck size={16} className="text-rose-400" />
+                <div className="glass-card p-5 border-l-4 border-l-rose-500 min-w-0 overflow-hidden">
+                  <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
+                    <span>{t('Total Audit Events') || 'সর্বমোট অডিট ইভেন্ট'}</span>
+                    <ShieldCheck size={18} className="text-rose-400 shrink-0" />
                   </div>
-                  <p className="summary-card-value text-white">
+                  <p className="summary-card-value text-white mt-2">
                     {auditData.totalEvents} Events
                   </p>
-                  <p className="text-[10px] text-rose-300/80">
+                  <span className="text-[11px] text-gray-500 mt-1 block">
                     {language === 'bn' ? 'অপরিবর্তনীয় সিস্টেম ও প্রশাসনিক ট্রেইল' : 'Immutable audit event records'}
-                  </p>
+                  </span>
                 </div>
 
                 {/* 2. System Integrity */}
-                <div className="rounded-2xl border border-emerald-500/30 bg-emerald-950/20 p-4 shadow-sm space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-bold text-emerald-400 uppercase tracking-wider">
-                      {t('System Integrity') || 'সিস্টেম ইন্টিগ্রিটি'}
-                    </span>
-                    <CheckCircle2 size={16} className="text-emerald-400" />
+                <div className="glass-card p-5 border-l-4 border-l-emerald-500 min-w-0 overflow-hidden">
+                  <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
+                    <span>{t('System Integrity') || 'সিস্টেম ইন্টিগ্রিটি'}</span>
+                    <CheckCircle2 size={18} className="text-emerald-400 shrink-0" />
                   </div>
-                  <p className="summary-card-value text-white">
+                  <p className="summary-card-value text-emerald-400 mt-2">
                     100% PASSED
                   </p>
-                  <p className="text-[10px] text-emerald-300/80">
+                  <span className="text-[11px] text-gray-500 mt-1 block">
                     {language === 'bn' ? '০ ভ্যারিয়েন্স ও শূন্য আর্থিক অসঙ্গতি' : 'Zero variances detected across ledgers'}
-                  </p>
+                  </span>
                 </div>
 
                 {/* 3. Active Policies */}
-                <div className="rounded-2xl border border-sky-500/30 bg-sky-950/20 p-4 shadow-sm space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-bold text-sky-400 uppercase tracking-wider">
-                      {t('Active Governance Rules') || 'কার্যকর নীতিমালা'}
-                    </span>
-                    <Layers size={16} className="text-sky-400" />
+                <div className="glass-card p-5 border-l-4 border-l-blue-500 min-w-0 overflow-hidden">
+                  <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
+                    <span>{t('Active Governance Rules') || 'কার্যকর নীতিমালা'}</span>
+                    <Layers size={18} className="text-blue-400 shrink-0" />
                   </div>
-                  <p className="summary-card-value text-white">
+                  <p className="summary-card-value text-blue-400 mt-2">
                     {auditData.activePoliciesCount} Rules
                   </p>
-                  <p className="text-[10px] text-sky-300/80">
+                  <span className="text-[11px] text-gray-500 mt-1 block">
                     {language === 'bn' ? 'শেয়ার, জরিমানা ও প্রত্যাহার পলিসি' : 'Core shares, penalty, and exit rules'}
-                  </p>
+                  </span>
                 </div>
 
                 {/* 4. Tamper Status */}
-                <div className="rounded-2xl border border-teal-500/30 bg-teal-950/20 p-4 shadow-sm space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-bold text-teal-400 uppercase tracking-wider">
-                      {t('Data Tamper Status') || 'ডাটা টেম্পার প্রটেকশন'}
-                    </span>
-                    <Shield size={16} className="text-teal-400" />
+                <div className="glass-card p-5 border-l-4 border-l-teal-500 min-w-0 overflow-hidden">
+                  <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
+                    <span>{t('Data Tamper Status') || 'ডাটা টেম্পার প্রটেকশন'}</span>
+                    <Shield size={18} className="text-teal-400 shrink-0" />
                   </div>
-                  <p className="summary-card-value text-white">
+                  <p className="summary-card-value text-teal-400 mt-2">
                     IMMUTABLE
                   </p>
-                  <p className="text-[10px] text-teal-300/80">
+                  <span className="text-[11px] text-gray-500 mt-1 block">
                     {language === 'bn' ? 'ক্রিপ্টোগ্রাফিক সুরক্ষা ও টাইমস্ট্যাম্প' : 'Append-only ledger protection verified'}
-                  </p>
+                  </span>
                 </div>
               </div>
 

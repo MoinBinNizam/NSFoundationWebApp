@@ -537,68 +537,68 @@ export const DashboardPage: React.FC = () => {
               {/* 4 Pillars Grid */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-1">
                 {/* Pillar 1: Total Society Net Worth */}
-                <div className="p-4 rounded-xl bg-gradient-to-br from-indigo-950/40 to-slate-900/80 border border-indigo-500/30 flex flex-col justify-between">
+                <div className="glass-card p-5 border-l-4 border-l-indigo-500 min-w-0 overflow-hidden flex flex-col justify-between">
                   <div>
-                    <div className="flex items-center justify-between text-indigo-300 text-xs font-bold uppercase tracking-wider">
+                    <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
                       <span>{t('Total Society Net Worth')}</span>
-                      <PieChart size={16} className="text-indigo-400" />
+                      <PieChart size={18} className="text-indigo-400 shrink-0" />
                     </div>
-                    <p className="summary-card-value text-white mt-2 tracking-tight">
+                    <p className="summary-card-value text-white mt-2">
                       {money(dashboard?.totalNetWorth ?? ((dashboard?.metrics.custody || 0) + (dashboard?.metrics.investments?.totalCapitalInvested || 0) + (dashboard?.metrics.investments?.netRealizedProfit || 0) + (dashboard?.metrics.dues.total || 0)))}
                     </p>
                   </div>
-                  <div className="text-[11px] text-gray-400 mt-2.5 pt-2 border-t border-white/5 flex items-center justify-between">
+                  <div className="text-[11px] text-gray-500 mt-2 pt-2 border-t border-white/5 flex items-center justify-between">
                     <span>{t('Share Book Value')}:</span>
-                    <b className="text-indigo-300 font-bold">{money(dashboard?.shareMetrics?.bookValuePerShare || dashboard?.bookValuePerShare || 0)}</b>
+                    <b className="text-indigo-400 font-bold">{money(dashboard?.shareMetrics?.bookValuePerShare || dashboard?.bookValuePerShare || 0)}</b>
                   </div>
                 </div>
 
                 {/* Pillar 2: Total Liquid Custody */}
-                <div className="p-4 rounded-xl bg-gradient-to-br from-blue-950/40 to-slate-900/80 border border-blue-500/30 flex flex-col justify-between">
+                <div className="glass-card p-5 border-l-4 border-l-blue-500 min-w-0 overflow-hidden flex flex-col justify-between">
                   <div>
-                    <div className="flex items-center justify-between text-blue-300 text-xs font-bold uppercase tracking-wider">
+                    <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
                       <span>{t('Total Liquid Custody')}</span>
-                      <Landmark size={16} className="text-blue-400" />
+                      <Landmark size={18} className="text-blue-400 shrink-0" />
                     </div>
-                    <p className="summary-card-value text-blue-300 mt-2 tracking-tight">
+                    <p className="summary-card-value text-blue-400 mt-2">
                       {money(dashboard?.custodyByChannel?.totalLiquid ?? dashboard?.metrics.custody)}
                     </p>
                   </div>
-                  <div className="text-[11px] text-gray-400 mt-2.5 pt-2 border-t border-white/5 flex items-center justify-between">
+                  <div className="text-[11px] text-gray-500 mt-2 pt-2 border-t border-white/5 flex items-center justify-between">
                     <span>{dashboard?.custodyByAccount.length || 0} {t('active accounts')}</span>
                     <span className="text-blue-400 font-semibold">{t('Verified balance')}</span>
                   </div>
                 </div>
 
                 {/* Pillar 3: Total Investments & Returns */}
-                <div className="p-4 rounded-xl bg-gradient-to-br from-emerald-950/40 to-slate-900/80 border border-emerald-500/30 flex flex-col justify-between">
+                <div className="glass-card p-5 border-l-4 border-l-emerald-500 min-w-0 overflow-hidden flex flex-col justify-between">
                   <div>
-                    <div className="flex items-center justify-between text-emerald-300 text-xs font-bold uppercase tracking-wider">
+                    <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
                       <span>{t('Total Investments & Returns')}</span>
-                      <TrendingUp size={16} className="text-emerald-400" />
+                      <TrendingUp size={18} className="text-emerald-400 shrink-0" />
                     </div>
-                    <p className="summary-card-value text-emerald-300 mt-2 tracking-tight">
+                    <p className="summary-card-value text-emerald-400 mt-2">
                       {money(((dashboard?.metrics.investments?.totalCapitalInvested || 0) + (dashboard?.metrics.investments?.netRealizedProfit || 0)))}
                     </p>
                   </div>
-                  <div className="text-[11px] text-gray-400 mt-2.5 pt-2 border-t border-white/5 flex items-center justify-between">
+                  <div className="text-[11px] text-gray-500 mt-2 pt-2 border-t border-white/5 flex items-center justify-between">
                     <span>{t('Net Realized Profit')}:</span>
                     <b className="text-emerald-400 font-bold">{money(dashboard?.metrics.investments?.netRealizedProfit || 0)}</b>
                   </div>
                 </div>
 
                 {/* Pillar 4: Total Outstanding Dues */}
-                <div className="p-4 rounded-xl bg-gradient-to-br from-amber-950/40 to-slate-900/80 border border-amber-500/30 flex flex-col justify-between">
+                <div className="glass-card p-5 border-l-4 border-l-amber-500 min-w-0 overflow-hidden flex flex-col justify-between">
                   <div>
-                    <div className="flex items-center justify-between text-amber-300 text-xs font-bold uppercase tracking-wider">
+                    <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
                       <span>{t('Total Outstanding Dues')}</span>
-                      <DollarSign size={16} className="text-amber-400" />
+                      <DollarSign size={18} className="text-amber-400 shrink-0" />
                     </div>
-                    <p className="summary-card-value text-amber-300 mt-2 tracking-tight">
+                    <p className="summary-card-value text-amber-400 mt-2">
                       {money(dashboard?.metrics.dues.total)}
                     </p>
                   </div>
-                  <div className="text-[11px] text-gray-400 mt-2.5 pt-2 border-t border-white/5 flex items-center justify-between">
+                  <div className="text-[11px] text-gray-500 mt-2 pt-2 border-t border-white/5 flex items-center justify-between">
                     <span>{t('Overdue Members')}:</span>
                     <b className="text-amber-400 font-bold">{dashboard?.alerts.overdueMembers || 0} {t('members')}</b>
                   </div>

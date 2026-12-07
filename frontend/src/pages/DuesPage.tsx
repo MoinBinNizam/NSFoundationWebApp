@@ -337,35 +337,50 @@ export const DuesPage: React.FC = () => {
       </div>
 
       {/* Summary Metric Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3 sm:gap-4">
-        <div className="glass-card p-4 min-w-0 overflow-hidden border border-rose-500/30 bg-rose-500/5">
-          <p className="text-xs font-bold text-rose-300 uppercase tracking-wider">{t('Total Due')}</p>
-          <p className="mt-2 summary-card-value text-rose-200">{money(Number(data?.summary.total || 0))}</p>
-          <p className="text-[11px] text-gray-400 mt-1">{t('Principal Due + Late Penalty + Charges')}</p>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
+        <div className="glass-card p-5 border-l-4 border-l-rose-500 min-w-0 overflow-hidden">
+          <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
+            <span>{t('Total Due')}</span>
+            <FileText size={18} className="text-rose-400 shrink-0" />
+          </div>
+          <p className="summary-card-value text-rose-400 mt-2">{money(Number(data?.summary.total || 0))}</p>
+          <span className="text-[11px] text-gray-500 mt-1 block">{t('Principal Due + Late Penalty + Charges')}</span>
         </div>
-        <div className="glass-card p-4 min-w-0 overflow-hidden border border-blue-500/20 bg-blue-500/5">
-          <p className="text-xs font-bold text-blue-300 uppercase tracking-wider">{t('Principal due')}</p>
-          <p className="mt-2 summary-card-value text-blue-200">{money(Number(data?.summary.principal || 0))}</p>
-          <p className="text-[11px] text-gray-400 mt-1">{t('Total uncollected share principal')}</p>
+        <div className="glass-card p-5 border-l-4 border-l-blue-500 min-w-0 overflow-hidden">
+          <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
+            <span>{t('Principal due')}</span>
+            <Sparkles size={18} className="text-blue-400 shrink-0" />
+          </div>
+          <p className="summary-card-value text-blue-400 mt-2">{money(Number(data?.summary.principal || 0))}</p>
+          <span className="text-[11px] text-gray-500 mt-1 block">{t('Total uncollected share principal')}</span>
         </div>
-        <div className="glass-card p-4 min-w-0 overflow-hidden border border-emerald-500/20 bg-emerald-500/5">
-          <p className="text-xs font-bold text-emerald-300 uppercase tracking-wider">{t('Total Obligation')}</p>
-          <p className="mt-2 summary-card-value text-emerald-200">{money(Number(data?.summary.totalObligation || 0))}</p>
-          <p className="text-[11px] text-gray-400 mt-1">{t('Total assessed share contributions to date')}</p>
+        <div className="glass-card p-5 border-l-4 border-l-emerald-500 min-w-0 overflow-hidden">
+          <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
+            <span>{t('Total Obligation')}</span>
+            <CheckCircle2 size={18} className="text-emerald-400 shrink-0" />
+          </div>
+          <p className="summary-card-value text-white mt-2">{money(Number(data?.summary.totalObligation || 0))}</p>
+          <span className="text-[11px] text-gray-500 mt-1 block">{t('Total assessed share contributions to date')}</span>
         </div>
-        <div className="glass-card p-4 min-w-0 overflow-hidden border border-teal-500/20 bg-teal-500/5">
-          <p className="text-xs font-bold text-teal-300 uppercase tracking-wider">{t('Principal Paid')}</p>
-          <p className="mt-2 summary-card-value text-teal-200">{money(Number(data?.summary.totalPrincipalPaid || 0))}</p>
-          <p className="text-[11px] text-gray-400 mt-1">{t('Total share principal deposited by members')}</p>
+        <div className="glass-card p-5 border-l-4 border-l-teal-500 min-w-0 overflow-hidden">
+          <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
+            <span>{t('Principal Paid')}</span>
+            <Check size={18} className="text-teal-400 shrink-0" />
+          </div>
+          <p className="summary-card-value text-emerald-400 mt-2">{money(Number(data?.summary.totalPrincipalPaid || 0))}</p>
+          <span className="text-[11px] text-gray-500 mt-1 block">{t('Total share principal deposited by members')}</span>
         </div>
-        <div className="glass-card p-4 min-w-0 overflow-hidden border border-amber-500/20 bg-amber-500/5">
-          <p className="text-xs font-bold text-amber-300 uppercase tracking-wider">{t('Penalty & Charges')}</p>
-          <p className="mt-2 summary-card-value text-amber-200">
+        <div className="glass-card p-5 border-l-4 border-l-amber-500 min-w-0 overflow-hidden">
+          <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
+            <span>{t('Penalty & Charges')}</span>
+            <FileText size={18} className="text-amber-400 shrink-0" />
+          </div>
+          <p className="summary-card-value text-amber-400 mt-2">
             {money(Number(data?.summary.penalty || 0) + Number(data?.summary.cashout || 0))}
           </p>
-          <p className="text-[11px] text-gray-400 mt-1">
+          <span className="text-[11px] text-gray-500 mt-1 block">
             {t('Late Penalty')}: {money(Number(data?.summary.penalty || 0))} · {t('Charges')}: {money(Number(data?.summary.cashout || 0))}
-          </p>
+          </span>
         </div>
       </div>
 

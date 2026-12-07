@@ -8,6 +8,7 @@ import { ModuleHeader } from '../components/ModuleHeader';
 import { localizeMemberName, localizeDesignation } from '../i18n/translations';
 import { BrandLogo } from '../components/BrandLogo';
 import { TableScrollControls } from '../components/TableScrollControls';
+import { formatMoney } from '../utils/formatters';
 import {
   Users,
   UserCheck,
@@ -2161,68 +2162,71 @@ export const MembersPage: React.FC = () => {
             </div>
 
             {/* Reconciliation KPI Cards */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 pt-2">
-              <div className="rounded-xl border border-white/10 bg-slate-900/60 p-3.5">
-                <span className="text-[11px] text-gray-400 block uppercase font-medium">
-                  {isBn ? 'মোট বাদ পড়া সদস্য' : 'Total Exited Members'}
-                </span>
-                <span className="text-xl font-bold text-white mt-1 block">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-2">
+              <div className="glass-card p-5 border-l-4 border-l-slate-500 min-w-0 overflow-hidden">
+                <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
+                  <span>{isBn ? 'মোট বাদ পড়া সদস্য' : 'Total Exited Members'}</span>
+                  <CheckCircle2 size={18} className="text-emerald-400 shrink-0" />
+                </div>
+                <p className="summary-card-value text-white mt-2">
                   {exits.filter((e) => e.status === 'SETTLED').length} {isBn ? 'জন' : 'members'}
-                </span>
-                <span className="text-[10px] text-emerald-400 mt-0.5 block flex items-center gap-1">
-                  <CheckCircle2 size={11} />
-                  <span>{isBn ? 'বকেয়া সম্পূর্ণ ৳ ০.০০' : 'Dues ৳0.00 waived'}</span>
+                </p>
+                <span className="text-[11px] text-gray-500 mt-1 block">
+                  {isBn ? 'বকেয়া সম্পূর্ণ ৳ ০.০০' : 'Dues ৳0.00 waived'}
                 </span>
               </div>
 
-              <div className="rounded-xl border border-blue-500/20 bg-blue-950/20 p-3.5">
-                <span className="text-[11px] text-blue-300 block uppercase font-medium">
-                  {isBn ? 'মোট জমাকৃত মূলধন' : 'Total Eligible Principal'}
-                </span>
-                <span className="text-xl font-bold text-blue-400 mt-1 block">
-                  ৳{' '}
-                  {exits
-                    .filter((e) => e.status === 'SETTLED')
-                    .reduce(
-                      (s, e) =>
-                        s + Number(e.eligibleAmount ?? (Number(e.netAmount || 0) + Number(e.deductionAmount || 0))),
-                      0
-                    )
-                    .toLocaleString()}
-                </span>
-                <span className="text-[10px] text-blue-300/70 mt-0.5 block">
+              <div className="glass-card p-5 border-l-4 border-l-blue-500 min-w-0 overflow-hidden">
+                <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
+                  <span>{isBn ? 'মোট জমাকৃত মূলধন' : 'Total Eligible Principal'}</span>
+                  <DollarSign size={18} className="text-blue-400 shrink-0" />
+                </div>
+                <p className="summary-card-value text-blue-400 mt-2">
+                  {formatMoney(
+                    exits
+                      .filter((e) => e.status === 'SETTLED')
+                      .reduce(
+                        (s, e) =>
+                          s + Number(e.eligibleAmount ?? (Number(e.netAmount || 0) + Number(e.deductionAmount || 0))),
+                        0
+                      )
+                  )}
+                </p>
+                <span className="text-[11px] text-gray-500 mt-1 block">
                   {isBn ? 'মোট প্রদেয় সঞ্চয়' : 'Pre-exit capital'}
                 </span>
               </div>
 
-              <div className="rounded-xl border border-rose-500/20 bg-rose-950/20 p-3.5">
-                <span className="text-[11px] text-rose-300 block uppercase font-medium">
-                  {isBn ? 'সমিতি প্রশাসনিক কর্তন' : 'Foundation Retention'}
-                </span>
-                <span className="text-xl font-bold text-rose-400 mt-1 block">
-                  ৳{' '}
-                  {exits
-                    .filter((e) => e.status === 'SETTLED')
-                    .reduce((s, e) => s + Number(e.deductionAmount || 0), 0)
-                    .toLocaleString()}
-                </span>
-                <span className="text-[10px] text-rose-300/70 mt-0.5 block">
+              <div className="glass-card p-5 border-l-4 border-l-rose-500 min-w-0 overflow-hidden">
+                <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
+                  <span>{isBn ? 'সমিতি প্রশাসনিক কর্তন' : 'Foundation Retention'}</span>
+                  <ShieldCheck size={18} className="text-rose-400 shrink-0" />
+                </div>
+                <p className="summary-card-value text-rose-400 mt-2">
+                  {formatMoney(
+                    exits
+                      .filter((e) => e.status === 'SETTLED')
+                      .reduce((s, e) => s + Number(e.deductionAmount || 0), 0)
+                  )}
+                </p>
+                <span className="text-[11px] text-gray-500 mt-1 block">
                   {isBn ? 'নীতিমালা অনুযায়ী কর্তন' : 'Retained operational funds'}
                 </span>
               </div>
 
-              <div className="rounded-xl border border-emerald-500/20 bg-emerald-950/20 p-3.5">
-                <span className="text-[11px] text-emerald-300 block uppercase font-medium">
-                  {isBn ? 'কাস্টডি থেকে পরিশোধিত' : 'Net Disbursed from Custody'}
-                </span>
-                <span className="text-xl font-extrabold text-emerald-400 mt-1 block">
-                  ৳{' '}
-                  {exits
-                    .filter((e) => e.status === 'SETTLED')
-                    .reduce((s, e) => s + Number(e.netAmount || 0), 0)
-                    .toLocaleString()}
-                </span>
-                <span className="text-[10px] text-emerald-300/70 mt-0.5 block">
+              <div className="glass-card p-5 border-l-4 border-l-emerald-500 min-w-0 overflow-hidden">
+                <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
+                  <span>{isBn ? 'কাস্টডি থেকে পরিশোধিত' : 'Net Disbursed from Custody'}</span>
+                  <CheckCircle2 size={18} className="text-emerald-400 shrink-0" />
+                </div>
+                <p className="summary-card-value text-emerald-400 mt-2">
+                  {formatMoney(
+                    exits
+                      .filter((e) => e.status === 'SETTLED')
+                      .reduce((s, e) => s + Number(e.netAmount || 0), 0)
+                  )}
+                </p>
+                <span className="text-[11px] text-gray-500 mt-1 block">
                   {isBn ? 'প্রমাণিত নগদ/বিকাশ বিতরণ' : 'Disbursed from custody'}
                 </span>
               </div>
