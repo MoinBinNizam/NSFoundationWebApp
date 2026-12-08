@@ -1207,24 +1207,42 @@ export const DashboardPage: React.FC = () => {
 
                 <div className="space-y-3 pt-1">
                   {dashboard?.roleScope === 'ORGANIZATION' && accountantCustody.length > 0 && (
-                    <div className="grid grid-cols-1 gap-3">
-                      {accountantCustody.map((accountant) => (
-                        <div key={accountant.name} className="rounded-xl border border-violet-500/20 bg-violet-500/[0.06] p-3.5">
-                          <div className="flex items-center justify-between gap-3">
-                            <div>
-                              <p className="text-xs font-bold text-violet-200">{accountant.name}</p>
-                              <p className="mt-1 text-[11px] text-gray-400">
-                                {accountant.accountantType === 'PRIMARY' ? t('Primary Accountant') : accountant.accountantType === 'ASSISTANT' ? t('Assistant Accountant') : t('Custody holder')}
-                                {' · '}{accountant.accounts} {t('accounts')}
-                              </p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      {accountantCustody.map((accountant) => {
+                        const isAssistant = accountant.accountantType === 'ASSISTANT';
+                        return (
+                          <div
+                            key={accountant.name}
+                            className={`glass-card p-5 border-l-4 ${
+                              isAssistant ? 'border-l-blue-500' : 'border-l-purple-500'
+                            } min-w-0 overflow-hidden`}
+                          >
+                            <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
+                              <span className="truncate">{accountant.name}</span>
+                              <ShieldCheck
+                                size={18}
+                                className={`${isAssistant ? 'text-blue-400' : 'text-purple-400'} shrink-0`}
+                              />
                             </div>
-                            <div className="text-right">
-                              <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">{t('Current custody')}</p>
-                              <p className="mt-1 text-lg font-extrabold text-violet-200">{money(accountant.balance)}</p>
-                            </div>
+                            <p
+                              className={`summary-card-value mt-2 ${
+                                isAssistant ? 'text-blue-400' : 'text-purple-400'
+                              }`}
+                            >
+                              {money(accountant.balance)}
+                            </p>
+                            <span className="text-[11px] text-gray-500 mt-1 block">
+                              {accountant.accountantType === 'PRIMARY'
+                                ? t('Primary Accountant')
+                                : isAssistant
+                                ? t('Assistant Accountant')
+                                : t('Custody holder')}
+                              {' · '}
+                              {accountant.accounts} {t('accounts')}
+                            </span>
                           </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   )}
                   {dashboard?.custodyByAccount.length ? (
