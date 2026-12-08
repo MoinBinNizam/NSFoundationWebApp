@@ -203,6 +203,9 @@ export function requireModuleAccess(moduleKey: string, action: 'view' | 'edit' =
         if (action === 'edit' && mod.canEdit === false) {
           return next(createError(`Forbidden: Editorial permission denied for ${moduleKey} module.`, 403));
         }
+      } else if (role === UserRole.MEMBER && action === 'edit' && moduleKey !== 'MEMBER_PORTAL') {
+        // Fail-closed for MEMBER editorial actions when no explicit ModulePermission entry exists
+        return next(createError(`Forbidden: Editorial permission denied for ${moduleKey} module.`, 403));
       }
 
       next();

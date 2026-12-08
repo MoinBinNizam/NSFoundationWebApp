@@ -2,14 +2,20 @@ import { Router } from 'express';
 import { InvestmentController } from '../controllers/investment.controller.js';
 import {
   authenticate,
+  requireRole,
   requireModuleAccess,
 } from '../middlewares/auth.js';
 import { financialIdempotency } from '../middlewares/security.js';
+import { UserRole } from '../types/models.js';
 
 const router = Router();
 
-// All investment routes require valid authentication and dynamic ModulePermission (Admin controlled)
-router.use(authenticate, requireModuleAccess('INVESTMENTS', 'view'));
+// All investment routes require valid authentication, non-member role, and dynamic ModulePermission
+router.use(
+  authenticate,
+  requireRole(UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.ACCOUNTANT, UserRole.INVESTMENT_MANAGER),
+  requireModuleAccess('INVESTMENTS', 'view')
+);
 
 // Public / Read routes
 router.get('/stats', InvestmentController.getStats);
