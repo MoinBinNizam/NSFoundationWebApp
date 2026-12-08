@@ -687,8 +687,28 @@ export const DocumentsPage: React.FC = () => {
                 const penaltyPaid = Number(s.totalPenaltyPaid || 0);
                 const cashoutPaid = Number(s.totalCashoutPaid ?? s.totalCashoutChargePaid ?? 0);
 
+                const cardCount =
+                  2 +
+                  (advancedPaid > 0 ? 1 : 0) +
+                  (penaltyPaid > 0 ? 1 : 0) +
+                  (cashoutPaid > 0 ? 1 : 0) +
+                  (totalDue === 0
+                    ? 1
+                    : 1 + (principalDue > 0 ? 1 : 0) + (penaltyDue > 0 ? 1 : 0) + (cashoutDue > 0 ? 1 : 0));
+
+                const gridClass =
+                  cardCount <= 2
+                    ? 'grid-cols-1 sm:grid-cols-2'
+                    : cardCount === 3
+                    ? 'grid-cols-1 sm:grid-cols-3'
+                    : cardCount === 4
+                    ? 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-4'
+                    : cardCount <= 6
+                    ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'
+                    : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4';
+
                 return (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4">
+                  <div className={`grid ${gridClass} gap-4`}>
                     {/* Total Paid */}
                     <div className="glass-card p-5 border-l-4 border-l-emerald-500 min-w-0 overflow-hidden">
                       <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
