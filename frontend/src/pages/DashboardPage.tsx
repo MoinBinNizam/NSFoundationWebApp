@@ -441,7 +441,7 @@ export const DashboardPage: React.FC = () => {
               onChange={(e) => applyReportingPeriod(e.target.value, reportingMonth)}
             >
               <option value="ALL" className="bg-slate-900 text-white">{t('All years')}</option>
-              {Array.from({ length: new Date().getFullYear() - 2024 + 1 }, (_, index) => 2024 + index).map((year) => (
+              {Array.from({ length: 2030 - 2024 + 1 }, (_, index) => 2024 + index).map((year) => (
                 <option key={year} value={year} className="bg-slate-900 text-white">{year}</option>
               ))}
             </select>

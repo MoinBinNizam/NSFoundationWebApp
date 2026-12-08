@@ -2,8 +2,12 @@ import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
-export const ProtectedRoute: React.FC<{ children: React.ReactNode; roles?: Array<'ADMIN' | 'ACCOUNTANT' | 'MEMBER' | 'INVESTMENT_MANAGER' | 'SUPER_ADMIN'> }> = ({ children, roles }) => {
-  const { isAuthenticated, loading, user } = useAuth();
+export const ProtectedRoute: React.FC<{
+  children: React.ReactNode;
+  roles?: Array<'ADMIN' | 'ACCOUNTANT' | 'MEMBER' | 'INVESTMENT_MANAGER' | 'SUPER_ADMIN'>;
+  moduleKey?: string;
+}> = ({ children, roles, moduleKey }) => {
+  const { isAuthenticated, loading, user, canAccess } = useAuth();
   const location = useLocation();
 
   if (loading) {
@@ -28,6 +32,10 @@ export const ProtectedRoute: React.FC<{ children: React.ReactNode; roles?: Array
   }
 
   if (roles && (!user || !roles.includes(user.role))) {
+    return <Navigate to="/dashboard" replace />;
+  }
+
+  if (moduleKey && (user?.role === 'MEMBER' || !canAccess(moduleKey, 'view'))) {
     return <Navigate to="/dashboard" replace />;
   }
 

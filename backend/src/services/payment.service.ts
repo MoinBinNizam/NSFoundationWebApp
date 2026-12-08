@@ -307,7 +307,7 @@ export class PaymentService {
 
     return {
       filters: { year: year || 'ALL', month: month || 'ALL', referencePeriod, previousPeriod },
-      availableYears: [...new Set([2026, 2025, 2024, ...allPeriods.map((period) => Number(period.slice(0, 4)))])].sort((a, b) => b - a),
+      availableYears: [...new Set([2030, 2029, 2028, 2027, 2026, 2025, 2024, ...allPeriods.map((period) => Number(period.slice(0, 4)))])].sort((a, b) => b - a),
       summary: {
         total: currency(rows.reduce((sum, row) => sum + row.totalDue, 0)),
         principal: total('principalDue'),

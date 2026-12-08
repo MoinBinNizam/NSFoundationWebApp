@@ -75,7 +75,7 @@ export const App: React.FC = () => {
                 <Route path="migrations" element={<MigrationPage />} />
                 <Route path="governance" element={<GovernancePage />} />
                 <Route path="documents" element={<DocumentsPage />} />
-                <Route path="audit" element={<ProtectedRoute roles={['ADMIN', 'SUPER_ADMIN']}><AuditPage /></ProtectedRoute>} />
+                <Route path="audit" element={<ProtectedRoute moduleKey="AUDIT"><AuditPage /></ProtectedRoute>} />
                 {/* Catch-all redirect to members */}
                 <Route path="*" element={<Navigate to="/members" replace />} />
               </Route>

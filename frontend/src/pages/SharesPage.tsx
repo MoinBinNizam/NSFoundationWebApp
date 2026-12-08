@@ -850,7 +850,7 @@ export const SharesPage: React.FC<{ initialTab?: 'positions' | 'dues' | 'annual'
                 onChange={(e) => setSelectedYear(Number(e.target.value))}
                 className="bg-white/10 border border-white/15 text-white font-bold text-xs rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer transition-colors hover:bg-white/15"
               >
-                {[2024, 2025, 2026, 2027, 2028].map((yr) => (
+                {[2024, 2025, 2026, 2027, 2028, 2029, 2030].map((yr) => (
                   <option key={yr} value={yr} className="bg-slate-900 text-white font-medium">
                     {t(`Year ${yr}`)}
                   </option>
