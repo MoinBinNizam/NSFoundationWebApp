@@ -337,7 +337,7 @@ export const DuesPage: React.FC = () => {
       </div>
 
       {/* Summary Metric Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
         <div className="glass-card p-5 border-l-4 border-l-rose-500 min-w-0 overflow-hidden">
           <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
             <span>{t('Total Due')}</span>

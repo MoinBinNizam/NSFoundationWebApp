@@ -316,14 +316,20 @@ export const AuditPage: React.FC = () => {
                 ) : visible.length ? (
                   visible.map((item) => (
                     <tr key={item._id}>
-                      <td className="whitespace-normal break-words max-w-[115px] font-mono text-xs text-gray-400 leading-snug align-top">
-                        {formatDate(item.createdAt, {
-                          day: '2-digit',
-                          month: 'short',
-                          year: 'numeric',
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        })}
+                      <td className="min-w-[130px] whitespace-nowrap font-mono text-xs text-gray-300 leading-snug align-top">
+                        <div>
+                          {formatDate(item.createdAt, {
+                            day: '2-digit',
+                            month: 'short',
+                            year: 'numeric',
+                          })}
+                        </div>
+                        <div className="text-[11px] text-gray-500 mt-0.5">
+                          {formatDate(item.createdAt, {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })}
+                        </div>
                       </td>
                       <td className="whitespace-normal break-words max-w-[155px] align-top">
                         <div className="font-semibold text-white text-xs leading-snug">
@@ -337,7 +343,7 @@ export const AuditPage: React.FC = () => {
                       </td>
                       <td className="whitespace-normal max-w-[165px] align-top">
                         <span
-                          className={`${getActionBadgeClass(item.action)} !whitespace-normal break-words text-left leading-snug`}
+                          className={`${getActionBadgeClass(item.action)} !inline-block !whitespace-normal [overflow-wrap:anywhere] text-left leading-snug max-w-[155px]`}
                         >
                           {t(item.action)}
                         </span>
@@ -348,7 +354,7 @@ export const AuditPage: React.FC = () => {
                       <td className="text-xs text-gray-300 max-w-[260px] whitespace-normal break-words leading-relaxed align-top">
                         {item.reason ? t(item.reason) : '—'}
                       </td>
-                      <td className="whitespace-normal break-all max-w-[115px] font-mono text-xs text-gray-400 align-top">
+                      <td className="whitespace-nowrap font-mono text-xs text-gray-400 align-top">
                         {item.ipAddress || '—'}
                       </td>
                       <td className="text-right whitespace-nowrap align-top">

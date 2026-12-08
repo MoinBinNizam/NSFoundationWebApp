@@ -610,7 +610,7 @@ export const MigrationPage: React.FC = () => {
           </div>
 
           {/* 5 Overview Stat Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
             {/* Step 1: Members */}
             <div className="glass-card p-5 border-l-4 border-l-emerald-500 min-w-0 overflow-hidden">
               <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">

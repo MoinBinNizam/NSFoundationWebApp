@@ -1679,7 +1679,7 @@ export const PaymentsPage: React.FC = () => {
           </div>
 
           {/* Primary Metric KPI Cards */}
-          <div className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 transition-opacity duration-200 ${loadingStats ? 'opacity-50' : 'opacity-100'}`}>
+          <div className={`grid grid-cols-2 lg:grid-cols-3 gap-4 transition-opacity duration-200 ${loadingStats ? 'opacity-50' : 'opacity-100'}`}>
             <div className="glass-card p-5 border-l-4 border-l-blue-500">
               <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
                 <span>{t('Total In')}</span>
