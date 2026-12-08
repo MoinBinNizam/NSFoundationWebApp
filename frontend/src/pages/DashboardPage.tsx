@@ -1132,7 +1132,7 @@ export const DashboardPage: React.FC = () => {
 
                 <div
                   onScroll={handleActivityScroll}
-                  className="max-h-[760px] space-y-3 overflow-y-auto overscroll-contain pr-1 pt-1 sm:max-h-[900px]"
+                  className="max-h-[420px] space-y-3 overflow-y-auto overscroll-contain pr-1.5 pt-1"
                   aria-label="Recent system activity. Scroll to load older records."
                 >
                   {displayedActivity.length ? (
@@ -1213,7 +1213,7 @@ export const DashboardPage: React.FC = () => {
                   </span>
                 </div>
 
-                <div className="space-y-3 pt-1">
+                <div className="max-h-[420px] space-y-3 overflow-y-auto overscroll-contain pr-1.5 pt-1">
                   {dashboard?.roleScope === 'ORGANIZATION' && accountantCustody.length > 0 && (
                     <div className="grid grid-cols-1 gap-3">
                       {accountantCustody.map((accountant) => {
@@ -1799,7 +1799,7 @@ const ProfitLossPieChartSection: React.FC<{
   ];
 
   const totalVolume = slices.reduce((sum, s) => sum + s.amount, 0);
-  const radius = 78;
+  const radius = 84;
   const circumference = 2 * Math.PI * radius;
 
   let cumulativePercent = 0;
@@ -1867,7 +1867,7 @@ const ProfitLossPieChartSection: React.FC<{
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
         {/* Left: Interactive SVG Donut Chart */}
         <div className="lg:col-span-5 flex flex-col items-center justify-center p-4 rounded-2xl bg-slate-900/50 border border-white/10">
-          <div className="relative w-56 h-56 flex items-center justify-center" role="img" aria-label={t('Profit and loss pie chart')}>
+          <div className="relative w-64 h-64 flex items-center justify-center" role="img" aria-label={t('Profit and loss pie chart')}>
             <svg viewBox="0 0 210 210" className="w-full h-full -rotate-90 transform">
               {/* Background Track Ring */}
               <circle
@@ -1876,7 +1876,7 @@ const ProfitLossPieChartSection: React.FC<{
                 r={radius}
                 fill="transparent"
                 stroke="rgba(148, 163, 184, 0.14)"
-                strokeWidth="26"
+                strokeWidth="18"
               />
               {totalVolume > 0 &&
                 computedSlices.map((slice) => {
@@ -1891,7 +1891,7 @@ const ProfitLossPieChartSection: React.FC<{
                       r={radius}
                       fill="transparent"
                       stroke={slice.color}
-                      strokeWidth={isActive ? 32 : 26}
+                      strokeWidth={isActive ? 23 : 18}
                       strokeDasharray={`${slice.strokeLength} ${circumference}`}
                       strokeDashoffset={slice.strokeDashoffset}
                       className="cursor-pointer transition-all duration-300"
@@ -1910,22 +1910,22 @@ const ProfitLossPieChartSection: React.FC<{
             </svg>
 
             {/* Center Donut Callout */}
-            <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none px-6">
+            <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none px-10">
               {activeSlice ? (
                 <>
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-gray-300">
                     {t(activeSlice.label)}
                   </span>
-                  <span className={`text-lg font-black mt-0.5 font-mono ${activeSlice.textClass}`}>
+                  <span className="text-base sm:text-lg font-black mt-0.5 font-mono text-white">
                     {money(activeSlice.amount)}
                   </span>
-                  <span className="text-xs font-bold text-white mt-0.5">
+                  <span className={`text-xs font-bold mt-0.5 ${activeSlice.textClass}`}>
                     {activeSlice.sharePercent.toFixed(1)}%
                   </span>
                 </>
               ) : (
                 <>
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-gray-300">
                     {totalVolume === 0
                       ? t('No P&L Activity')
                       : isProfit
@@ -1933,13 +1933,17 @@ const ProfitLossPieChartSection: React.FC<{
                       : t('Net Loss')}
                   </span>
                   <span
-                    className={`text-xl font-black mt-0.5 font-mono ${
-                      totalVolume === 0 ? 'text-gray-400' : isProfit ? 'text-emerald-400' : 'text-rose-400'
+                    className={`text-base sm:text-lg font-black mt-0.5 font-mono ${
+                      totalVolume === 0 ? 'text-gray-300' : 'text-white'
                     }`}
                   >
                     {money(netProfitOrLoss)}
                   </span>
-                  <span className="text-[11px] font-semibold text-gray-400 mt-0.5">
+                  <span
+                    className={`text-[11px] font-bold mt-0.5 ${
+                      totalVolume === 0 ? 'text-gray-400' : isProfit ? 'text-emerald-300' : 'text-rose-300'
+                    }`}
+                  >
                     {profitMarginPercent.toFixed(1)}% {t('margin')}
                   </span>
                 </>

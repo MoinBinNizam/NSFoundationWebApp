@@ -341,9 +341,9 @@ export const AuditPage: React.FC = () => {
                           </div>
                         )}
                       </td>
-                      <td className="whitespace-normal max-w-[165px] align-top">
+                      <td className="whitespace-normal min-w-[210px] max-w-[260px] align-top">
                         <span
-                          className={`${getActionBadgeClass(item.action)} !inline-block !whitespace-normal [overflow-wrap:anywhere] text-left leading-snug max-w-[155px]`}
+                          className={`${getActionBadgeClass(item.action)} !inline-block !whitespace-normal [overflow-wrap:anywhere] text-left leading-snug max-w-[250px]`}
                         >
                           {t(item.action)}
                         </span>
