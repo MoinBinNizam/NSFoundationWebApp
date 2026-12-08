@@ -58,28 +58,67 @@ export const AuditPage: React.FC = () => {
   const [search, setSearch] = useState('');
   const [entityFilter, setEntityFilter] = useState('ALL');
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalEvents, setTotalEvents] = useState(0);
   const [running, setRunning] = useState(false);
   const [error, setError] = useState('');
   const [integrity, setIntegrity] = useState<Integrity | null>(null);
   const [selected, setSelected] = useState<AuditItem | null>(null);
   const tableContainerRef = useRef<HTMLDivElement | null>(null);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const response = await apiRequest<{ items: AuditItem[] }>('/audit?limit=100');
-      setItems(response.data.items);
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : t('Unable to load the audit log.'));
-    } finally {
-      setLoading(false);
-    }
-  }, [t]);
+  const load = useCallback(
+    async (targetPage: number = 1, append: boolean = false) => {
+      if (append) {
+        setLoadingMore(true);
+      } else {
+        setLoading(true);
+      }
+      setError('');
+      try {
+        const params = new URLSearchParams({ page: String(targetPage), limit: '50' });
+        if (entityFilter !== 'ALL') params.set('entityName', entityFilter);
+        if (search.trim()) params.set('search', search.trim());
+
+        const response = await apiRequest<{
+          items: AuditItem[];
+          pagination?: { page: number; limit: number; total: number; totalPages: number };
+        }>(`/audit?${params.toString()}`);
+
+        const nextItems = response.data.items || [];
+        setItems((prev) => (append ? [...prev, ...nextItems] : nextItems));
+        setPage(response.data.pagination?.page ?? targetPage);
+        setTotalPages(response.data.pagination?.totalPages ?? 1);
+        setTotalEvents(response.data.pagination?.total ?? nextItems.length);
+      } catch (cause) {
+        setError(cause instanceof Error ? cause.message : t('Unable to load the audit log.'));
+      } finally {
+        setLoading(false);
+        setLoadingMore(false);
+      }
+    },
+    [entityFilter, search, t]
+  );
 
   useEffect(() => {
-    void load();
+    const timer = setTimeout(() => {
+      void load(1, false);
+    }, 200);
+    return () => clearTimeout(timer);
   }, [load]);
+
+  const handleLoadMore = () => {
+    if (loading || loadingMore || page >= totalPages) return;
+    void load(page + 1, true);
+  };
+
+  const handleTableScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    const el = e.currentTarget;
+    if (el.scrollTop + el.clientHeight >= el.scrollHeight - 60) {
+      handleLoadMore();
+    }
+  };
 
   const verify = async () => {
     setRunning(true);
@@ -177,7 +216,7 @@ export const AuditPage: React.FC = () => {
           <FileText size={16} className="text-blue-400" />
           <span>{t('Immutable Audit Trail Records')}</span>
           <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700 normal-case">
-            {visible.length} / {items.length} {t('events')}
+            {visible.length} / {totalEvents} {t('events')}
           </span>
         </h2>
         <TableScrollControls containerRef={tableContainerRef} />
@@ -214,9 +253,9 @@ export const AuditPage: React.FC = () => {
 
           <div className="flex items-center justify-between sm:justify-end gap-3">
             <span className="text-xs font-semibold text-gray-400">
-              {visible.length} / {items.length} {t('events')}
+              {visible.length} / {totalEvents} {t('events')}
             </span>
-            <button className="btn btn-secondary btn-sm shrink-0" onClick={load} disabled={loading}>
+            <button className="btn btn-secondary btn-sm shrink-0" onClick={() => void load(1, false)} disabled={loading}>
               <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
               <span>{t('Refresh')}</span>
             </button>
@@ -291,9 +330,13 @@ export const AuditPage: React.FC = () => {
           )}
         </div>
 
-        {/* Desktop Table View (>= 768px): Wrapped multi-line columns with external scroll controls */}
+        {/* Desktop Table View (>= 768px): Wrapped multi-line columns with vertical & horizontal scroll */}
         <div className="hidden md:block">
-          <div ref={tableContainerRef} className="table-container">
+          <div
+            ref={tableContainerRef}
+            onScroll={handleTableScroll}
+            className="table-container max-h-[560px] overflow-y-auto overscroll-contain"
+          >
             <table className="data-table w-full min-w-[740px]">
               <thead>
                 <tr>
@@ -380,6 +423,20 @@ export const AuditPage: React.FC = () => {
             </table>
           </div>
         </div>
+
+        {/* Pagination / Load More Footer */}
+        {page < totalPages && (
+          <div className="p-3 border-t border-white/10 flex items-center justify-center bg-slate-950/40">
+            <button
+              type="button"
+              onClick={handleLoadMore}
+              disabled={loadingMore}
+              className="btn btn-secondary btn-sm"
+            >
+              {loadingMore ? t('Loading...') : `${t('Load More')} (${visible.length} / ${totalEvents})`}
+            </button>
+          </div>
+        )}
       </section>
 
       {/* Audit Detail Modal */}

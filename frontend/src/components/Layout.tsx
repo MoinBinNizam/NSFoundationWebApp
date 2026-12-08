@@ -292,7 +292,17 @@ export const Layout: React.FC = () => {
         {/* Footer */}
         <footer className="py-4 px-4 sm:px-6 border-t border-white/5 bg-[#0B0F19]/60 text-center text-xs sm:text-sm text-gray-500">
           <p data-localization-skip>
-            Designed & Developed by <span className="text-gray-300 font-medium">Moin Uddin</span> © All Rights Reserved.
+            {language === 'bn' ? (
+              <>
+                ডিজাইন অ্যান্ড ডেভেলপড বাই <span className="text-gray-300 font-medium">মঈন উদ্দীন</span> · অল রাইটস রিজার্ভড বাই{' '}
+                <span className="text-gray-300 font-medium">এনএস ফাউন্ডেশন</span>।
+              </>
+            ) : (
+              <>
+                Designed & Developed by <span className="text-gray-300 font-medium">Moin Uddin</span> · © All Rights Reserved by{' '}
+                <span className="text-gray-300 font-medium">NS Foundation</span>.
+              </>
+            )}
           </p>
         </footer>
       </div>
