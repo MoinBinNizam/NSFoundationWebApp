@@ -705,7 +705,7 @@ export const DashboardPage: React.FC = () => {
             </div>
 
             {/* 1. Primary Metric KPI Cards (Contributions & Payments Cards Design) */}
-            <div className="order-1 grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
+            <div className="order-1 grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 xl:grid-cols-3">
               {/* Card 1: Total Collections */}
               <button type="button" onClick={() => openReport('collection')} className="glass-card w-full p-5 text-left border-l-4 border-l-emerald-500 hover:border-emerald-500/50 transition-all focus:outline-none focus:ring-2 focus:ring-emerald-400/70">
                 <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase tracking-wider">
@@ -838,30 +838,7 @@ export const DashboardPage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Card 5: Total Dues */}
-              <button type="button" onClick={() => navigate('/dues')} className="glass-card w-full p-5 text-left border-l-4 border-l-amber-500 hover:border-amber-500/50 transition-all focus:outline-none focus:ring-2 focus:ring-amber-400/70" aria-label={t('View detailed dues list')}>
-                <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase tracking-wider">
-                  <span>{t('Total Dues')}</span>
-                  <div className="p-2 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20">
-                    <DollarSign size={18} />
-                  </div>
-                </div>
-                <p className="summary-card-value text-white mt-3 tracking-tight">
-                  {money(dashboard?.metrics.dues.total)}
-                </p>
-                <div className="mt-3 grid grid-cols-3 gap-1.5 border-t border-white/5 pt-2.5 text-[10px] text-gray-400">
-                  <span>{t('Principal')}: <b className="text-blue-300">{money(dashboard?.metrics.dues.principal)}</b></span>
-                  <span>{t('Penalty')}: <b className="text-rose-300">{money(dashboard?.metrics.dues.penalty)}</b></span>
-                  <span>{t('Cash-out')}: <b className="text-amber-300">{money(dashboard?.metrics.dues.cashout)}</b></span>
-                </div>
-                <div className="flex items-center justify-between text-[11px] text-gray-400 mt-2">
-                  <span>{dashboard?.metrics.dues.count || 0} {t('outstanding ledger months')}</span>
-                  <span className="text-amber-400 font-semibold">{dashboard?.metrics.dues.cashoutMemberCount || 0} {t('cash-out cases')}</span>
-                </div>
-                <MetricDelta metric={dashboard?.comparisons.dues} label="vs prior month" inverse />
-              </button>
-
-              {/* Card 6: Total Penalties Collected */}
+              {/* Card 5: Total Penalties Collected */}
               <button type="button" onClick={() => navigate('/payments')} className="glass-card w-full p-5 text-left border-l-4 border-l-orange-500 hover:border-orange-500/50 transition-all focus:outline-none focus:ring-2 focus:ring-orange-400/70" aria-label={t('Total Penalties Collected')}>
                 <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase tracking-wider">
                   <span>{t('Total Penalties Collected')}</span>
@@ -876,6 +853,37 @@ export const DashboardPage: React.FC = () => {
                   <span>{dashboard?.metrics.collection.count || 0} {t('total receipts')}</span>
                   <span className="text-orange-400 font-semibold">{t('Late fee fines')}</span>
                 </div>
+              </button>
+              {/* Card 6: Total Dues */}
+              <button type="button" onClick={() => navigate('/dues')} className="glass-card w-full sm:col-span-2 p-5 sm:p-6 text-left border-l-4 border-l-amber-500 hover:border-amber-500/50 transition-all focus:outline-none focus:ring-2 focus:ring-amber-400/70" aria-label={t('View detailed dues list')}>
+                <div className="flex items-center justify-between text-gray-400 text-xs sm:text-sm font-semibold uppercase tracking-wider">
+                  <span>{t('Total Dues')}</span>
+                  <div className="p-2 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                    <DollarSign size={18} />
+                  </div>
+                </div>
+                <p className="summary-card-value text-white mt-3 tracking-tight">
+                  {money(dashboard?.metrics.dues.total)}
+                </p>
+                <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-2.5 border-t border-white/5 pt-3 text-xs sm:text-sm text-gray-300">
+                  <div className="rounded-lg bg-white/[0.03] px-3 py-2 border border-white/5">
+                    <span className="text-gray-400 block text-xs">{t('Principal')}</span>
+                    <b className="text-blue-300 font-bold">{money(dashboard?.metrics.dues.principal)}</b>
+                  </div>
+                  <div className="rounded-lg bg-white/[0.03] px-3 py-2 border border-white/5">
+                    <span className="text-gray-400 block text-xs">{t('Penalty')}</span>
+                    <b className="text-rose-300 font-bold">{money(dashboard?.metrics.dues.penalty)}</b>
+                  </div>
+                  <div className="rounded-lg bg-white/[0.03] px-3 py-2 border border-white/5">
+                    <span className="text-gray-400 block text-xs">{t('Cash-out')}</span>
+                    <b className="text-amber-300 font-bold">{money(dashboard?.metrics.dues.cashout)}</b>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-gray-400 mt-3">
+                  <span>{dashboard?.metrics.dues.count || 0} {t('outstanding ledger months')}</span>
+                  <span className="text-amber-400 font-semibold">{dashboard?.metrics.dues.cashoutMemberCount || 0} {t('cash-out cases')}</span>
+                </div>
+                <MetricDelta metric={dashboard?.comparisons.dues} label="vs prior month" inverse />
               </button>
             </div>
 
