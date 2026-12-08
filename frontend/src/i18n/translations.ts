@@ -1577,6 +1577,7 @@ export const bangla: Record<string, string> = {
   'e.g. Society primary branch account': 'যেমন: সমিতির প্রধান শাখা হিসাব',
   'Recent system activity. Scroll to load older records.': 'সাম্প্রতিক সিস্টেম কার্যক্রম। পূর্বের রেকর্ড দেখতে নিচে স্ক্রোল করুন।',
   'Line chart of monthly collections, expenses, and outstanding dues': 'মাসিক আদায়, খরচ ও বকেয়ার রেখাচিত্র (লাইন চার্ট)',
+  'month': 'মাস',
   'Generate Draft Batch': 'খসড়া ব্যাচ তৈরি করুন',
   'Distributable Pool': 'বণ্টনযোগ্য তহবিল পুল',
   '100% Reconciled': '১০০% হিসাব সমন্বিত',

@@ -394,8 +394,8 @@ export const SettingsPage: React.FC = () => {
   const { user, canAccess, refreshPermissions } = useAuth();
   const isAdmin = canAccess("SETTINGS", "view");
   const isSuperAdmin = user?.role === "SUPER_ADMIN";
-  const canManageMemberTransparency =
-    user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
+  const isAdminUser = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
+  const canManageMemberTransparency = isAdminUser;
   const [setting, setSetting] = useState<ShareSetting>({
     value: 500,
     description: "",
@@ -513,16 +513,20 @@ export const SettingsPage: React.FC = () => {
         isAdminUser
           ? apiRequest<StaffCandidate[]>("/auth/staff/candidates").catch(() => ({ data: [] as StaffCandidate[] }))
           : Promise.resolve({ data: [] as StaffCandidate[] }),
-        apiRequest<CustodyAccountOption[]>("/custody/accounts").catch(() => ({
-          data: [],
-        })),
+        isAdminUser
+          ? apiRequest<CustodyAccountOption[]>("/custody/accounts").catch(() => ({
+              data: [] as CustodyAccountOption[],
+            }))
+          : Promise.resolve({ data: [] as CustodyAccountOption[] }),
         isAdminUser
           ? apiRequest<RoleModulePermissions[]>("/settings/permissions").catch(() => ({ data: [] as RoleModulePermissions[] }))
           : Promise.resolve({ data: [] as RoleModulePermissions[] }),
         apiRequest<MemberTransparency>("/settings/member-transparency"),
-        apiRequest<Array<{ _id: string; memberId: string; name: string; phone?: string; email?: string }>>("/payments/collection-members").catch(
-          () => ({ data: [] }),
-        ),
+        isAdminUser
+          ? apiRequest<Array<{ _id: string; memberId: string; name: string; phone?: string; email?: string }>>("/payments/collection-members").catch(
+              () => ({ data: [] }),
+            )
+          : Promise.resolve({ data: [] }),
         apiRequest<{ enabled: boolean }>("/settings/migration-module-visibility").catch(
           () => ({ data: { enabled: true } }),
         ),
@@ -939,20 +943,17 @@ export const SettingsPage: React.FC = () => {
         subtitle={t("Set the live financial rules used across NS Foundation.")}
         accentColor="blue"
         actions={
-          <span className="badge badge-active">
-            <ShieldCheck size={13} /> {t("Admin only")}
-          </span>
+          isAdminUser ? (
+            <span className="badge badge-active">
+              <ShieldCheck size={13} /> {t("Admin only")}
+            </span>
+          ) : (
+            <span className="badge badge-role">
+              <Eye size={13} /> {t("View Only")}
+            </span>
+          )
         }
       />
-
-      {user?.role !== "ADMIN" && user?.role !== "SUPER_ADMIN" && (
-        <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-200 flex items-start gap-2.5">
-          <Lock size={17} className="shrink-0 mt-0.5 text-amber-400" />
-          <span>
-            {t("Administrative configuration and staff access sections in this module are restricted to Super Admin and Admin accounts.")}
-          </span>
-        </div>
-      )}
 
       {error && (
         <div className="rounded-xl border border-rose-500/35 bg-rose-500/10 px-4 py-3 text-sm text-rose-200 flex gap-2">
@@ -981,38 +982,47 @@ export const SettingsPage: React.FC = () => {
             </p>
           </div>
         </div>
-        <form
-          onSubmit={saveShareAmount}
-          className="mt-5 grid grid-cols-1 sm:grid-cols-[minmax(0,260px)_1fr_auto] gap-3 sm:items-end"
-        >
-          <div className="form-group mb-0">
-            <label className="form-label">{t("Amount per share (BDT)")}</label>
-            <input
-              className="form-input"
-              type="number"
-              min="1"
-              max="1000000"
-              step="1"
-              required
-              value={shareAmount}
-              onChange={(e) => setShareAmount(e.target.value)}
-            />
-          </div>
-          <div className="rounded-xl bg-slate-900/65 border border-white/10 px-4 py-3 text-sm">
-            <span className="text-gray-400">{t("Preview:")}</span>
-            <strong className="text-emerald-300 ml-2">
-              1 share = {money.format(Number(shareAmount) || 0)} / month
+        {isAdminUser ? (
+          <form
+            onSubmit={saveShareAmount}
+            className="mt-5 grid grid-cols-1 sm:grid-cols-[minmax(0,260px)_1fr_auto] gap-3 sm:items-end"
+          >
+            <div className="form-group mb-0">
+              <label className="form-label">{t("Amount per share (BDT)")}</label>
+              <input
+                className="form-input"
+                type="number"
+                min="1"
+                max="1000000"
+                step="1"
+                required
+                value={shareAmount}
+                onChange={(e) => setShareAmount(e.target.value)}
+              />
+            </div>
+            <div className="rounded-xl bg-slate-900/65 border border-white/10 px-4 py-3 text-sm">
+              <span className="text-gray-400">{t("Preview:")}</span>
+              <strong className="text-emerald-300 ml-2">
+                1 {t("share")} = {money.format(Number(shareAmount) || 0)} / {t("month")}
+              </strong>
+            </div>
+            <button
+              className="btn btn-primary min-h-11"
+              disabled={saving || loading}
+              type="submit"
+            >
+              <Save size={16} />
+              {saving ? t("Saving...") : t("Save amount")}
+            </button>
+          </form>
+        ) : (
+          <div className="mt-4 rounded-xl bg-slate-900/65 border border-white/10 px-4 py-3 text-sm inline-flex flex-wrap items-center gap-2">
+            <span className="text-gray-400">{t("Amount per share (BDT)")}:</span>
+            <strong className="text-emerald-300">
+              1 {t("share")} = {money.format(Number(shareAmount) || 0)} / {t("month")}
             </strong>
           </div>
-          <button
-            className="btn btn-primary min-h-11"
-            disabled={saving || loading}
-            type="submit"
-          >
-            <Save size={16} />
-            {saving ? t("Saving...") : t("Save amount")}
-          </button>
-        </form>
+        )}
         <p className="text-xs text-gray-500 mt-3">
           {t(
             "Recorded ledger entries remain unchanged; this live rule is used by new member and payment calculations.",
@@ -1024,6 +1034,7 @@ export const SettingsPage: React.FC = () => {
       </section>
 
       {/* Dynamic Module RBAC Permissions Section */}
+      {isAdminUser && (
       <section className="glass-card p-5 sm:p-6 border-l-4 border-l-indigo-500">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-start gap-3">
@@ -1256,7 +1267,9 @@ export const SettingsPage: React.FC = () => {
               )}
         </p>
       </section>
+      )}
 
+      {isAdminUser && (
       <section className="glass-card p-5 sm:p-6 border-l-4 border-l-emerald-500">
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
           <div>
@@ -1348,34 +1361,43 @@ export const SettingsPage: React.FC = () => {
           </p>
         )}
       </section>
+      )}
 
       <section className="glass-card p-5 sm:p-6">
         <h2 className="font-bold text-white">{t("Final Disbursement Window")}</h2>
         <p className="text-sm text-gray-400 mt-1">
           {t("Final payouts always start from 2024 and use the January 2025 final share position. Extend this end year only after member consensus.")}
         </p>
-        <form
-          onSubmit={saveEndYear}
-          className="flex flex-col sm:flex-row gap-3 sm:items-end mt-4"
-        >
-          <div className="form-group mb-0 max-w-xs">
-            <label className="form-label">{t("Approved operational end year")}</label>
-            <input
-              className="form-input"
-              type="number"
-              min="2028"
-              max="2100"
-              value={operationalEndYear}
-              onChange={(e) => setOperationalEndYear(e.target.value)}
-            />
+        {isAdminUser ? (
+          <form
+            onSubmit={saveEndYear}
+            className="flex flex-col sm:flex-row gap-3 sm:items-end mt-4"
+          >
+            <div className="form-group mb-0 max-w-xs">
+              <label className="form-label">{t("Approved operational end year")}</label>
+              <input
+                className="form-input"
+                type="number"
+                min="2028"
+                max="2100"
+                value={operationalEndYear}
+                onChange={(e) => setOperationalEndYear(e.target.value)}
+              />
+            </div>
+            <button className="btn btn-primary" disabled={saving}>
+              {saving ? t("Saving...") : t("Save end year")}
+            </button>
+          </form>
+        ) : (
+          <div className="mt-4 rounded-xl bg-slate-900/65 border border-white/10 px-4 py-3 text-sm inline-flex items-center gap-2">
+            <span className="text-gray-400">{t("Approved operational end year")}:</span>
+            <strong className="text-blue-300 font-mono">{operationalEndYear}</strong>
           </div>
-          <button className="btn btn-primary" disabled={saving}>
-            {saving ? t("Saving...") : t("Save end year")}
-          </button>
-        </form>
+        )}
       </section>
 
       {/* Production Historical Migration Module Visibility & Decommissioning */}
+      {isAdminUser && (
       <section className="glass-card p-5 sm:p-6 border border-emerald-500/25">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
@@ -1422,7 +1444,9 @@ export const SettingsPage: React.FC = () => {
           </div>
         </div>
       </section>
+      )}
 
+      {isAdminUser && (
       <section className="glass-card p-5 sm:p-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
@@ -1578,6 +1602,7 @@ export const SettingsPage: React.FC = () => {
           </div>
         )}
       </section>
+      )}
 
       <section className="glass-card p-5 sm:p-6">
         <div>
@@ -1615,12 +1640,14 @@ export const SettingsPage: React.FC = () => {
                     )}
                   </p>
                 </div>
-                <button
-                  className="btn btn-secondary btn-sm"
-                  onClick={() => setEditingGateway({ ...rate })}
-                >
-                  {t("Edit")}
-                </button>
+                {isAdminUser && (
+                  <button
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => setEditingGateway({ ...rate })}
+                  >
+                    {t("Edit")}
+                  </button>
+                )}
               </div>
               <p className="text-xs leading-relaxed text-gray-400 mt-4 border-t border-white/5 pt-3">
                 {t(rate.description || "No description provided.")}
@@ -1643,23 +1670,25 @@ export const SettingsPage: React.FC = () => {
               {t("Set the late-payment rate and grace deadline by effective month.")}
             </p>
           </div>
-          <button
-            onClick={() => {
-              setRuleForm({
-                effectiveFrom: "",
-                effectiveTo: "",
-                ratePerShare: "40",
-                graceDayOfMonth: "15",
-                description: "",
-              });
-              setEditingRuleId(null);
-              setShowRule(true);
-            }}
-            className="btn btn-secondary self-start sm:self-auto"
-          >
-            <Plus size={16} />
-            {t("Add penalty rule")}
-          </button>
+          {isAdminUser && (
+            <button
+              onClick={() => {
+                setRuleForm({
+                  effectiveFrom: "",
+                  effectiveTo: "",
+                  ratePerShare: "40",
+                  graceDayOfMonth: "15",
+                  description: "",
+                });
+                setEditingRuleId(null);
+                setShowRule(true);
+              }}
+              className="btn btn-secondary self-start sm:self-auto"
+            >
+              <Plus size={16} />
+              {t("Add penalty rule")}
+            </button>
+          )}
         </div>
         <div className="table-container mt-5">
           <table className="data-table min-w-[720px]">
@@ -1714,40 +1743,44 @@ export const SettingsPage: React.FC = () => {
                         >
                           <Eye size={15} />
                         </button>
-                        <button
-                          type="button"
-                          className="btn btn-secondary btn-sm p-1.5"
-                          title={t("Edit")}
-                          aria-label={t("Edit")}
-                          onClick={() => {
-                            setRuleForm({
-                              effectiveFrom: rule.effectiveFrom,
-                              effectiveTo: rule.effectiveTo || "",
-                              ratePerShare: String(rule.ratePerShare),
-                              graceDayOfMonth: String(rule.graceDayOfMonth),
-                              description: rule.description || "",
-                            });
-                            setEditingRuleId(rule._id);
-                            setShowRule(true);
-                          }}
-                        >
-                          <Pencil size={15} />
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn-danger btn-sm p-1.5"
-                          title={t("Delete")}
-                          aria-label={t("Delete")}
-                          onClick={() =>
-                            setDeletePolicy({
-                              type: "rule",
-                              id: rule._id,
-                              label: `${rule.effectiveFrom} (${money.format(rule.ratePerShare)}/share)`,
-                            })
-                          }
-                        >
-                          <Trash2 size={15} />
-                        </button>
+                        {isAdminUser && (
+                          <>
+                            <button
+                              type="button"
+                              className="btn btn-secondary btn-sm p-1.5"
+                              title={t("Edit")}
+                              aria-label={t("Edit")}
+                              onClick={() => {
+                                setRuleForm({
+                                  effectiveFrom: rule.effectiveFrom,
+                                  effectiveTo: rule.effectiveTo || "",
+                                  ratePerShare: String(rule.ratePerShare),
+                                  graceDayOfMonth: String(rule.graceDayOfMonth),
+                                  description: rule.description || "",
+                                });
+                                setEditingRuleId(rule._id);
+                                setShowRule(true);
+                              }}
+                            >
+                              <Pencil size={15} />
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-danger btn-sm p-1.5"
+                              title={t("Delete")}
+                              aria-label={t("Delete")}
+                              onClick={() =>
+                                setDeletePolicy({
+                                  type: "rule",
+                                  id: rule._id,
+                                  label: `${rule.effectiveFrom} (${money.format(rule.ratePerShare)}/share)`,
+                                })
+                              }
+                            >
+                              <Trash2 size={15} />
+                            </button>
+                          </>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -1772,17 +1805,19 @@ export const SettingsPage: React.FC = () => {
               {t("Document organization-wide months in which penalties are waived.")}
             </p>
           </div>
-          <button
-            onClick={() => {
-              setWaiverForm({ month: "", reason: "" });
-              setEditingWaiverId(null);
-              setShowWaiver(true);
-            }}
-            className="btn btn-secondary self-start sm:self-auto"
-          >
-            <Plus size={16} />
-            {t("Grant waiver")}
-          </button>
+          {isAdminUser && (
+            <button
+              onClick={() => {
+                setWaiverForm({ month: "", reason: "" });
+                setEditingWaiverId(null);
+                setShowWaiver(true);
+              }}
+              className="btn btn-secondary self-start sm:self-auto"
+            >
+              <Plus size={16} />
+              {t("Grant waiver")}
+            </button>
+          )}
         </div>
         <div className="table-container mt-5">
           <table className="data-table min-w-[620px]">
@@ -1834,38 +1869,42 @@ export const SettingsPage: React.FC = () => {
                         >
                           <Eye size={15} />
                         </button>
-                        <button
-                          type="button"
-                          className="btn btn-secondary btn-sm p-1.5"
-                          title={t("Edit")}
-                          aria-label={t("Edit")}
-                          onClick={() => {
-                            setWaiverForm({
-                              month: waiver.month,
-                              reason: waiver.reason,
-                            });
-                            setEditingWaiverId(waiver._id);
-                            setShowRule(false);
-                            setShowWaiver(true);
-                          }}
-                        >
-                          <Pencil size={15} />
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn-danger btn-sm p-1.5"
-                          title={t("Delete")}
-                          aria-label={t("Delete")}
-                          onClick={() =>
-                            setDeletePolicy({
-                              type: "waiver",
-                              id: waiver._id,
-                              label: waiver.month,
-                            })
-                          }
-                        >
-                          <Trash2 size={15} />
-                        </button>
+                        {isAdminUser && (
+                          <>
+                            <button
+                              type="button"
+                              className="btn btn-secondary btn-sm p-1.5"
+                              title={t("Edit")}
+                              aria-label={t("Edit")}
+                              onClick={() => {
+                                setWaiverForm({
+                                  month: waiver.month,
+                                  reason: waiver.reason,
+                                });
+                                setEditingWaiverId(waiver._id);
+                                setShowRule(false);
+                                setShowWaiver(true);
+                              }}
+                            >
+                              <Pencil size={15} />
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-danger btn-sm p-1.5"
+                              title={t("Delete")}
+                              aria-label={t("Delete")}
+                              onClick={() =>
+                                setDeletePolicy({
+                                  type: "waiver",
+                                  id: waiver._id,
+                                  label: waiver.month,
+                                })
+                              }
+                            >
+                              <Trash2 size={15} />
+                            </button>
+                          </>
+                        )}
                       </div>
                     </td>
                   </tr>

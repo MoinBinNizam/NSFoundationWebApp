@@ -454,6 +454,9 @@ textarea:focus-visible {
   .badge {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
+    text-align: center;
+    line-height: 1.25;
     gap: 5px;
     font-size: 0.75rem;
     font-weight: 700;
@@ -461,6 +464,15 @@ textarea:focus-visible {
     border-radius: 9999px;
     text-transform: uppercase;
     letter-spacing: 0.05em;
+  }
+
+  /* Ensure all pill badges across modules center-align text inside their pill background */
+  span.rounded-full[class*="px-"] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    line-height: 1.25;
   }
 
   .badge-active {

@@ -161,9 +161,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     // Default fallbacks
     if (user.role === 'ADMIN') return true;
     if (user.role === 'ACCOUNTANT') {
-      return ['PAYMENTS', 'CUSTODY', 'MEMBERS', 'EXPENSES', 'REPORTS'].includes(moduleKey);
+      return ['PAYMENTS', 'CUSTODY', 'MEMBERS', 'EXPENSES', 'REPORTS'].includes(moduleKey) || (moduleKey === 'SETTINGS' && action === 'view');
     }
-    return moduleKey === 'MEMBERS' && action === 'view';
+    return (moduleKey === 'MEMBERS' || moduleKey === 'SETTINGS') && action === 'view';
   }, [user, permissions]);
 
   const updateUser = useCallback((data: Partial<UserProfile>) => {

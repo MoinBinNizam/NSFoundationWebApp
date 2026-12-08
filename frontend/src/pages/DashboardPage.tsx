@@ -515,9 +515,9 @@ export const DashboardPage: React.FC = () => {
                     <Building2 size={17} />
                   </div>
                   <div>
-                    <h2 className="text-sm font-extrabold text-white tracking-wider uppercase flex items-center gap-2">
+                    <h2 className="text-sm font-extrabold text-white tracking-wider uppercase flex flex-wrap items-center gap-2">
                       <span>{t('NS Foundation Executive Command Center')}</span>
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                      <span className="inline-flex items-center justify-center text-center leading-tight text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
                         {t('System Operational')}
                       </span>
                     </h2>
@@ -913,9 +913,9 @@ export const DashboardPage: React.FC = () => {
                         <AlertTriangle size={16} />
                       </div>
                       <div>
-                        <h2 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
+                        <h2 className="text-sm font-bold text-white uppercase tracking-wider flex flex-wrap items-center gap-2">
                           <span>{t('Top Overdue Members')}</span>
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                          <span className="inline-flex items-center justify-center text-center leading-tight text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
                             {dashboard?.alerts.overdueMembers || 0} {t('members')}
                           </span>
                         </h2>
@@ -995,9 +995,9 @@ export const DashboardPage: React.FC = () => {
                         <TrendingUp size={16} />
                       </div>
                       <div>
-                        <h2 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
+                        <h2 className="text-sm font-bold text-white uppercase tracking-wider flex flex-wrap items-center gap-2">
                           <span>{t('Active Investment Projects Tracker')}</span>
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
+                          <span className="inline-flex items-center justify-center text-center leading-tight text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
                             {dashboard?.activeProjectsDetailed?.length || dashboard?.metrics.investments?.activeProjectsCount || 0} {t('Projects')}
                           </span>
                         </h2>

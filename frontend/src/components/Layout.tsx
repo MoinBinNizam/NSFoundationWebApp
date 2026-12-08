@@ -97,7 +97,14 @@ export const Layout: React.FC = () => {
     ...(canAccess('PROJECT_WALLETS', 'view') ? [{ label: 'Project Wallets', path: '/reinvestments', icon: Repeat2 }] : []),
     ...(canAccess('EXPENSES', 'view') ? [{ label: 'Expenses', path: '/expenses', icon: Receipt }] : []),
     { label: 'Language & Appearance', path: '/preferences', icon: Languages, badge: 'Settings' },
-    ...(user?.role !== 'MEMBER' && canAccess('SETTINGS', 'view') ? [{ label: 'Settings', path: '/settings', icon: Settings2, badge: 'Admin' }] : []),
+    ...(canAccess('SETTINGS', 'view')
+      ? [{
+          label: 'Settings',
+          path: '/settings',
+          icon: Settings2,
+          ...(user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN' ? { badge: 'Admin' } : {}),
+        }]
+      : []),
     ...(user?.role !== 'MEMBER' && canAccess('GOVERNANCE', 'view') ? [{ label: 'Annual Governance', path: '/governance', icon: Scale, badge: 'Admin' }] : []),
     ...(user?.role !== 'MEMBER' && canAccess('AUDIT', 'view') ? [{ label: 'Audit & Security', path: '/audit', icon: Shield, badge: 'Admin' }] : []),
     ...(user?.role !== 'MEMBER' && canAccess('MIGRATIONS', 'view') ? [{ label: 'Historical Migration', path: '/migrations', icon: Database, badge: 'Admin' }] : []),

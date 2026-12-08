@@ -70,7 +70,7 @@ export const App: React.FC = () => {
                 <Route path="reinvestments" element={<ProtectedRoute moduleKey="PROJECT_WALLETS"><ReinvestmentsPage /></ProtectedRoute>} />
                 <Route path="expenses" element={<ProtectedRoute moduleKey="EXPENSES"><ExpensesPage /></ProtectedRoute>} />
                 <Route path="distribution" element={<ProtectedRoute moduleKey="DISTRIBUTION"><DistributionPage /></ProtectedRoute>} />
-                <Route path="settings" element={<ProtectedRoute moduleKey="SETTINGS" blockMember><SettingsPage /></ProtectedRoute>} />
+                <Route path="settings" element={<ProtectedRoute moduleKey="SETTINGS"><SettingsPage /></ProtectedRoute>} />
                 <Route path="preferences" element={<PreferencesPage />} />
                 <Route path="migrations" element={<ProtectedRoute moduleKey="MIGRATIONS" blockMember><MigrationPage /></ProtectedRoute>} />
                 <Route path="governance" element={<ProtectedRoute moduleKey="GOVERNANCE" blockMember><GovernancePage /></ProtectedRoute>} />

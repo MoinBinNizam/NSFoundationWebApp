@@ -280,7 +280,7 @@ export const DEFAULT_DESIGNATION_PERMISSIONS: Record<string, Record<string, { ca
     INVESTMENTS: { canView: true, canEdit: false },
     REPORTS: { canView: true, canEdit: false },
     GOVERNANCE: { canView: false, canEdit: false },
-    SETTINGS: { canView: false, canEdit: false },
+    SETTINGS: { canView: true, canEdit: false },
   },
   [MemberDesignation.ASSISTANT_ACCOUNTANT]: {
     DASHBOARD: { canView: true, canEdit: false },
@@ -293,7 +293,7 @@ export const DEFAULT_DESIGNATION_PERMISSIONS: Record<string, Record<string, { ca
     INVESTMENTS: { canView: true, canEdit: false },
     REPORTS: { canView: true, canEdit: false },
     GOVERNANCE: { canView: false, canEdit: false },
-    SETTINGS: { canView: false, canEdit: false },
+    SETTINGS: { canView: true, canEdit: false },
   },
   [MemberDesignation.GENERAL_SECRETARY]: {
     MEMBERS: { canView: true, canEdit: true },
@@ -348,7 +348,7 @@ export const DEFAULT_DESIGNATION_PERMISSIONS: Record<string, Record<string, { ca
     INVESTMENTS: { canView: false, canEdit: false },
     REPORTS: { canView: false, canEdit: false },
     GOVERNANCE: { canView: false, canEdit: false },
-    SETTINGS: { canView: false, canEdit: false },
+    SETTINGS: { canView: true, canEdit: false },
   },
   [UserRole.INVESTMENT_MANAGER]: {
     DASHBOARD: { canView: true, canEdit: false },
@@ -568,7 +568,7 @@ export async function getUserEffectivePermissions(user: HydratedDocument<IUser>)
       INVESTMENTS: { canView: role !== UserRole.MEMBER, canEdit: role === UserRole.ADMIN },
       REPORTS: { canView: role !== UserRole.MEMBER, canEdit: role === UserRole.ADMIN },
       GOVERNANCE: { canView: role !== UserRole.MEMBER, canEdit: role === UserRole.ADMIN },
-      SETTINGS: { canView: role === UserRole.ADMIN, canEdit: role === UserRole.ADMIN },
+      SETTINGS: { canView: true, canEdit: role === UserRole.ADMIN },
     });
 
   const resolvedModules: Record<string, { canView: boolean; canEdit: boolean }> = {};
