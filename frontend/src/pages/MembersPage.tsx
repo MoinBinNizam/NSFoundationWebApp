@@ -260,6 +260,7 @@ export const MembersPage: React.FC = () => {
   const [submittingBoard, setSubmittingBoard] = useState<boolean>(false);
   const [boardNotice, setBoardNotice] = useState<string | null>(null);
   const [boardError, setBoardError] = useState<string | null>(null);
+  const [alertDialog, setAlertDialog] = useState<string | null>(null);
 
   // Form states for Add / Edit board member
   const [boardFormMemberId, setBoardFormMemberId] = useState('');
@@ -535,7 +536,7 @@ export const MembersPage: React.FC = () => {
       setTimeout(() => setBoardNotice(null), 4000);
       await Promise.all([fetchData(), refreshGoverningBody()]);
     } catch (err: any) {
-      alert(err?.message || 'Failed to add board member');
+      setAlertDialog(err?.message || 'Failed to add board member');
     } finally {
       setSubmittingBoard(false);
     }
@@ -579,7 +580,7 @@ export const MembersPage: React.FC = () => {
       setTimeout(() => setBoardNotice(null), 4000);
       await Promise.all([fetchData(), refreshGoverningBody()]);
     } catch (err: any) {
-      alert(err?.message || 'Failed to update board member');
+      setAlertDialog(err?.message || 'Failed to update board member');
     } finally {
       setSubmittingBoard(false);
     }
@@ -597,7 +598,7 @@ export const MembersPage: React.FC = () => {
       setTimeout(() => setBoardNotice(null), 4000);
       await Promise.all([fetchData(), refreshGoverningBody()]);
     } catch (err: any) {
-      alert(err?.message || 'Failed to delete executive role');
+      setAlertDialog(err?.message || 'Failed to delete executive role');
     } finally {
       setSubmittingBoard(false);
     }
@@ -873,7 +874,7 @@ export const MembersPage: React.FC = () => {
   const handleUploadReceiptSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!uploadingExit || !uploadFile) {
-      return alert(t('Please select a receipt document file (PDF, PNG, JPG).'));
+      return setAlertDialog(t('Please select a receipt document file (PDF, PNG, JPG).'));
     }
     setUploadSubmitting(true);
 
@@ -912,7 +913,7 @@ export const MembersPage: React.FC = () => {
       setUploadFile(null);
       await fetchData();
     } catch (err) {
-      alert((err as Error).message);
+      setAlertDialog((err as Error).message);
     } finally {
       setUploadSubmitting(false);
     }
@@ -932,7 +933,7 @@ export const MembersPage: React.FC = () => {
       setSettlingExit(null);
       await fetchData();
     } catch (err) {
-      alert((err as Error).message);
+      setAlertDialog((err as Error).message);
     } finally {
       setSettleSubmitting(false);
     }
@@ -1082,7 +1083,7 @@ export const MembersPage: React.FC = () => {
       setEditReceiptFile(null);
       await fetchData();
     } catch (err) {
-      alert((err as Error).message);
+      setAlertDialog((err as Error).message);
     } finally {
       setEditSaving(false);
     }
@@ -1099,7 +1100,7 @@ export const MembersPage: React.FC = () => {
       setDeletingExit(null);
       await fetchData();
     } catch (err) {
-      alert((err as Error).message);
+      setAlertDialog((err as Error).message);
     } finally {
       setDeleteSaving(false);
     }
@@ -1420,7 +1421,7 @@ export const MembersPage: React.FC = () => {
       setShowDeleteModal(false);
       fetchData();
     } catch (err: unknown) {
-      alert((err as Error).message);
+      setAlertDialog((err as Error).message);
     } finally {
       setSubmitting(false);
     }
@@ -4366,6 +4367,26 @@ export const MembersPage: React.FC = () => {
                   </>
                 )}
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {alertDialog && (
+        <div className="modal-overlay">
+          <div className="modal-content max-w-md">
+            <div className="p-5 border-b border-white/10 flex items-center justify-between">
+              <h3 className="font-bold text-white">{t('Notice')}</h3>
+              <button type="button" onClick={() => setAlertDialog(null)} className="text-gray-400 hover:text-white p-1">
+                <X size={18} />
+              </button>
+            </div>
+            <div className="p-5 space-y-4">
+              <p className="text-sm text-gray-300 leading-relaxed">{alertDialog}</p>
+              <div className="flex justify-end">
+                <button type="button" onClick={() => setAlertDialog(null)} className="btn btn-primary btn-sm">
+                  {t('OK')}
+                </button>
+              </div>
             </div>
           </div>
         </div>

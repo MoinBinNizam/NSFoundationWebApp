@@ -49,17 +49,62 @@ export class CustodyService {
   }
 
   /**
+   * Batch-computes derived balances for multiple custody accounts in a single aggregation query.
+   */
+  static async getDerivedBalancesMap(
+    accountIds: mongoose.Types.ObjectId[]
+  ): Promise<Map<string, { currentBalance: number; totalInflow: number; totalOutflow: number }>> {
+    const result = new Map<string, { currentBalance: number; totalInflow: number; totalOutflow: number }>();
+    if (!accountIds.length) return result;
+
+    const grouped = await CustodyMovement.aggregate([
+      { $match: { custodyAccountId: { $in: accountIds } } },
+      {
+        $group: {
+          _id: { accountId: '$custodyAccountId', type: '$movementType' },
+          total: { $sum: '$amount' },
+        },
+      },
+    ]);
+
+    const totals = new Map<string, { inAmt: number; outAmt: number }>();
+    for (const row of grouped) {
+      const idStr = String(row._id.accountId);
+      const entry = totals.get(idStr) || { inAmt: 0, outAmt: 0 };
+      if (row._id.type === MovementType.IN) entry.inAmt += Number(row.total || 0);
+      else if (row._id.type === MovementType.OUT) entry.outAmt += Number(row.total || 0);
+      totals.set(idStr, entry);
+    }
+
+    for (const accId of accountIds) {
+      const idStr = String(accId);
+      const entry = totals.get(idStr) || { inAmt: 0, outAmt: 0 };
+      result.set(idStr, {
+        currentBalance: Number((entry.inAmt - entry.outAmt).toFixed(2)),
+        totalInflow: Number(entry.inAmt.toFixed(2)),
+        totalOutflow: Number(entry.outAmt.toFixed(2)),
+      });
+    }
+    return result;
+  }
+
+  /**
    * List all custody accounts with real-time derived balances
    */
   static async getCustodyAccounts(filters?: {
     holderId?: string;
+    holderIds?: string[];
     accountType?: string;
     channel?: string;
     isActive?: boolean;
   }) {
     const matchQuery: Record<string, unknown> = {};
 
-    if (filters?.holderId) {
+    if (filters?.holderIds && filters.holderIds.length > 0) {
+      matchQuery.holderId = {
+        $in: filters.holderIds.filter((id) => mongoose.Types.ObjectId.isValid(id)).map((id) => new mongoose.Types.ObjectId(id)),
+      };
+    } else if (filters?.holderId && mongoose.Types.ObjectId.isValid(filters.holderId)) {
       matchQuery.holderId = new mongoose.Types.ObjectId(filters.holderId);
     }
     if (filters?.accountType) {
@@ -74,29 +119,29 @@ export class CustodyService {
 
     const accounts = await CustodyAccount.find(matchQuery)
       .populate('holderId', 'name email accountantType phone')
-      .sort({ name: 1 });
+      .sort({ name: 1 })
+      .lean();
 
-    // Attach derived balance calculations to each account
-    const accountsWithBalances = await Promise.all(
-      accounts.map(async (acc) => {
-        const { currentBalance, totalInflow, totalOutflow } = await this.getDerivedAccountBalance(acc._id);
-        return {
-          ...acc.toObject(),
-          derivedBalance: currentBalance,
-          totalInflow,
-          totalOutflow,
-        };
-      })
-    );
+    const balancesMap = await this.getDerivedBalancesMap(accounts.map((a) => a._id as mongoose.Types.ObjectId));
 
-    return accountsWithBalances;
+    return accounts.map((acc) => {
+      const bal = balancesMap.get(String(acc._id)) || { currentBalance: 0, totalInflow: 0, totalOutflow: 0 };
+      return {
+        ...acc,
+        derivedBalance: bal.currentBalance,
+        totalInflow: bal.totalInflow,
+        totalOutflow: bal.totalOutflow,
+      };
+    });
   }
 
   /**
    * Custody Summary Metrics for society-wide or accountant-scoped reporting
    */
-  static async getCustodySummary(holderId?: string) {
-    const accounts = await this.getCustodyAccounts({ isActive: true, holderId });
+  static async getCustodySummary(holderIdOrIds?: string | string[]) {
+    const holderIds = Array.isArray(holderIdOrIds) ? holderIdOrIds : undefined;
+    const holderId = typeof holderIdOrIds === 'string' ? holderIdOrIds : undefined;
+    const accounts = await this.getCustodyAccounts({ isActive: true, holderId, holderIds });
 
     let totalLiquidFunds = 0;
     let totalMoinCustody = 0;
@@ -148,6 +193,7 @@ export class CustodyService {
     limit?: number;
     accountId?: string;
     holderId?: string;
+    holderIds?: string[];
     movementType?: string;
     sourceType?: string;
     startDate?: string;
@@ -159,8 +205,12 @@ export class CustodyService {
 
     const filter: Record<string, unknown> = {};
 
-    if (query.holderId) {
-      const ownedAccounts = await CustodyAccount.find({ holderId: query.holderId }).select('_id').lean();
+    if ((query.holderIds && query.holderIds.length > 0) || query.holderId) {
+      const holderFilter =
+        query.holderIds && query.holderIds.length > 0
+          ? { $in: query.holderIds }
+          : query.holderId;
+      const ownedAccounts = await CustodyAccount.find({ holderId: holderFilter }).select('_id').lean();
       const ownedIds = ownedAccounts.map((a) => a._id);
       if (query.accountId) {
         const requestedId = String(query.accountId);
@@ -389,6 +439,7 @@ export class CustodyService {
     limit?: number;
     search?: string;
     holderId?: string;
+    holderIds?: string[];
   }) {
     const page = Math.max(1, Number(query.page) || 1);
     const limit = Math.max(1, Math.min(100, Number(query.limit) || 15));
@@ -396,8 +447,12 @@ export class CustodyService {
 
     const filter: Record<string, unknown> = {};
 
-    if (query.holderId) {
-      const ownedAccounts = await CustodyAccount.find({ holderId: query.holderId }).select('_id').lean();
+    if ((query.holderIds && query.holderIds.length > 0) || query.holderId) {
+      const holderFilter =
+        query.holderIds && query.holderIds.length > 0
+          ? { $in: query.holderIds }
+          : query.holderId;
+      const ownedAccounts = await CustodyAccount.find({ holderId: holderFilter }).select('_id').lean();
       const ownedIds = ownedAccounts.map((a) => a._id);
       filter.$and = [
         {

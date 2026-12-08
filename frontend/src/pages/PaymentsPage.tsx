@@ -763,7 +763,7 @@ export const PaymentsPage: React.FC = () => {
       });
     } catch (err: unknown) {
       console.error('Failed to download report image:', err);
-      alert('Failed to generate report image: ' + ((err as Error)?.message || 'Unknown error'));
+      setLedgerActionError('Failed to generate report image: ' + ((err as Error)?.message || 'Unknown error'));
     } finally {
       setIsDownloadingReport(false);
     }
@@ -1142,7 +1142,7 @@ export const PaymentsPage: React.FC = () => {
       setShowAddRuleModal(false);
       fetchMetadata();
     } catch (err: unknown) {
-      alert((err as Error).message);
+      setLedgerActionError((err as Error).message);
     }
   };
 
@@ -1157,7 +1157,7 @@ export const PaymentsPage: React.FC = () => {
       setShowAddWaiverModal(false);
       fetchMetadata();
     } catch (err: unknown) {
-      alert((err as Error).message);
+      setLedgerActionError((err as Error).message);
     }
   };
 

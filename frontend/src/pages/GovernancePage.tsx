@@ -17,6 +17,7 @@ import { ModuleHeader } from '../components/ModuleHeader';
 import { useAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
 import { ModuleGuide } from '../components/ModuleGuide';
+import { formatMoney } from '../utils/formatters';
 
 type Closing = {
   _id: string;
@@ -26,9 +27,10 @@ type Closing = {
 };
 
 export const GovernancePage: React.FC = () => {
-  const { user } = useAuth();
+  const { user, canAccess } = useAuth();
   const { t, language } = usePreferences();
   const canManage = user?.role === 'SUPER_ADMIN' || user?.role === 'ADMIN';
+  const canReview = canManage || (user?.role === 'ACCOUNTANT' && canAccess('GOVERNANCE', 'edit'));
 
   const [closings, setClosings] = useState<Closing[]>([]);
 
@@ -223,11 +225,11 @@ export const GovernancePage: React.FC = () => {
                       {t(c.status)}
                     </span>
                   </td>
-                  <td>৳ {Number(c.summary?.collections || 0).toFixed(2)}</td>
-                  <td>৳ {Number(c.summary?.expenses || 0).toFixed(2)}</td>
-                  <td>৳ {Number(c.summary?.outstandingDues || 0).toFixed(2)}</td>
-                  <td className="flex gap-2">
-                    {c.status === 'DRAFT' && canManage && (
+                  <td>{formatMoney(Number(c.summary?.collections || 0))}</td>
+                  <td>{formatMoney(Number(c.summary?.expenses || 0))}</td>
+                  <td>{formatMoney(Number(c.summary?.outstandingDues || 0))}</td>
+                  <td className="flex flex-wrap items-center gap-2">
+                    {c.status === 'DRAFT' && canReview && (
                       <button className="btn btn-secondary btn-sm" onClick={() => action(c._id, 'review')}>
                         {t('Review')}
                       </button>
@@ -252,6 +254,13 @@ export const GovernancePage: React.FC = () => {
                         <Unlock size={13} />
                         <span>{t('Unlock')}</span>
                       </button>
+                    )}
+                    {!canManage && !(c.status === 'DRAFT' && canReview) && (
+                      <span className="text-xs text-gray-400">
+                        {c.status === 'LOCKED'
+                          ? t('Locked')
+                          : t('Admin approval required')}
+                      </span>
                     )}
                   </td>
                 </tr>

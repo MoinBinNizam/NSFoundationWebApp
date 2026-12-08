@@ -59,6 +59,7 @@ export const BackgroundJobsDrawer: React.FC<Props> = ({ isOpen, onClose, onActiv
   const [readiness, setReadiness] = useState<ReadinessData | null>(null);
   const [loading, setLoading] = useState(false);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
+  const [drawerError, setDrawerError] = useState<string | null>(null);
 
   const fetchJobsAndStats = useCallback(async () => {
     try {
@@ -94,13 +95,14 @@ export const BackgroundJobsDrawer: React.FC<Props> = ({ isOpen, onClose, onActiv
   const handleTrigger = async (taskType: string) => {
     try {
       setActionLoading(taskType);
+      setDrawerError(null);
       await apiRequest('/api/jobs/trigger', {
         method: 'POST',
         body: JSON.stringify({ taskType }),
       });
       await fetchJobsAndStats();
     } catch (err: any) {
-      alert(err.message || 'Failed to trigger task');
+      setDrawerError(err.message || 'Failed to trigger task');
     } finally {
       setActionLoading(null);
     }
@@ -109,10 +111,11 @@ export const BackgroundJobsDrawer: React.FC<Props> = ({ isOpen, onClose, onActiv
   const handleRetry = async (jobId: string) => {
     try {
       setActionLoading(jobId);
+      setDrawerError(null);
       await apiRequest(`/api/jobs/${jobId}/retry`, { method: 'POST' });
       await fetchJobsAndStats();
     } catch (err: any) {
-      alert(err.message || 'Failed to retry job');
+      setDrawerError(err.message || 'Failed to retry job');
     } finally {
       setActionLoading(null);
     }
@@ -121,10 +124,11 @@ export const BackgroundJobsDrawer: React.FC<Props> = ({ isOpen, onClose, onActiv
   const handleCancel = async (jobId: string) => {
     try {
       setActionLoading(jobId);
+      setDrawerError(null);
       await apiRequest(`/api/jobs/${jobId}/cancel`, { method: 'POST' });
       await fetchJobsAndStats();
     } catch (err: any) {
-      alert(err.message || 'Failed to cancel job');
+      setDrawerError(err.message || 'Failed to cancel job');
     } finally {
       setActionLoading(null);
     }
@@ -179,6 +183,14 @@ export const BackgroundJobsDrawer: React.FC<Props> = ({ isOpen, onClose, onActiv
           </div>
 
           {/* Operational Readiness Banner */}
+          {drawerError && (
+            <div className="mx-4 mt-3 alert alert-error text-xs flex items-center justify-between gap-2">
+              <span>{drawerError}</span>
+              <button type="button" onClick={() => setDrawerError(null)} className="shrink-0 hover:text-white">
+                <X size={14} />
+              </button>
+            </div>
+          )}
           {readiness && (
             <div className="px-5 py-3 bg-white/[0.02] border-b border-white/5 flex items-center justify-between text-xs">
               <div className="flex items-center gap-2">

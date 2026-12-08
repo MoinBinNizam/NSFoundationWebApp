@@ -451,7 +451,11 @@ export const MemberPortalPage: React.FC = () => {
     if (!viewingReceipt) return;
     const printWindow = window.open('', '_blank');
     if (!printWindow) {
-      alert('Please allow popups to print official payment receipts.');
+      setError(
+        isBn
+          ? 'অফিশিয়াল পেমেন্ট রসিদ প্রিন্ট করতে অনুগ্রহ করে পপআপ (Popup) অনুমতি দিন।'
+          : 'Please allow popups to print official payment receipts.'
+      );
       return;
     }
     printWindow.document.write(

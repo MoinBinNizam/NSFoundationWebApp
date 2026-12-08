@@ -486,6 +486,7 @@ export const SettingsPage: React.FC = () => {
 
   const loadSettings = useCallback(async () => {
     setLoading(true);
+    const isAdminUser = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
     try {
       const [
         shareRes,
@@ -506,14 +507,18 @@ export const SettingsPage: React.FC = () => {
         apiRequest<PenaltyWaiver[]>("/settings/penalty-waivers"),
         apiRequest<GatewayRate[]>("/settings/gateway-rates"),
         apiRequest<{ value: number }>("/settings/operational-end-year"),
-        apiRequest<StaffMember[]>("/auth/staff"),
-        apiRequest<StaffCandidate[]>("/auth/staff/candidates"),
+        isAdminUser
+          ? apiRequest<StaffMember[]>("/auth/staff").catch(() => ({ data: [] as StaffMember[] }))
+          : Promise.resolve({ data: [] as StaffMember[] }),
+        isAdminUser
+          ? apiRequest<StaffCandidate[]>("/auth/staff/candidates").catch(() => ({ data: [] as StaffCandidate[] }))
+          : Promise.resolve({ data: [] as StaffCandidate[] }),
         apiRequest<CustodyAccountOption[]>("/custody/accounts").catch(() => ({
           data: [],
         })),
-        apiRequest<RoleModulePermissions[]>("/settings/permissions").catch(
-          () => ({ data: [] }),
-        ),
+        isAdminUser
+          ? apiRequest<RoleModulePermissions[]>("/settings/permissions").catch(() => ({ data: [] as RoleModulePermissions[] }))
+          : Promise.resolve({ data: [] as RoleModulePermissions[] }),
         apiRequest<MemberTransparency>("/settings/member-transparency"),
         apiRequest<Array<{ _id: string; memberId: string; name: string; phone?: string; email?: string }>>("/payments/collection-members").catch(
           () => ({ data: [] }),
@@ -541,7 +546,7 @@ export const SettingsPage: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [user?.role]);
 
   useEffect(() => {
     loadSettings();
@@ -939,6 +944,15 @@ export const SettingsPage: React.FC = () => {
           </span>
         }
       />
+
+      {user?.role !== "ADMIN" && user?.role !== "SUPER_ADMIN" && (
+        <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-200 flex items-start gap-2.5">
+          <Lock size={17} className="shrink-0 mt-0.5 text-amber-400" />
+          <span>
+            {t("Administrative configuration and staff access sections in this module are restricted to Super Admin and Admin accounts.")}
+          </span>
+        </div>
+      )}
 
       {error && (
         <div className="rounded-xl border border-rose-500/35 bg-rose-500/10 px-4 py-3 text-sm text-rose-200 flex gap-2">

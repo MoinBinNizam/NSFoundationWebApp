@@ -13,6 +13,7 @@ import { MemberExitSettlement } from '../models/MemberExitSettlement.js';
 import { CustodyService } from './custody.service.js';
 import { InvestmentService } from './investment.service.js';
 import { IUser, UserRole, AccountantType, PaymentStatus, CustodyChannel } from '../types/models.js';
+import { getScopedAccountantHolderIds, isScopedAccountant } from '../middlewares/auth.js';
 import { createError } from '../middlewares/error.js';
 
 export type ReportType = 'collection' | 'custody' | 'investments' | 'expenses' | 'dues' | 'audit2024';
@@ -71,14 +72,26 @@ const paginate = <T>(rows: T[], query: Record<string, unknown>) => {
 export class ReportingService {
   static async getDashboard(query: Record<string, unknown>, user: IUser) {
     const latestSysMonth = await getLatestSystemMonth();
-    const scoped = !isAdmin(user); const userId = objectId(user); const paymentFilter: Record<string, unknown> = { ...dates(query, 'paymentDate') }; const expenseFilter: Record<string, unknown> = { ...dates(query, 'date') };
-    if (scoped) { paymentFilter.receiverId = userId; expenseFilter.createdBy = userId; }
-    const activityFilter = scoped ? { performedBy: userId } : {};
+    const scoped = !isAdmin(user);
+    const userId = objectId(user);
+    const scopedHolderIds = scoped && isScopedAccountant(user)
+      ? (await getScopedAccountantHolderIds(user)).map((id) => new Types.ObjectId(id))
+      : scoped
+      ? [userId]
+      : [];
+    const scopedIdSet = new Set(scopedHolderIds.map((id) => String(id)));
+    const paymentFilter: Record<string, unknown> = { ...dates(query, 'paymentDate') };
+    const expenseFilter: Record<string, unknown> = { ...dates(query, 'date') };
+    if (scoped) {
+      paymentFilter.receiverId = { $in: scopedHolderIds };
+      expenseFilter.createdBy = { $in: scopedHolderIds };
+    }
+    const activityFilter = scoped ? { performedBy: { $in: scopedHolderIds } } : {};
     const trendMonths = monthRange(query, latestSysMonth);
     const trendBounds = monthBounds(trendMonths[0] || '2024-01');
     const trendEnd = monthBounds(trendMonths[trendMonths.length - 1] || latestSysMonth).end;
-    const trendPaymentFilter = { ...(scoped ? { receiverId: userId } : {}), paymentDate: { $gte: query.startDate ? new Date(String(query.startDate)) : trendBounds.start, $lte: query.endDate ? (() => { const end = new Date(String(query.endDate)); end.setHours(23, 59, 59, 999); return end; })() : trendEnd } };
-    const trendExpenseFilter = { ...(scoped ? { createdBy: userId } : {}), date: { $gte: query.startDate ? new Date(String(query.startDate)) : trendBounds.start, $lte: query.endDate ? (() => { const end = new Date(String(query.endDate)); end.setHours(23, 59, 59, 999); return end; })() : trendEnd } };
+    const trendPaymentFilter = { ...(scoped ? { receiverId: { $in: scopedHolderIds } } : {}), paymentDate: { $gte: query.startDate ? new Date(String(query.startDate)) : trendBounds.start, $lte: query.endDate ? (() => { const end = new Date(String(query.endDate)); end.setHours(23, 59, 59, 999); return end; })() : trendEnd } };
+    const trendExpenseFilter = { ...(scoped ? { createdBy: { $in: scopedHolderIds } } : {}), date: { $gte: query.startDate ? new Date(String(query.startDate)) : trendBounds.start, $lte: query.endDate ? (() => { const end = new Date(String(query.endDate)); end.setHours(23, 59, 59, 999); return end; })() : trendEnd } };
     const selectedEnd = query.endDate ? (() => { const end = new Date(String(query.endDate)); end.setHours(23, 59, 59, 999); return end; })() : null;
     const selectedLedgerRange = { $gte: trendMonths[0] || currentMonth(), $lte: trendMonths[trendMonths.length - 1] || currentMonth() };
     const [payment, expense, accounts, activity, activityTotal, members, investment, dueLedgers, paymentTrend, expenseTrend, duesTrend, maturingProjects, investmentTrend] = await Promise.all([
@@ -122,7 +135,7 @@ export class ReportingService {
           ])
         : Promise.resolve([]),
     ]);
-    const visibleAccounts = scoped ? accounts.filter((account: any) => String(account.holderId?._id || account.holderId) === String(userId)) : accounts;
+    const visibleAccounts = scoped ? accounts.filter((account: any) => scopedIdSet.has(String(account.holderId?._id || account.holderId))) : accounts;
     const currentCustody = selectedEnd && visibleAccounts.length
       ? (await CustodyMovement.aggregate([
           { $match: { custodyAccountId: { $in: visibleAccounts.map((account: any) => account._id) }, date: { $lte: selectedEnd } } },

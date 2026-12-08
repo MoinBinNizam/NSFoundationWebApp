@@ -83,7 +83,23 @@ export class GovernanceService {
     await this.audit(user, `ANNUAL_CLOSING_${action.toUpperCase()}`, 'AnnualClosing', closing._id, `${action} annual closing ${closing.year}.`);
     return closing;
   }
-  static async listAnnualClosings() { return AnnualClosing.find().sort({ year: -1 }).populate('preparedBy reviewedBy approvedBy lockedBy', 'name email').lean(); }
+  static async listAnnualClosings() {
+    const closings = await AnnualClosing.find()
+      .sort({ year: -1 })
+      .populate('preparedBy reviewedBy approvedBy lockedBy', 'name email')
+      .lean();
+
+    // Refresh live summary for unlocked closings so Collections, Expenses & Dues are never stale
+    return Promise.all(
+      closings.map(async (c: any) => {
+        if (c.status === AnnualClosingStatus.LOCKED && c.summary && (c.summary.collections || c.summary.expenses || c.summary.outstandingDues)) {
+          return c;
+        }
+        const liveSummary = await this.annualSummary(c.year);
+        return { ...c, summary: liveSummary };
+      })
+    );
+  }
 
   static async listPolicies() { return Policy.find().sort({ serialNumber: 1 }).lean(); }
   static async createPolicy(input: { serialNumber: number; title: string; category: string; content: string }, user: IUser) { if (!Number.isInteger(input.serialNumber) || input.serialNumber < 1) throw createError('Policy serialNumber must be a positive integer.', 400); const policy = await Policy.create({ ...input, createdBy: actor(user), updatedBy: actor(user), currentVersion: 1, isActive: true }); await PolicyVersion.create({ policyId: policy._id, versionNumber: 1, content: policy.content, changeReason: 'Initial version', modifiedBy: actor(user) }); await this.audit(user, 'CREATE_POLICY', 'Policy', policy._id, `Created policy ${policy.serialNumber}.`); return policy; }

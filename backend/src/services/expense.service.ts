@@ -95,7 +95,7 @@ export class ExpenseService {
   }
 
   static async getExpenses(query: {
-    page?: number; limit?: number; search?: string; category?: string; custodyAccountId?: string; holderId?: string; startDate?: string; endDate?: string;
+    page?: number; limit?: number; search?: string; category?: string; custodyAccountId?: string; holderId?: string; holderIds?: string[]; startDate?: string; endDate?: string;
   }) {
     const page = Math.max(1, Number(query.page) || 1);
     const limit = Math.max(1, Math.min(100, Number(query.limit) || 20));
@@ -122,10 +122,11 @@ export class ExpenseService {
     return expense;
   }
 
-  static async getExpenseStats(query: { startDate?: string; endDate?: string; category?: string; custodyAccountId?: string; holderId?: string }) {
+  static async getExpenseStats(query: { startDate?: string; endDate?: string; category?: string; custodyAccountId?: string; holderId?: string; holderIds?: string[] }) {
     const filter = await this.toFilterAsync(query);
     const custodyAccFilter: Record<string, unknown> = { accountType: AccountType.ACCOUNTANT_CUSTODY, isActive: true };
-    if (query.holderId) custodyAccFilter.holderId = query.holderId;
+    if (query.holderIds && query.holderIds.length > 0) custodyAccFilter.holderId = { $in: query.holderIds };
+    else if (query.holderId) custodyAccFilter.holderId = query.holderId;
     const [summary, categories, accounts, monthlyTrend, currentMonth, custodyAccounts] = await Promise.all([
       Expense.aggregate([{ $match: filter }, { $group: { _id: null, totalExpense: { $sum: '$amount' }, count: { $sum: 1 }, averageExpense: { $avg: '$amount' } } }]),
       Expense.aggregate([{ $match: filter }, { $group: { _id: '$category', total: { $sum: '$amount' }, count: { $sum: 1 } } }, { $sort: { total: -1 } }]),
@@ -158,6 +159,10 @@ export class ExpenseService {
       accountsCount: number;
     }>();
 
+    const balancesMap = await CustodyService.getDerivedBalancesMap(
+      (custodyAccounts as any[]).map((acc) => acc._id as Types.ObjectId)
+    );
+
     for (const acc of custodyAccounts as any[]) {
       // Skip external/partner wallets and orphaned accounts without a valid holder
       if ((acc.accountType && acc.accountType !== 'ACCOUNTANT_CUSTODY') || !acc.holderId) {
@@ -173,7 +178,7 @@ export class ExpenseService {
       const holderType = isSamrat ? 'ASSISTANT' : 'PRIMARY';
       const holderName = isSamrat ? 'Nurul Amin Samrat' : 'Moin Uddin';
 
-      const bal = await CustodyService.getDerivedAccountBalance(acc._id);
+      const bal = balancesMap.get(String(acc._id)) || { currentBalance: 0, totalInflow: 0, totalOutflow: 0 };
       const spent = spentByAccount.get(String(acc._id)) || { total: 0, count: 0 };
 
       const cur = accountantMap.get(holderType) || {
@@ -203,11 +208,15 @@ export class ExpenseService {
     };
   }
 
-  private static async toFilterAsync(query: { search?: string; category?: string; custodyAccountId?: string; holderId?: string; startDate?: string; endDate?: string }): Promise<Record<string, unknown>> {
+  private static async toFilterAsync(query: { search?: string; category?: string; custodyAccountId?: string; holderId?: string; holderIds?: string[]; startDate?: string; endDate?: string }): Promise<Record<string, unknown>> {
     const filter: Record<string, unknown> = {};
     if (query.category?.trim()) filter.category = query.category.trim();
-    if (query.holderId) {
-      const ownedAccounts = await CustodyAccount.find({ holderId: query.holderId }).select('_id').lean();
+    if ((query.holderIds && query.holderIds.length > 0) || query.holderId) {
+      const holderFilter =
+        query.holderIds && query.holderIds.length > 0
+          ? { $in: query.holderIds }
+          : query.holderId;
+      const ownedAccounts = await CustodyAccount.find({ holderId: holderFilter }).select('_id').lean();
       const ownedIds = ownedAccounts.map((a) => a._id);
       if (query.custodyAccountId) {
         const requestedIds = query.custodyAccountId

@@ -136,6 +136,8 @@ export const bangla: Record<string, string> = {
   'Months due': 'বকেয়া মাসসমূহ',
   'Penalty & Cashout': 'জরিমানা ও ক্যাশআউট',
   'External Project Wallets': 'বাহ্যিক প্রকল্প ওয়ালেটসমূহ',
+  'Administrative configuration and staff access sections in this module are restricted to Super Admin and Admin accounts.': 'এই মডিউলের প্রশাসনিক পরিবর্তন ও স্টাফ অ্যাক্সেস সেকশনগুলো কেবল সুপার অ্যাডমিন ও অ্যাডমিনের জন্য অ্যাক্সেসেবল।',
+  'Admin approval required': 'অ্যাডমিন অনুমোদন প্রয়োজন',
   'Rotate': 'ঘোরান',
   'Share Confirmation Receipt': 'পেমেন্ট কনফার্মেশন রসিদ শেয়ার',
   'Share Receipt': 'রসিদ শেয়ার করুন',

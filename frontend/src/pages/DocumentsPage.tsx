@@ -377,7 +377,7 @@ export const DocumentsPage: React.FC = () => {
       });
     } catch (err: unknown) {
       console.error('Failed to generate report image:', err);
-      alert('Failed to generate report image: ' + ((err as Error)?.message || 'Unknown error'));
+      setError('Failed to generate report image: ' + ((err as Error)?.message || 'Unknown error'));
     } finally {
       setIsGeneratingImage(false);
     }

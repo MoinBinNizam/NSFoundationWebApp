@@ -59,23 +59,23 @@ export const App: React.FC = () => {
               >
                 <Route index element={<Navigate to="/dashboard" replace />} />
                 <Route path="member-portal" element={<MemberPortalPage />} />
-                <Route path="dashboard" element={<DashboardPage />} />
+                <Route path="dashboard" element={<ProtectedRoute moduleKey="DASHBOARD"><DashboardPage /></ProtectedRoute>} />
                 <Route path="reports" element={<Navigate to="/dashboard" replace />} />
-                <Route path="members" element={<MembersPage />} />
-                <Route path="shares" element={<SharesPage />} />
-                <Route path="dues" element={<DuesPage />} />
-                <Route path="payments" element={<PaymentsPage />} />
-                <Route path="custody" element={<CustodyPage />} />
-                <Route path="investments" element={<InvestmentsPage />} />
-                <Route path="reinvestments" element={<ReinvestmentsPage />} />
-                <Route path="expenses" element={<ExpensesPage />} />
-                <Route path="distribution" element={<DistributionPage />} />
-                <Route path="settings" element={<SettingsPage />} />
+                <Route path="members" element={<ProtectedRoute moduleKey="MEMBERS"><MembersPage /></ProtectedRoute>} />
+                <Route path="shares" element={<ProtectedRoute moduleKey="SHARES"><SharesPage /></ProtectedRoute>} />
+                <Route path="dues" element={<ProtectedRoute moduleKey="DUES"><DuesPage /></ProtectedRoute>} />
+                <Route path="payments" element={<ProtectedRoute moduleKey="PAYMENTS"><PaymentsPage /></ProtectedRoute>} />
+                <Route path="custody" element={<ProtectedRoute moduleKey="CUSTODY"><CustodyPage /></ProtectedRoute>} />
+                <Route path="investments" element={<ProtectedRoute moduleKey="INVESTMENTS"><InvestmentsPage /></ProtectedRoute>} />
+                <Route path="reinvestments" element={<ProtectedRoute moduleKey="PROJECT_WALLETS"><ReinvestmentsPage /></ProtectedRoute>} />
+                <Route path="expenses" element={<ProtectedRoute moduleKey="EXPENSES"><ExpensesPage /></ProtectedRoute>} />
+                <Route path="distribution" element={<ProtectedRoute moduleKey="DISTRIBUTION"><DistributionPage /></ProtectedRoute>} />
+                <Route path="settings" element={<ProtectedRoute moduleKey="SETTINGS" blockMember><SettingsPage /></ProtectedRoute>} />
                 <Route path="preferences" element={<PreferencesPage />} />
-                <Route path="migrations" element={<MigrationPage />} />
-                <Route path="governance" element={<GovernancePage />} />
-                <Route path="documents" element={<DocumentsPage />} />
-                <Route path="audit" element={<ProtectedRoute moduleKey="AUDIT"><AuditPage /></ProtectedRoute>} />
+                <Route path="migrations" element={<ProtectedRoute moduleKey="MIGRATIONS" blockMember><MigrationPage /></ProtectedRoute>} />
+                <Route path="governance" element={<ProtectedRoute moduleKey="GOVERNANCE" blockMember><GovernancePage /></ProtectedRoute>} />
+                <Route path="documents" element={<ProtectedRoute moduleKey="DOCUMENTS"><DocumentsPage /></ProtectedRoute>} />
+                <Route path="audit" element={<ProtectedRoute moduleKey="AUDIT" blockMember><AuditPage /></ProtectedRoute>} />
                 {/* Catch-all redirect to members */}
                 <Route path="*" element={<Navigate to="/members" replace />} />
               </Route>
