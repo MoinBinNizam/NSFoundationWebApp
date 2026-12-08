@@ -15,10 +15,11 @@
 
 | Metric | Result |
 | :--- | :--- |
-| **Security Test Suites Executed** | 4 suites (33 automated test cases) |
-| **Test Cases Passed** | **33 / 33 (100% Pass after remediation)** |
-| **Critical/High Findings Discovered & Remediated** | **1** (`SEC-RBAC-01`: Fail-open RBAC on `POST /api/investments/projects` & `requireModuleAccess` for `MEMBER` role — **Fixed & Verified**) |
-| **Backend TypeScript Typecheck (`tsc --noEmit`)** | **PASSED (0 errors)** |
+| **Security & Penetration Test Suites Executed** | 4 suites (37 automated test cases) |
+| **Test Cases Passed** | **37 / 37 (100% Pass after hardening)** |
+| **Vulnerabilities Discovered & Remediated** | **6** (`FIND-01`, `VULN-01`–`VULN-05`: Fail-open RBAC on Investments & Project Wallets, CORS origin bypass, unprotected Exit Receipt file stream, unthrottled auth endpoints, Swagger exposure in production — **All Fixed & Verified**) |
+| **Backend TypeScript Typecheck & Build** | **PASSED (0 errors)** |
+| **Frontend Production Build (`tsc -b && vite build`)** | **PASSED (0 errors)** |
 | **Dependency Vulnerabilities (`npm audit --omit=dev`)** | **Backend:** 6 (1 moderate, 4 high, 1 critical) · **Frontend:** 2 high (documented below for scheduled upgrade) |
 
 ---
@@ -109,18 +110,37 @@ Testing was structured across **6 core OWASP-aligned security domains**:
 | `SEC-FIN-01` | `AuditLog` immutability against `updateOne` and `deleteOne` | `AuditLog` Mongoose model | Rejects with `/immutable/i` error | Rejected as expected | **PASS** |
 | `SEC-FIN-02` | Negative/invalid amount rejection on deposit requests | `POST /api/member-portal/deposit-request` | HTTP `400` | HTTP `400` | **PASS** |
 
+### Domain G: Penetration Hardening & Attack Surface Checks
+
+| Test ID | Test Case Description | Target / Endpoint | Expected Result | Actual Result | Status |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `PEN-01` | Reject untrusted & prefix-spoofed CORS origins (`http://localhost:5173.attacker.com`) | `GET /api/health` with `Origin` | HTTP `403` | HTTP `403` on both | **PASS** |
+| `PEN-02` | Block `MEMBER` from Project Wallets & Exit Settlement File Streaming | `GET /api/reinvestments/wallets`, `GET /api/governance/exits/file` | HTTP `403` | HTTP `403` on both | **PASS** |
+| `PEN-03` | Rate limiting (`429`) on public password-reset endpoint | `POST /api/auth/forgot-password` | HTTP `429` after 10 attempts | HTTP `429` triggered | **PASS** |
+| `PEN-04` | Prevent privilege escalation via `/api/auth/register` by `MEMBER` | `POST /api/auth/register` | HTTP `403` | HTTP `403` | **PASS** |
+
 ---
 
-## 4. Security Finding Remediated During Testing
+## 4. Penetration Audit Findings Remediated During Testing
 
-- **Finding ID:** `FIND-01` (High — Fail-Open RBAC on `INVESTMENTS` & Missing `ModulePermission` Fallback)
-- **Root Cause:**
-  1. `backend/src/routes/investment.routes.ts` relied solely on `requireModuleAccess('INVESTMENTS', 'view')` without a role allowlist (`requireRole`).
-  2. In `backend/src/middlewares/auth.ts`, `requireModuleAccess()` fell through to `next()` when no `ModulePermission` document existed in the database for a role/module. Consequently, in environments without seeded `ModulePermission` rows, a `MEMBER` token could reach `POST /api/investments/projects`.
-- **Remediation Implemented:**
-  - Added `requireRole(UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.ACCOUNTANT, UserRole.INVESTMENT_MANAGER)` to `backend/src/routes/investment.routes.ts`.
-  - Updated `requireModuleAccess()` in `backend/src/middlewares/auth.ts` to fail closed (`403 Forbidden`) for `UserRole.MEMBER` editorial (`edit`) actions on all modules other than `MEMBER_PORTAL` when no explicit `ModulePermission` entry exists.
-- **Verification:** Re-ran `application-security-suite.test.ts` — `SEC-RBAC-01` now passes with `403 Forbidden`.
+1. **`FIND-01` (High — Fail-Open RBAC on Investments & Staff Modules):**
+   - **Root Cause:** `investment.routes.ts` lacked `requireRole(...)` and `requireModuleAccess()` in `auth.ts` fell through to `next()` when `ModulePermission` was absent.
+   - **Fix:** Added `requireRole(SUPER_ADMIN, ADMIN, ACCOUNTANT, INVESTMENT_MANAGER)` on `investment.routes.ts` and fail-closed `MEMBER` checks in `auth.ts` for all staff-only modules.
+2. **`VULN-01` (High — CORS Policy Origin Bypass in `app.ts`):**
+   - **Root Cause:** `cors()` origin callback ended with `return callback(null, true)` and used `.startsWith()`, allowing any attacker origin or prefix-spoofed domain in production with `credentials: true`.
+   - **Fix:** Enforced exact `allowedOrigins.includes(origin)` matching and `403` rejection for unlisted origins.
+3. **`VULN-02` (High — Fail-Open RBAC on `reinvestment.routes.ts`):**
+   - **Root Cause:** `reinvestment.routes.ts` only checked `requireModuleAccess('PROJECT_WALLETS', 'view')` without `requireRole(...)`.
+   - **Fix:** Added `requireRole(SUPER_ADMIN, ADMIN, ACCOUNTANT, INVESTMENT_MANAGER)` and fail-closed `MEMBER` guard in `auth.ts`.
+4. **`VULN-03` (High — Unprotected Exit Settlement File Streaming in `governance.routes.ts`):**
+   - **Root Cause:** `GET /api/governance/exits/file` was missing `requireRole(ADMIN, SUPER_ADMIN)` unlike sibling `/exits` routes.
+   - **Fix:** Added `requireRole(UserRole.ADMIN, UserRole.SUPER_ADMIN)` to `GET /exits/file`.
+5. **`VULN-04` (Medium — Unthrottled Public Auth Endpoints in `auth.routes.ts`):**
+   - **Root Cause:** `/public-register`, `/forgot-password`, and `/reset-password` lacked `loginRateLimit`.
+   - **Fix:** Applied `loginRateLimit` to all three public auth endpoints.
+6. **`VULN-05` (Medium — Public Swagger Docs Exposure in Production in `app.ts`):**
+   - **Root Cause:** `/api/docs` was mounted unconditionally in production.
+   - **Fix:** Restricted `/api/docs` to `process.env.NODE_ENV !== 'production'`.
 
 ---
 

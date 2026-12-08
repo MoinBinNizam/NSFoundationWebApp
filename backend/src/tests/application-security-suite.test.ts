@@ -359,4 +359,59 @@ describe('Application Security Testing Suite (OWASP Top 10 & ASVS)', () => {
       expect(res.status).toBe(400);
     });
   });
+
+  // ─── DOMAIN G: PENETRATION HARDENING & ATTACK SURFACE CHECKS ──────────────
+  describe('Domain G: Penetration Hardening & Attack Surface Checks', () => {
+    it('PEN-01: Rejects untrusted and prefix-spoofed CORS origins with 403', async () => {
+      const evilOriginRes = await request(app)
+        .get('/api/health')
+        .set('Origin', 'https://attacker.evil.com');
+      const prefixSpoofRes = await request(app)
+        .get('/api/health')
+        .set('Origin', 'http://localhost:5173.attacker.com');
+
+      expect(evilOriginRes.status).toBe(403);
+      expect(prefixSpoofRes.status).toBe(403);
+    });
+
+    it('PEN-02: Blocks MEMBER from Project Wallets and Exit Settlement File Streaming with 403', async () => {
+      const walletsRes = await request(app)
+        .get('/api/reinvestments/wallets')
+        .set('Authorization', `Bearer ${memberACtx.token}`);
+      const exitFileRes = await request(app)
+        .get('/api/governance/exits/file?key=test.pdf')
+        .set('Authorization', `Bearer ${memberACtx.token}`);
+
+      expect(walletsRes.status).toBe(403);
+      expect(exitFileRes.status).toBe(403);
+    });
+
+    it('PEN-03: Enforces rate limiting (429) on public password-reset requests', async () => {
+      const targetEmail = `ratelimit-${Date.now()}@nsfoundation.org`;
+      let got429 = false;
+      for (let i = 0; i < 12; i++) {
+        const res = await request(app)
+          .post('/api/auth/forgot-password')
+          .send({ email: targetEmail });
+        if (res.status === 429) {
+          got429 = true;
+          break;
+        }
+      }
+      expect(got429).toBe(true);
+    });
+
+    it('PEN-04: Prevents privilege escalation via /api/auth/register by non-admin MEMBER', async () => {
+      const res = await request(app)
+        .post('/api/auth/register')
+        .set('Authorization', `Bearer ${memberACtx.token}`)
+        .send({
+          name: 'Escalated Admin',
+          email: 'escalated@nsfoundation.org',
+          password: 'Password123!',
+          role: 'SUPER_ADMIN',
+        });
+      expect(res.status).toBe(403);
+    });
+  });
 });

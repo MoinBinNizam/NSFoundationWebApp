@@ -6,11 +6,11 @@ import { loginRateLimit } from '../middlewares/security.js';
 
 const router = Router();
 
-// Public routes
+// Public routes (strictly rate-limited)
 router.post('/login', loginRateLimit, login);
-router.post('/public-register', publicRegister);
-router.post('/forgot-password', requestPasswordReset);
-router.post('/reset-password', resetPassword);
+router.post('/public-register', loginRateLimit, publicRegister);
+router.post('/forgot-password', loginRateLimit, requestPasswordReset);
+router.post('/reset-password', loginRateLimit, resetPassword);
 
 // Protected routes (Any authenticated active user)
 router.get('/me', authenticate, getMe);

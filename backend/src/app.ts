@@ -44,16 +44,15 @@ const allowedOrigins = rawCorsOrigin
 app.use(
   cors({
     origin: (origin, callback) => {
-      // Allow non-browser requests (mobile, curl, cron jobs, server-to-server)
+      // Allow non-browser requests (mobile apps, curl, server-to-server healthchecks)
       if (!origin) return callback(null, true);
-      if (rawCorsOrigin === '*' || allowedOrigins.includes('*') || allowedOrigins.includes(origin)) {
+      if (allowedOrigins.includes(origin)) {
         return callback(null, true);
       }
-      // In development or when origin matches permitted domains
-      if (allowedOrigins.some((ao) => origin.startsWith(ao))) {
+      if (process.env.NODE_ENV !== 'production' && (rawCorsOrigin === '*' || allowedOrigins.includes('*'))) {
         return callback(null, true);
       }
-      return callback(null, true);
+      return callback(createError('Origin not allowed by CORS policy.', 403));
     },
     credentials: true,
   })
@@ -134,7 +133,9 @@ app.get('/api/ready', async (_req: Request, res: Response) => {
 });
 
 // ─── SWAGGER API DOCUMENTATION ──────────────────────────────────────────────
-app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
+if (process.env.NODE_ENV !== 'production') {
+  app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
+}
 
 // ─── DOMAIN API ROUTES ───────────────────────────────────────────────────────
 app.use('/api/auth', authRoutes);

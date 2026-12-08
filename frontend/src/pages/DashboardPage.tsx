@@ -1762,8 +1762,8 @@ const ProfitLossPieChartSection: React.FC<{
       ? [
           {
             key: 'profit',
-            label: 'Investment Profit',
-            amount: Math.max(0, grossProfit),
+            label: isProfit ? 'Net Profit' : 'Investment Profit',
+            amount: isProfit ? Math.max(0, netProfitOrLoss) : Math.max(0, grossProfit),
             color: '#10B981',
             dotClass: 'bg-emerald-400',
             textClass: 'text-emerald-400',
@@ -1883,6 +1883,7 @@ const ProfitLossPieChartSection: React.FC<{
                   if (slice.amount <= 0) return null;
                   const isActive = activeSliceKey === slice.key;
                   const isDimmed = activeSliceKey !== null && !isActive;
+                  if (isDimmed) return null;
                   return (
                     <circle
                       key={slice.key}
@@ -1893,10 +1894,9 @@ const ProfitLossPieChartSection: React.FC<{
                       stroke={slice.color}
                       strokeWidth={isActive ? 23 : 18}
                       strokeDasharray={`${slice.strokeLength} ${circumference}`}
-                      strokeDashoffset={slice.strokeDashoffset}
-                      className="cursor-pointer transition-all duration-300"
+                      strokeDashoffset={isActive ? 0 : slice.strokeDashoffset}
+                      className="cursor-pointer transition-all duration-500"
                       style={{
-                        opacity: isDimmed ? 0.4 : 1,
                         filter: isActive ? `drop-shadow(0 0 8px ${slice.color}66)` : 'none',
                       }}
                       onMouseEnter={() => setActiveSliceKey(slice.key)}

@@ -30,7 +30,7 @@ router.post('/policies', requireRole(UserRole.SUPER_ADMIN), financialIdempotency
 router.put('/policies/:id', requireRole(UserRole.SUPER_ADMIN), financialIdempotency('POLICY_AMEND'), GovernanceController.policyAmend);
 
 router.get('/exits', requireRole(UserRole.ADMIN, UserRole.SUPER_ADMIN), GovernanceController.exitList);
-router.get('/exits/file', GovernanceController.streamExitReceiptFile);
+router.get('/exits/file', requireRole(UserRole.ADMIN, UserRole.SUPER_ADMIN), GovernanceController.streamExitReceiptFile);
 router.post('/exits/upload-receipt', requireRole(UserRole.ADMIN, UserRole.SUPER_ADMIN), exitDocUpload.single('file'), GovernanceController.uploadExitReceipt);
 router.get('/exits/:id', requireRole(UserRole.ADMIN, UserRole.SUPER_ADMIN), GovernanceController.exitGet);
 router.post('/exits', requireRole(UserRole.ADMIN, UserRole.SUPER_ADMIN), financialIdempotency('MEMBER_EXIT_PROPOSE'), GovernanceController.exitPropose);
