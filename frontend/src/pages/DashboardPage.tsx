@@ -1207,7 +1207,7 @@ export const DashboardPage: React.FC = () => {
 
                 <div className="space-y-3 pt-1">
                   {dashboard?.roleScope === 'ORGANIZATION' && accountantCustody.length > 0 && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 gap-3">
                       {accountantCustody.map((accountant) => {
                         const isAssistant = accountant.accountantType === 'ASSISTANT';
                         return (
