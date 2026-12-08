@@ -171,6 +171,18 @@ export const AuditPage: React.FC = () => {
         </section>
       )}
 
+      {/* Table Scroll Controls Bar (Outside & Above Table Card, matching other modules) */}
+      <div className="hidden md:flex items-center justify-between gap-3">
+        <h2 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
+          <FileText size={16} className="text-blue-400" />
+          <span>{t('Immutable Audit Trail Records')}</span>
+          <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700 normal-case">
+            {visible.length} / {items.length} {t('events')}
+          </span>
+        </h2>
+        <TableScrollControls containerRef={tableContainerRef} />
+      </div>
+
       {/* Main Audit Log Card */}
       <section className="glass-card overflow-hidden">
         {/* Toolbar: Search, Entity Filter, Count, Refresh */}
@@ -279,13 +291,10 @@ export const AuditPage: React.FC = () => {
           )}
         </div>
 
-        {/* Desktop Table View (>= 768px): All columns clearly visible with horizontal scroll controls */}
-        <div className="hidden md:block p-4 space-y-3">
-          <div className="flex justify-end">
-            <TableScrollControls containerRef={tableContainerRef} />
-          </div>
+        {/* Desktop Table View (>= 768px): Wrapped multi-line columns with external scroll controls */}
+        <div className="hidden md:block">
           <div ref={tableContainerRef} className="table-container">
-            <table className="data-table min-w-[1040px]">
+            <table className="data-table w-full min-w-[740px]">
               <thead>
                 <tr>
                   <th>{t('When')}</th>
@@ -307,7 +316,7 @@ export const AuditPage: React.FC = () => {
                 ) : visible.length ? (
                   visible.map((item) => (
                     <tr key={item._id}>
-                      <td className="whitespace-nowrap font-mono text-xs text-gray-400">
+                      <td className="whitespace-normal break-words max-w-[115px] font-mono text-xs text-gray-400 leading-snug align-top">
                         {formatDate(item.createdAt, {
                           day: '2-digit',
                           month: 'short',
@@ -316,8 +325,8 @@ export const AuditPage: React.FC = () => {
                           minute: '2-digit',
                         })}
                       </td>
-                      <td>
-                        <div className="font-semibold text-white text-xs">
+                      <td className="whitespace-normal break-words max-w-[155px] align-top">
+                        <div className="font-semibold text-white text-xs leading-snug">
                           {item.performedBy?.name || t('System')}
                         </div>
                         {item.performedBy?.role && (
@@ -326,19 +335,23 @@ export const AuditPage: React.FC = () => {
                           </div>
                         )}
                       </td>
-                      <td className="whitespace-nowrap">
-                        <span className={getActionBadgeClass(item.action)}>{t(item.action)}</span>
+                      <td className="whitespace-normal max-w-[165px] align-top">
+                        <span
+                          className={`${getActionBadgeClass(item.action)} !whitespace-normal break-words text-left leading-snug`}
+                        >
+                          {t(item.action)}
+                        </span>
                       </td>
-                      <td className="whitespace-nowrap font-mono text-xs text-gray-200">
+                      <td className="whitespace-normal break-words max-w-[130px] font-mono text-xs text-gray-200 leading-snug align-top">
                         {t(item.entityName)}
                       </td>
-                      <td className="text-xs text-gray-300 max-w-md whitespace-normal break-words leading-relaxed">
+                      <td className="text-xs text-gray-300 max-w-[260px] whitespace-normal break-words leading-relaxed align-top">
                         {item.reason ? t(item.reason) : '—'}
                       </td>
-                      <td className="whitespace-nowrap font-mono text-xs text-gray-400">
+                      <td className="whitespace-normal break-all max-w-[115px] font-mono text-xs text-gray-400 align-top">
                         {item.ipAddress || '—'}
                       </td>
-                      <td className="text-right whitespace-nowrap">
+                      <td className="text-right whitespace-nowrap align-top">
                         <button
                           type="button"
                           className="btn btn-secondary btn-sm"
