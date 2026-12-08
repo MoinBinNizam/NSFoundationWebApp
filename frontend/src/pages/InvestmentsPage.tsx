@@ -1258,10 +1258,10 @@ export const InvestmentsPage: React.FC = () => {
                 <div
                   key={org.name}
                   onClick={() => setOrgFilter(isSelected ? '' : org.name)}
-                  className={`p-4 rounded-xl border transition-all cursor-pointer ${
+                  className={`glass-card p-5 border-l-4 border-l-emerald-500 min-w-0 overflow-hidden transition-all cursor-pointer ${
                     isSelected
-                      ? 'bg-emerald-950/30 border-emerald-500/60 ring-2 ring-emerald-500/30'
-                      : 'bg-[#111827] border-white/10 hover:border-emerald-500/40'
+                      ? 'ring-2 ring-emerald-500/40'
+                      : 'hover:border-emerald-500/50'
                   }`}
                 >
                   <div className="flex items-center justify-between">

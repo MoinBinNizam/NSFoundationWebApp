@@ -1750,21 +1750,30 @@ export const PaymentsPage: React.FC = () => {
               </div>
               <p className="summary-card-value text-amber-300">{formatMoney(stats?.dueSummary.total)}</p>
             </div>
-            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <div className="rounded-xl border border-blue-400/20 bg-blue-500/10 p-3">
-                <p className="text-xs font-semibold text-blue-200">{t('Principal Due')}</p>
-                <p className="mt-1 summary-card-value text-white">{formatMoney(stats?.dueSummary.principal)}</p>
+            <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <div className="glass-card p-5 border-l-4 border-l-blue-500 min-w-0 overflow-hidden">
+                <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
+                  <span>{t('Principal Due')}</span>
+                  <Layers size={18} className="text-blue-400 shrink-0" />
+                </div>
+                <p className="summary-card-value text-blue-400 mt-2">{formatMoney(stats?.dueSummary.principal)}</p>
               </div>
-              <div className="rounded-xl border border-rose-400/20 bg-rose-500/10 p-3">
-                <p className="text-xs font-semibold text-rose-200">{t('Penalty Due')}</p>
-                <p className="mt-1 summary-card-value text-white">{formatMoney(stats?.dueSummary.penalty)}</p>
+              <div className="glass-card p-5 border-l-4 border-l-rose-500 min-w-0 overflow-hidden">
+                <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
+                  <span>{t('Penalty Due')}</span>
+                  <AlertTriangle size={18} className="text-rose-400 shrink-0" />
+                </div>
+                <p className="summary-card-value text-rose-400 mt-2">{formatMoney(stats?.dueSummary.penalty)}</p>
               </div>
-              <div className="rounded-xl border border-amber-400/20 bg-amber-500/10 p-3">
-                <p className="text-xs font-semibold text-amber-200">{t('Cash-out Charges Due')}</p>
-                <p className="mt-1 summary-card-value text-white">{formatMoney(stats?.dueSummary.cashout)}</p>
-                <p className="mt-1 text-[11px] text-amber-100/70">
+              <div className="glass-card p-5 border-l-4 border-l-amber-500 min-w-0 overflow-hidden">
+                <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
+                  <span>{t('Cash-out Charges Due')}</span>
+                  <CreditCard size={18} className="text-amber-400 shrink-0" />
+                </div>
+                <p className="summary-card-value text-amber-400 mt-2">{formatMoney(stats?.dueSummary.cashout)}</p>
+                <span className="text-[11px] text-gray-500 mt-1 block">
                   {stats?.dueSummary.cashoutMemberCount || 0} {language === 'bn' ? 'জন সদস্য প্রভাবিত' : 'affected members'}
-                </p>
+                </span>
               </div>
             </div>
           </section>
@@ -1778,12 +1787,12 @@ export const PaymentsPage: React.FC = () => {
                 <span>{t('Collection by Payment Method')}</span>
               </h2>
 
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 pt-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 pt-2">
                 {[
-                  { key: 'BANK_TRANSFER', label: 'Bank', color: 'from-blue-500 to-indigo-600' },
-                  { key: 'BKASH', label: 'bKash', color: 'from-pink-500 to-rose-600' },
-                  { key: 'NAGAD', label: 'Nagad', color: 'from-orange-500 to-amber-600' },
-                  { key: 'CASH', label: 'Physical Cash', color: 'from-emerald-500 to-teal-600' },
+                  { key: 'BANK_TRANSFER', label: 'Bank', borderClass: 'border-l-blue-500', textClass: 'text-blue-400' },
+                  { key: 'BKASH', label: 'bKash', borderClass: 'border-l-rose-500', textClass: 'text-rose-400' },
+                  { key: 'NAGAD', label: 'Nagad', borderClass: 'border-l-amber-500', textClass: 'text-amber-400' },
+                  { key: 'CASH', label: 'Physical Cash', borderClass: 'border-l-emerald-500', textClass: 'text-emerald-400' },
                 ].map((m) => {
                   const data = stats?.byMethod[m.key] || { total: 0, count: 0 };
                   const pct =
@@ -1794,19 +1803,20 @@ export const PaymentsPage: React.FC = () => {
                   return (
                     <div
                       key={m.key}
-                      className="p-3.5 rounded-xl bg-slate-900/60 border border-white/5 flex flex-col justify-between"
+                      className={`glass-card p-5 border-l-4 ${m.borderClass} min-w-0 overflow-hidden flex flex-col justify-between`}
                     >
                       <div>
-                        <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider block">
-                          {t(m.label)}
-                        </span>
-                        <p className="text-lg font-extrabold text-white mt-1">
-                          ৳ {data.total.toLocaleString()}
+                        <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
+                          <span>{t(m.label)}</span>
+                          <CreditCard size={18} className={`${m.textClass} shrink-0`} />
+                        </div>
+                        <p className="summary-card-value text-white mt-2">
+                          {formatMoney(data.total)}
                         </p>
                       </div>
-                      <div className="mt-3 flex items-center justify-between text-[10px] text-gray-500">
+                      <div className="mt-2 flex items-center justify-between text-[11px] text-gray-500">
                         <span>{data.count} {language === 'bn' ? 'টি রশিদ' : 'receipts'}</span>
-                        <span className="font-bold text-blue-400">{pct}%</span>
+                        <span className={`font-bold ${m.textClass}`}>{pct}%</span>
                       </div>
                     </div>
                   );
