@@ -30,6 +30,7 @@ import swaggerUi from 'swagger-ui-express';
 import { swaggerDocument } from './config/swagger.js';
 
 const app = express();
+app.set('trust proxy', 1);
 app.disable('x-powered-by');
 app.use(securityHeaders);
 app.use(apiRateLimit);
