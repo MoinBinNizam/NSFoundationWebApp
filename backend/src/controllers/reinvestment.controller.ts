@@ -1,10 +1,8 @@
 import { NextFunction, Request, Response } from 'express';
 import { createError } from '../middlewares/error.js';
-import { IUser } from '../types/models.js';
+import { AuthenticatedRequest } from '../middlewares/auth.js';
 import { ReinvestmentService } from '../services/reinvestment.service.js';
 import { assertNonNegativeNumber, assertPositiveNumber, assertValidObjectId } from '../utils/validation.js';
-
-interface AuthenticatedRequest extends Request { user?: IUser }
 
 export class ReinvestmentController {
   static async getStats(_req: Request, res: Response, next: NextFunction) {

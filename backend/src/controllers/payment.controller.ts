@@ -3,16 +3,12 @@ import { PaymentService } from '../services/payment.service.js';
 import { CustodyAccount } from '../models/CustodyAccount.js';
 import { GatewayRate } from '../models/GatewayRate.js';
 import { Member } from '../models/Member.js';
-import { IUser, UserRole } from '../types/models.js';
+import { UserRole } from '../types/models.js';
 import { createError } from '../middlewares/error.js';
-import { isScopedAccountant, getScopedAccountantHolderIds } from '../middlewares/auth.js';
+import { AuthenticatedRequest, isScopedAccountant, getScopedAccountantHolderIds } from '../middlewares/auth.js';
 
 import { ShareHistory } from '../models/ShareHistory.js';
 import { getMonthlyShareValue } from '../services/settings.service.js';
-
-interface AuthenticatedRequest extends Request {
-  user?: IUser;
-}
 
 export class PaymentController {
   /** Minimal active-member directory for payment collection. It deliberately

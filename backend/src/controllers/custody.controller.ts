@@ -1,16 +1,12 @@
 import { Request, Response, NextFunction } from 'express';
 import { CustodyService } from '../services/custody.service.js';
 import { CustodyAccount } from '../models/CustodyAccount.js';
-import { AccountType, IUser } from '../types/models.js';
+import { AccountType } from '../types/models.js';
 import { createError } from '../middlewares/error.js';
-import { isScopedAccountant, getScopedAccountantHolderIds } from '../middlewares/auth.js';
+import { AuthenticatedRequest, isScopedAccountant, getScopedAccountantHolderIds } from '../middlewares/auth.js';
 import { ReceiptStorageService } from '../services/ocr/storage/receipt-storage.service.js';
 import { assertNonNegativeNumber, assertPositiveNumber, assertValidObjectId } from '../utils/validation.js';
 import path from 'path';
-
-interface AuthenticatedRequest extends Request {
-  user?: IUser;
-}
 
 export class CustodyController {
   static async uploadTransferInvoice(req: AuthenticatedRequest, res: Response, next: NextFunction) {

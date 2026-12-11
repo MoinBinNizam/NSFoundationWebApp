@@ -6,10 +6,14 @@ import { IUser, UserRole, AccountantType, UserStatus, MemberDesignation } from '
 import { createError } from './error.js';
 import { HydratedDocument } from 'mongoose';
 
-// Extend Express Request interface to include authenticated user
+// Extend Express Request interface to include authenticated user and optional Multer uploads
 export interface AuthRequest extends Request {
   user?: HydratedDocument<IUser>;
+  file?: Express.Multer.File;
+  files?: Express.Multer.File[] | { [fieldname: string]: Express.Multer.File[] };
 }
+
+export type AuthenticatedRequest = AuthRequest;
 
 /**
  * Middleware: Verifies the JWT bearer token from headers, fetches active user, and attaches to req.user.

@@ -2,13 +2,8 @@ import { Request, Response, NextFunction } from 'express';
 import { InvestmentService } from '../services/investment.service.js';
 import { ReinvestmentService } from '../services/reinvestment.service.js';
 import { CustodyAccount } from '../models/CustodyAccount.js';
-import { IUser } from '../types/models.js';
 import { createError } from '../middlewares/error.js';
-import { isScopedAccountant } from '../middlewares/auth.js';
-
-interface AuthenticatedRequest extends Request {
-  user?: IUser;
-}
+import { AuthenticatedRequest, isScopedAccountant } from '../middlewares/auth.js';
 
 export class InvestmentController {
   /**
