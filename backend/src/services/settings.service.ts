@@ -251,21 +251,34 @@ export const APP_MODULES = [
 
 export const DEFAULT_DESIGNATION_PERMISSIONS: Record<string, Record<string, { canView: boolean; canEdit: boolean }>> = {
   [MemberDesignation.DIRECTOR]: {
+    DASHBOARD: { canView: true, canEdit: false },
+    DOCUMENTS: { canView: true, canEdit: false },
     MEMBERS: { canView: true, canEdit: false },
+    SHARES: { canView: true, canEdit: false },
     PAYMENTS: { canView: true, canEdit: false },
+    DUES: { canView: true, canEdit: false },
     CUSTODY: { canView: true, canEdit: false },
     INVESTMENTS: { canView: true, canEdit: true },
+    PROJECT_WALLETS: { canView: true, canEdit: true },
     REPORTS: { canView: true, canEdit: true },
     GOVERNANCE: { canView: true, canEdit: true },
+    DISTRIBUTION: { canView: true, canEdit: false },
     SETTINGS: { canView: true, canEdit: true },
   },
   [MemberDesignation.PRESIDENT]: {
+    DASHBOARD: { canView: true, canEdit: false },
+    DOCUMENTS: { canView: true, canEdit: false },
     MEMBERS: { canView: true, canEdit: true },
+    SHARES: { canView: true, canEdit: true },
     PAYMENTS: { canView: true, canEdit: true },
+    DUES: { canView: true, canEdit: false },
     CUSTODY: { canView: true, canEdit: true },
     INVESTMENTS: { canView: true, canEdit: true },
+    PROJECT_WALLETS: { canView: true, canEdit: true },
+    EXPENSES: { canView: true, canEdit: true },
     REPORTS: { canView: true, canEdit: true },
     GOVERNANCE: { canView: true, canEdit: true },
+    DISTRIBUTION: { canView: true, canEdit: true },
     SETTINGS: { canView: true, canEdit: true },
   },
   [MemberDesignation.ACCOUNTANT]: {
@@ -278,80 +291,121 @@ export const DEFAULT_DESIGNATION_PERMISSIONS: Record<string, Record<string, { ca
     CUSTODY: { canView: true, canEdit: true },
     EXPENSES: { canView: true, canEdit: true },
     INVESTMENTS: { canView: true, canEdit: false },
+    PROJECT_WALLETS: { canView: true, canEdit: false },
     REPORTS: { canView: true, canEdit: false },
     GOVERNANCE: { canView: false, canEdit: false },
+    DISTRIBUTION: { canView: true, canEdit: false },
     SETTINGS: { canView: true, canEdit: false },
   },
   [MemberDesignation.ASSISTANT_ACCOUNTANT]: {
     DASHBOARD: { canView: true, canEdit: false },
     DOCUMENTS: { canView: true, canEdit: false },
     MEMBERS: { canView: true, canEdit: false },
+    SHARES: { canView: true, canEdit: false },
     PAYMENTS: { canView: true, canEdit: true },
     DUES: { canView: true, canEdit: false },
     CUSTODY: { canView: true, canEdit: true },
     EXPENSES: { canView: true, canEdit: true },
     INVESTMENTS: { canView: true, canEdit: false },
+    PROJECT_WALLETS: { canView: true, canEdit: false },
     REPORTS: { canView: true, canEdit: false },
     GOVERNANCE: { canView: false, canEdit: false },
+    DISTRIBUTION: { canView: true, canEdit: false },
     SETTINGS: { canView: true, canEdit: false },
   },
   [MemberDesignation.GENERAL_SECRETARY]: {
+    DASHBOARD: { canView: true, canEdit: false },
+    DOCUMENTS: { canView: true, canEdit: false },
     MEMBERS: { canView: true, canEdit: true },
+    SHARES: { canView: true, canEdit: false },
     PAYMENTS: { canView: true, canEdit: false },
+    DUES: { canView: true, canEdit: false },
     CUSTODY: { canView: true, canEdit: false },
     INVESTMENTS: { canView: true, canEdit: true },
+    PROJECT_WALLETS: { canView: true, canEdit: true },
     REPORTS: { canView: true, canEdit: true },
     GOVERNANCE: { canView: true, canEdit: true },
+    DISTRIBUTION: { canView: true, canEdit: false },
     SETTINGS: { canView: true, canEdit: false },
   },
   [MemberDesignation.CONVENER]: {
+    DASHBOARD: { canView: true, canEdit: false },
+    DOCUMENTS: { canView: true, canEdit: false },
     MEMBERS: { canView: true, canEdit: false },
+    SHARES: { canView: true, canEdit: false },
     PAYMENTS: { canView: true, canEdit: false },
+    DUES: { canView: true, canEdit: false },
     CUSTODY: { canView: true, canEdit: false },
     INVESTMENTS: { canView: true, canEdit: false },
+    PROJECT_WALLETS: { canView: true, canEdit: false },
     REPORTS: { canView: true, canEdit: false },
     GOVERNANCE: { canView: true, canEdit: true },
+    DISTRIBUTION: { canView: true, canEdit: false },
     SETTINGS: { canView: false, canEdit: false },
   },
   [MemberDesignation.VICE_PRESIDENT]: {
+    DASHBOARD: { canView: true, canEdit: false },
+    DOCUMENTS: { canView: true, canEdit: false },
     MEMBERS: { canView: true, canEdit: true },
+    SHARES: { canView: true, canEdit: false },
     PAYMENTS: { canView: true, canEdit: false },
+    DUES: { canView: true, canEdit: false },
     CUSTODY: { canView: true, canEdit: false },
     INVESTMENTS: { canView: true, canEdit: true },
+    PROJECT_WALLETS: { canView: true, canEdit: true },
     REPORTS: { canView: true, canEdit: true },
     GOVERNANCE: { canView: true, canEdit: true },
+    DISTRIBUTION: { canView: true, canEdit: false },
     SETTINGS: { canView: true, canEdit: false },
   },
   [MemberDesignation.TREASURER]: {
+    DASHBOARD: { canView: true, canEdit: false },
+    DOCUMENTS: { canView: true, canEdit: false },
     MEMBERS: { canView: true, canEdit: false },
+    SHARES: { canView: true, canEdit: false },
     PAYMENTS: { canView: true, canEdit: true },
+    DUES: { canView: true, canEdit: false },
     CUSTODY: { canView: true, canEdit: true },
     EXPENSES: { canView: true, canEdit: true },
     INVESTMENTS: { canView: true, canEdit: true },
+    PROJECT_WALLETS: { canView: true, canEdit: true },
     REPORTS: { canView: true, canEdit: true },
     GOVERNANCE: { canView: true, canEdit: false },
+    DISTRIBUTION: { canView: true, canEdit: false },
     SETTINGS: { canView: false, canEdit: false },
   },
   [MemberDesignation.EXECUTIVE_MEMBER]: {
+    DASHBOARD: { canView: true, canEdit: false },
+    DOCUMENTS: { canView: true, canEdit: false },
     MEMBERS: { canView: true, canEdit: false },
+    SHARES: { canView: true, canEdit: false },
     PAYMENTS: { canView: true, canEdit: false },
+    DUES: { canView: true, canEdit: false },
     CUSTODY: { canView: true, canEdit: false },
     INVESTMENTS: { canView: true, canEdit: false },
+    PROJECT_WALLETS: { canView: true, canEdit: false },
     REPORTS: { canView: true, canEdit: false },
     GOVERNANCE: { canView: true, canEdit: true },
+    DISTRIBUTION: { canView: true, canEdit: false },
     SETTINGS: { canView: false, canEdit: false },
   },
   [MemberDesignation.GENERAL_MEMBER]: {
+    DOCUMENTS: { canView: true, canEdit: false },
     MEMBERS: { canView: true, canEdit: false },
+    SHARES: { canView: true, canEdit: false },
     PAYMENTS: { canView: true, canEdit: false },
+    DUES: { canView: true, canEdit: false },
     CUSTODY: { canView: false, canEdit: false },
     INVESTMENTS: { canView: false, canEdit: false },
+    PROJECT_WALLETS: { canView: false, canEdit: false },
     REPORTS: { canView: false, canEdit: false },
     GOVERNANCE: { canView: false, canEdit: false },
+    DISTRIBUTION: { canView: true, canEdit: false },
     SETTINGS: { canView: true, canEdit: false },
   },
   [UserRole.INVESTMENT_MANAGER]: {
     DASHBOARD: { canView: true, canEdit: false },
+    DOCUMENTS: { canView: true, canEdit: false },
     MEMBERS: { canView: false, canEdit: false },
     PAYMENTS: { canView: false, canEdit: false },
     DUES: { canView: false, canEdit: false },
@@ -363,6 +417,33 @@ export const DEFAULT_DESIGNATION_PERMISSIONS: Record<string, Record<string, { ca
     SETTINGS: { canView: false, canEdit: false },
   },
 };
+
+function getDefaultModulesForKey(key: string): Record<string, { canView: boolean; canEdit: boolean }> {
+  if (key === UserRole.SUPER_ADMIN || key === UserRole.ADMIN) {
+    return Object.fromEntries(APP_MODULES.map((module) => [module.key, { canView: true, canEdit: true }]));
+  }
+  if (DEFAULT_DESIGNATION_PERMISSIONS[key]) {
+    return DEFAULT_DESIGNATION_PERMISSIONS[key];
+  }
+  const isAccountant = key === UserRole.ACCOUNTANT;
+  const isMember = key === UserRole.MEMBER;
+  return {
+    DASHBOARD: { canView: !isMember, canEdit: false },
+    DOCUMENTS: { canView: true, canEdit: false },
+    MEMBERS: { canView: true, canEdit: false },
+    SHARES: { canView: true, canEdit: false },
+    PAYMENTS: { canView: true, canEdit: isAccountant },
+    DUES: { canView: true, canEdit: false },
+    CUSTODY: { canView: !isMember, canEdit: isAccountant },
+    EXPENSES: { canView: !isMember, canEdit: isAccountant },
+    INVESTMENTS: { canView: !isMember, canEdit: key === UserRole.INVESTMENT_MANAGER },
+    PROJECT_WALLETS: { canView: !isMember, canEdit: key === UserRole.INVESTMENT_MANAGER },
+    REPORTS: { canView: !isMember, canEdit: false },
+    GOVERNANCE: { canView: !isMember && !isAccountant, canEdit: false },
+    DISTRIBUTION: { canView: true, canEdit: false },
+    SETTINGS: { canView: true, canEdit: false },
+  };
+}
 
 /**
  * Returns list of all defined roles/designations with their active module permission settings.
@@ -383,19 +464,7 @@ export async function getModulePermissions() {
     UserRole.MEMBER,
   ];
 
-  const getDefaultModulesFor = (key: string) =>
-    key === UserRole.SUPER_ADMIN
-      ? Object.fromEntries(APP_MODULES.map((module) => [module.key, { canView: true, canEdit: true }]))
-      : DEFAULT_DESIGNATION_PERMISSIONS[key] || {
-          MEMBERS: { canView: true, canEdit: key === UserRole.ADMIN },
-          PAYMENTS: { canView: true, canEdit: key === UserRole.ADMIN || key === UserRole.ACCOUNTANT },
-          CUSTODY: { canView: true, canEdit: key === UserRole.ADMIN || key === UserRole.ACCOUNTANT },
-          EXPENSES: { canView: true, canEdit: key === UserRole.ADMIN || key === UserRole.ACCOUNTANT },
-          INVESTMENTS: { canView: key !== UserRole.MEMBER, canEdit: key === UserRole.ADMIN || key === UserRole.INVESTMENT_MANAGER },
-          REPORTS: { canView: key !== UserRole.MEMBER, canEdit: key === UserRole.ADMIN },
-          GOVERNANCE: { canView: key !== UserRole.MEMBER, canEdit: key === UserRole.ADMIN },
-          SETTINGS: { canView: key === UserRole.ADMIN, canEdit: key === UserRole.ADMIN },
-        };
+  const getDefaultModulesFor = (key: string) => getDefaultModulesForKey(key);
 
   const pickValidModules = (mods?: Record<string, { canView: boolean; canEdit: boolean }> | null) => {
     if (!mods) return {};
@@ -560,16 +629,7 @@ export async function getUserEffectivePermissions(user: HydratedDocument<IUser>)
 
   const defaultMods =
     (effectiveDesignation && DEFAULT_DESIGNATION_PERMISSIONS[effectiveDesignation]) ||
-    (DEFAULT_DESIGNATION_PERMISSIONS[role] || {
-      MEMBERS: { canView: true, canEdit: role === UserRole.ADMIN },
-      PAYMENTS: { canView: true, canEdit: role === UserRole.ADMIN || role === UserRole.ACCOUNTANT },
-      CUSTODY: { canView: true, canEdit: role === UserRole.ADMIN || role === UserRole.ACCOUNTANT },
-      EXPENSES: { canView: true, canEdit: role === UserRole.ADMIN || role === UserRole.ACCOUNTANT },
-      INVESTMENTS: { canView: role !== UserRole.MEMBER, canEdit: role === UserRole.ADMIN },
-      REPORTS: { canView: role !== UserRole.MEMBER, canEdit: role === UserRole.ADMIN },
-      GOVERNANCE: { canView: role !== UserRole.MEMBER, canEdit: role === UserRole.ADMIN },
-      SETTINGS: { canView: true, canEdit: role === UserRole.ADMIN },
-    });
+    getDefaultModulesForKey(role);
 
   const resolvedModules: Record<string, { canView: boolean; canEdit: boolean }> = {};
   for (const mod of APP_MODULES) {
