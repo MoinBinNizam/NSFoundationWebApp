@@ -2,6 +2,7 @@ import dotenv from 'dotenv';
 import mongoose from 'mongoose';
 import { connectDatabase } from '../config/db.js';
 import { User } from '../models/User.js';
+import { Member } from '../models/Member.js';
 import { hashPassword } from '../utils/password.js';
 import { UserRole, AccountantType, UserStatus } from '../types/models.js';
 
@@ -41,6 +42,15 @@ async function seed() {
         status: UserStatus.ACTIVE,
       },
       {
+        name: 'Moin Bin Nizam (Primary Accountant)',
+        email: 'accountant@nsfoundation.org',
+        password: process.env.SEED_ACCOUNTANT_PASSWORD || 'Accountant@123456',
+        phone: '+8801700000003',
+        role: UserRole.ACCOUNTANT,
+        accountantType: AccountantType.PRIMARY,
+        status: UserStatus.ACTIVE,
+      },
+      {
         name: 'Samrat (Assistant Accountant)',
         email: 'assistant@nsfoundation.org',
         password: process.env.SEED_ASSISTANT_PASSWORD || 'Assistant@123456',
@@ -49,10 +59,29 @@ async function seed() {
         accountantType: AccountantType.ASSISTANT,
         status: UserStatus.ACTIVE,
       },
+      {
+        name: 'Investment Moderator',
+        email: 'investor@nsfoundation.org',
+        password: process.env.SEED_INVESTOR_PASSWORD || 'Investor@123456',
+        phone: '+8801700000004',
+        role: UserRole.INVESTMENT_MANAGER,
+        accountantType: null,
+        status: UserStatus.ACTIVE,
+      },
     ];
 
     for (const u of usersToSeed) {
       const passwordHash = await hashPassword(u.password);
+      let linkedMemberId: mongoose.Types.ObjectId | undefined;
+      if (u.role === UserRole.MEMBER) {
+        const matchedMember =
+          (await Member.findOne({ phone: u.phone }).select('_id').lean()) ||
+          (await Member.findOne({ email: u.email }).select('_id').lean()) ||
+          (await Member.findOne({ status: 'ACTIVE' }).sort({ memberId: 1 }).select('_id').lean());
+        if (matchedMember) {
+          linkedMemberId = matchedMember._id as mongoose.Types.ObjectId;
+        }
+      }
       const existing = await User.findOne({ email: u.email });
       if (existing) {
         existing.passwordHash = passwordHash;
@@ -60,8 +89,11 @@ async function seed() {
         existing.role = u.role;
         existing.accountantType = u.accountantType;
         existing.status = u.status;
+        if (linkedMemberId && !existing.memberId) {
+          existing.memberId = linkedMemberId;
+        }
         await existing.save();
-        console.log(`[UPDATED] User '${u.email}' password and details refreshed.`);
+        console.log(`[UPDATED] User '${u.email}' password and details refreshed.${existing.memberId ? ` (linked memberId: ${existing.memberId})` : ''}`);
       } else {
         await User.create({
           name: u.name,
@@ -71,8 +103,9 @@ async function seed() {
           role: u.role,
           accountantType: u.accountantType,
           status: u.status,
+          ...(linkedMemberId ? { memberId: linkedMemberId } : {}),
         });
-        console.log(`[CREATED] Seeded user: ${u.email} (${u.role} - ${u.accountantType})`);
+        console.log(`[CREATED] Seeded user: ${u.email} (${u.role}${u.accountantType ? ` - ${u.accountantType}` : ''})${linkedMemberId ? ` [linked memberId: ${linkedMemberId}]` : ''}`);
       }
     }
 

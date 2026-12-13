@@ -9,10 +9,31 @@ import { getMemberTransparencySettings } from '../services/settings.service.js';
 import { ReceiptStorageService } from '../services/ocr/storage/receipt-storage.service.js';
 import { PaymentService } from '../services/payment.service.js';
 
+async function resolveOrLinkMemberId(req: AuthRequest): Promise<Types.ObjectId | null> {
+  if (!req.user) return null;
+  if (req.user.memberId) return req.user.memberId as Types.ObjectId;
+  const orConditions: Array<Record<string, unknown>> = [];
+  if (req.user.email) {
+    orConditions.push({ email: req.user.email.trim().toLowerCase() });
+  }
+  if (req.user.phone) {
+    orConditions.push({ phone: req.user.phone.trim() });
+  }
+  if (!orConditions.length) return null;
+  const matchedMember = await Member.findOne({ $or: orConditions }).select('_id').lean();
+  if (!matchedMember) return null;
+  const alreadyLinked = await User.findOne({ memberId: matchedMember._id, _id: { $ne: req.user._id } }).select('_id').lean();
+  if (alreadyLinked) return null;
+  await User.updateOne({ _id: req.user._id }, { $set: { memberId: matchedMember._id } });
+  req.user.memberId = matchedMember._id as Types.ObjectId;
+  return matchedMember._id as Types.ObjectId;
+}
+
 export async function getMyPortal(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
   try {
-    if (!req.user?.memberId) return next(createError('This account is not linked to a member profile.', 403));
-    const member = await Member.findById(req.user.memberId).lean();
+    const memberId = await resolveOrLinkMemberId(req);
+    if (!memberId) return next(createError('This account is not linked to a member profile.', 403));
+    const member = await Member.findById(memberId).lean();
     if (!member) return next(createError('Linked member profile was not found.', 404));
     const [share, payments, ledgers] = await Promise.all([
       ShareHistory.findOne({ memberId: member._id }).sort({ effectiveMonth: -1, createdAt: -1 }).lean(),
