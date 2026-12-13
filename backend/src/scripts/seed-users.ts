@@ -24,7 +24,7 @@ async function seed() {
         status: UserStatus.ACTIVE,
       },
       {
-        name: 'Moin Bin Nizam (Primary Admin & Accountant)',
+        name: 'Moin Uddin (Admin)',
         email: 'admin@nsfoundation.org',
         password: process.env.SEED_ADMIN_PASSWORD || 'Admin@123456',
         phone: '+8801700000001',
@@ -42,7 +42,7 @@ async function seed() {
         status: UserStatus.ACTIVE,
       },
       {
-        name: 'Moin Bin Nizam (Primary Accountant)',
+        name: 'Moin Uddin (Primary Accountant)',
         email: 'accountant@nsfoundation.org',
         password: process.env.SEED_ACCOUNTANT_PASSWORD || 'Accountant@123456',
         phone: '+8801700000003',
