@@ -18,6 +18,8 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
   const { logo, uploadLogo, resetLogo } = useLogo();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [defaultLogoFailed, setDefaultLogoFailed] = useState(false);
+  const displayLogo = logo || (!defaultLogoFailed ? '/pwa-192x192.png' : null);
 
   const sizeClasses = {
     sm: 'w-7 h-7 rounded-lg text-xs',
@@ -56,10 +58,13 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
         } ${className}`}
         title={editable ? 'Click to upload NS Foundation Logo' : altText}
       >
-        {logo ? (
+        {displayLogo ? (
           <img
-            src={logo}
+            src={displayLogo}
             alt={altText}
+            onError={() => {
+              if (!logo) setDefaultLogoFailed(true);
+            }}
             className="w-full h-full object-contain rounded-inherit bg-white"
           />
         ) : (

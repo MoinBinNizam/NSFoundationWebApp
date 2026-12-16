@@ -1843,8 +1843,9 @@ export const bangla: Record<string, string> = {
   'Moin Custody Total': 'মঈন উদ্দীনের মোট তহবিল স্থিতি',
   'Samrat Custody Total': 'সম্রাটের মোট তহবিল স্থিতি',
   'Investment Wallets Total': 'বিনিয়োগ ওয়ালেটের মোট স্থিতি',
-  'Moin': 'মঈন',
-  'Moin Uddin': 'মঈন উদ্দীন',
+      'Moin': 'মঈন',
+  'Moin Bin Nizam': 'মঈন বিন নিজাম',
+  'Moin Uddin': 'মঈন উদ্দিন',
   'Accountant Moin': 'হিসাবরক্ষক মঈন উদ্দীন',
   'Accountant Moin Uddin': 'হিসাবরক্ষক মঈন উদ্দীন',
   "Moin's Custody": 'মঈন উদ্দীনের তহবিল',
@@ -2312,6 +2313,7 @@ export function translateText(value: string, language: Language): string {
 
   // ENGLISH MODE: Ensure any Bengali text (names, roles, dues metrics) translates to clean English
   if (language !== 'bn') {
+    if (trimmed === 'মঈন বিন নিজাম') return 'Moin Bin Nizam';
     if (trimmed === 'মঈন উদ্দীন' || trimmed === 'মঈন উদ্দিন' || trimmed === 'মঈন') return 'Moin Uddin';
     if (trimmed === 'নুরুল আমিন সম্রাট' || trimmed === 'নুরুল ইসলাম সম্রাট' || trimmed === 'সম্রাট') return 'Nurul Amin Samrat';
     if (trimmed === 'সালাহ উদ্দিন শুভ' || trimmed === 'সালাউদ্দিন শুভ' || trimmed === 'শুভ') return 'Salah Uddin Shuvo';
@@ -2344,7 +2346,8 @@ export function translateText(value: string, language: Language): string {
   }
 
   // BANGLA MODE: Translate standard names and values
-  if (trimmed === 'Moin Uddin' || trimmed === 'Moin Bin Nizam') return 'মঈন উদ্দীন';
+  if (trimmed === 'Moin Bin Nizam') return 'মঈন বিন নিজাম';
+  if (trimmed === 'Moin Uddin') return 'মঈন উদ্দিন';
   if (trimmed === 'Moin') return 'মঈন';
   if (trimmed === 'Nurul Islam Samrat' || trimmed === 'Samrat') return 'নুরুল ইসলাম সম্রাট';
   if (trimmed === 'Salahuddin Shuvo' || trimmed === 'Shuvo') return 'সালাউদ্দিন শুভ';
@@ -2454,8 +2457,10 @@ const MEMBER_NAME_BN_MAP: Record<string, string> = {
   'salah uddin shuvo': 'সালাহ উদ্দিন শুভ',
   'salahuddin shuvo': 'সালাহ উদ্দিন শুভ',
   'safiqul islam': 'শফিকুল ইসলাম',
-  'moin uddin': 'মঈন উদ্দীন',
-  'moin uddin (accountant)': 'মঈন উদ্দীন (হিসাবরক্ষক)',
+  'moin bin nizam': 'মঈন বিন নিজাম',
+  'moin bin nizam (admin)': 'মঈন বিন নিজাম (অ্যাডমিন)',
+  'moin uddin': 'মঈন উদ্দিন',
+  'moin uddin (accountant)': 'মঈন উদ্দিন (হিসাবরক্ষক)',
   'nurul amin samrat': 'নুরুল আমিন সম্রাট',
   'nurul islam samrat': 'নুরুল আমিন সম্রাট',
   'nayem islam': 'নাঈম ইসলাম',
@@ -2495,6 +2500,7 @@ const MEMBER_NAME_EN_FROM_BN: Record<string, string> = {
   'সালাহ উদ্দিন শুভ': 'Salah Uddin Shuvo',
   'শফিকুল ইসলাম': 'Safiqul Islam',
   'সফিকুল ইসলাম': 'Safiqul Islam',
+  'মঈন বিন নিজাম': 'Moin Bin Nizam',
   'মঈন উদ্দীন': 'Moin Uddin',
   'মঈন উদ্দিন': 'Moin Uddin',
   'নুরুল আমিন সম্রাট': 'Nurul Amin Samrat',
