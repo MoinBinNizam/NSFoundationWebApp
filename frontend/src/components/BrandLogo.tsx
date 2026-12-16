@@ -19,7 +19,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [defaultLogoFailed, setDefaultLogoFailed] = useState(false);
-  const displayLogo = logo || (!defaultLogoFailed ? '/pwa-192x192.png' : null);
+  const displayLogo = logo || (!defaultLogoFailed ? '/ns-foundation-logo.jpeg' : null);
 
   const sizeClasses = {
     sm: 'w-7 h-7 rounded-lg text-xs',
