@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { apiRequest } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
@@ -352,7 +353,23 @@ export const PaymentsPage: React.FC = () => {
     Boolean(holder && (holder._id === user?.id || (user?.accountantType && holder.accountantType === user.accountantType)));
 
   // Active Top-level Tab
-  const [activeTab, setActiveTab] = useState<'analytics' | 'ledger' | 'rules' | 'ocr'>('analytics');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [activeTab, setActiveTab] = useState<'analytics' | 'ledger' | 'rules' | 'ocr'>(() => {
+    const tabParam = searchParams.get('tab');
+    return tabParam === 'ocr' || tabParam === 'ledger' || tabParam === 'rules' ? tabParam : 'analytics';
+  });
+  const [deepLinkReceiptId, setDeepLinkReceiptId] = useState<string | null>(() => searchParams.get('receiptId'));
+
+  useEffect(() => {
+    const tabParam = searchParams.get('tab');
+    const receiptParam = searchParams.get('receiptId');
+    if (tabParam === 'ocr' || tabParam === 'ledger' || tabParam === 'rules' || tabParam === 'analytics') {
+      setActiveTab(tabParam);
+    }
+    if (receiptParam) {
+      setDeepLinkReceiptId(receiptParam);
+    }
+  }, [searchParams]);
 
   // Filter States for Analytics
   const [timeframe, setTimeframe] = useState<'all' | 'daily' | 'monthly' | 'yearly'>('all');
@@ -1887,18 +1904,24 @@ export const PaymentsPage: React.FC = () => {
                     </div>
 
                     <div className="flex items-center justify-start lg:justify-end gap-2 flex-wrap shrink-0">
-                      {(!isScopedAccountant || user?.accountantType === 'PRIMARY') && (
-                        <span className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap text-[11px] font-bold text-blue-300 bg-blue-950/50 border border-blue-500/30 px-3 py-1 rounded-lg">
-                          <Crown size={12} className="text-blue-400 shrink-0" />
-                          <span>{language === 'bn' ? 'প্রধান: মঈন উদ্দীন' : 'Primary: Moin Uddin'}</span>
-                        </span>
-                      )}
-                      {(!isScopedAccountant || user?.accountantType === 'ASSISTANT') && (
-                        <span className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap text-[11px] font-bold text-purple-300 bg-purple-950/50 border border-purple-500/30 px-3 py-1 rounded-lg">
-                          <Key size={12} className="text-purple-400 shrink-0" />
-                          <span>{language === 'bn' ? 'সহকারী: নুরুল আমিন সম্রাট' : 'Assistant: Nurul Amin Samrat'}</span>
-                        </span>
-                      )}
+                      {dualAccountants.map((acc) => {
+                        const isPrimary = acc.accountantType === 'PRIMARY' || acc.name.toLowerCase().includes('moin');
+                        return (
+                          <span
+                            key={`pill-${acc._id}`}
+                            className={`inline-flex items-center justify-center gap-1.5 whitespace-nowrap text-[11px] font-bold px-3 py-1 rounded-lg border ${
+                              isPrimary
+                                ? 'text-blue-300 bg-blue-950/50 border-blue-500/30'
+                                : 'text-purple-300 bg-purple-950/50 border-purple-500/30'
+                            }`}
+                          >
+                            {isPrimary ? <Crown size={12} className="text-blue-400 shrink-0" /> : <Key size={12} className="text-purple-400 shrink-0" />}
+                            <span>
+                              {isPrimary ? t('Primary') : t('Assistant')}: {localizeMemberName(acc.name, language)}
+                            </span>
+                          </span>
+                        );
+                      })}
                     </div>
                   </div>
 
@@ -1950,11 +1973,7 @@ export const PaymentsPage: React.FC = () => {
 
                                   <div>
                                     <h3 className="text-base sm:text-lg font-black text-white flex items-center gap-2">
-                                      <span>
-                                        {isPrimary
-                                          ? (language === 'bn' ? 'মঈন উদ্দীন' : 'Moin Uddin')
-                                          : (language === 'bn' ? 'নুরুল ইসলাম সম্রাট' : 'Nurul Islam Samrat')}
-                                      </span>
+                                      <span>{localizeMemberName(acc.name, language)}</span>
                                     </h3>
                                     <div className="flex items-center gap-2 mt-1 flex-wrap">
                                       <span
@@ -3098,6 +3117,15 @@ export const PaymentsPage: React.FC = () => {
         <ReceiptOcrManager
           membersList={membersList}
           custodyAccounts={custodyAccounts}
+          initialReceiptId={deepLinkReceiptId || undefined}
+          onInitialReceiptOpened={() => {
+            setDeepLinkReceiptId(null);
+            if (searchParams.get('receiptId')) {
+              const nextParams = new URLSearchParams(searchParams);
+              nextParams.delete('receiptId');
+              setSearchParams(nextParams, { replace: true });
+            }
+          }}
           onShareReceipt={(payment) => handleOpenShareReceipt(payment)}
           onPaymentPosted={(payment) => {
             void refreshAnalyticsAfterPayment(payment);
@@ -3130,7 +3158,7 @@ export const PaymentsPage: React.FC = () => {
                 ) : (
                   <>
                     <h3 className="text-lg font-bold text-white">{t('Record Member Contribution')}</h3>
-                    <p className="mt-0.5 text-xs text-gray-400">{t('Record payment collected by Moin or Samrat with automatic allocation engine.')}</p>
+                    <p className="mt-0.5 text-xs text-gray-400">{t('Record payment collected by an authorized accountant with automatic allocation engine.')}</p>
                   </>
                 )}
               </div>

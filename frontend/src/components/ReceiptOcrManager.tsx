@@ -104,6 +104,8 @@ export interface ReceiptItem {
 interface ReceiptOcrManagerProps {
   membersList: MemberOption[];
   custodyAccounts: CustodyOption[];
+  initialReceiptId?: string;
+  onInitialReceiptOpened?: () => void;
   onPaymentPosted?: (payment: any) => void;
   onShareReceipt?: (payment: any) => void;
   onClose?: () => void;
@@ -113,6 +115,8 @@ interface ReceiptOcrManagerProps {
 export const ReceiptOcrManager: React.FC<ReceiptOcrManagerProps> = ({
   membersList,
   custodyAccounts,
+  initialReceiptId,
+  onInitialReceiptOpened,
   onPaymentPosted,
   onShareReceipt,
   onClose,
@@ -195,6 +199,7 @@ export const ReceiptOcrManager: React.FC<ReceiptOcrManagerProps> = ({
         ? res.data
         : res.data?.receipts || (Array.isArray(res) ? res : []);
       setReceipts(list);
+      window.dispatchEvent(new CustomEvent('receipts:updated'));
     } catch (err: any) {
       console.error('Failed to fetch receipts:', err);
     } finally {
@@ -205,6 +210,27 @@ export const ReceiptOcrManager: React.FC<ReceiptOcrManagerProps> = ({
   useEffect(() => {
     fetchReceipts();
   }, [fetchReceipts]);
+
+  const openedInitialRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!initialReceiptId || openedInitialRef.current === initialReceiptId) return;
+    const match = receipts.find((r) => r.receiptId === initialReceiptId || r._id === initialReceiptId);
+    if (match) {
+      openedInitialRef.current = initialReceiptId;
+      void openReview(match);
+      onInitialReceiptOpened?.();
+    } else if (!loading) {
+      openedInitialRef.current = initialReceiptId;
+      apiRequest<ReceiptItem>(`/payments/receipts/${initialReceiptId}`)
+        .then((res) => {
+          if (res.data) void openReview(res.data);
+          onInitialReceiptOpened?.();
+        })
+        .catch(() => {
+          onInitialReceiptOpened?.();
+        });
+    }
+  }, [initialReceiptId, receipts, loading]);
 
   // Handle file upload (supports targetMemberId for pre-assignment)
   const handleFileUpload = async (files: FileList | null) => {

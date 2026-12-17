@@ -216,6 +216,50 @@ export class ReceiptService {
   }
 
   /**
+   * Lists pending (unposted/unrejected) receipts for accountant notifications,
+   * optionally scoped to custody accounts held by specific accountant user IDs.
+   */
+  static async listPendingNotifications(holderIds?: string[]): Promise<{
+    notifications: PaymentReceiptDocument[];
+    total: number;
+  }> {
+    const query: Record<string, any> = {
+      status: { $nin: [ReceiptStatus.POSTED, ReceiptStatus.REJECTED] },
+    };
+
+    if (holderIds && holderIds.length > 0) {
+      const { CustodyAccount } = await import('../../models/CustodyAccount.js');
+      const accounts = await CustodyAccount.find({
+        holderId: { $in: holderIds },
+      })
+        .select('_id')
+        .lean();
+      const accountIds = accounts.map((a) => a._id);
+      if (accountIds.length === 0) {
+        return { notifications: [], total: 0 };
+      }
+      query.$or = [
+        { 'reviewedData.custodyAccountId': { $in: accountIds } },
+        { 'custodyMatch.selectedCustodyAccountId': { $in: accountIds } },
+      ];
+    }
+
+    const [notifications, total] = await Promise.all([
+      PaymentReceipt.find(query)
+        .sort({ createdAt: -1 })
+        .limit(20)
+        .populate('reviewedData.memberId', 'memberId name phone')
+        .populate('memberMatch.selectedMemberId', 'memberId name phone')
+        .populate('reviewedData.custodyAccountId', 'name channel')
+        .populate('custodyMatch.selectedCustodyAccountId', 'name channel')
+        .populate('uploadedBy', 'name email'),
+      PaymentReceipt.countDocuments(query),
+    ]);
+
+    return { notifications, total };
+  }
+
+  /**
    * Review and edit working fields of a receipt before posting.
    */
   static async reviewReceipt(

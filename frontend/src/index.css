@@ -57,14 +57,20 @@
   --font-poppins: 'Poppins', -apple-system, BlinkMacSystemFont, 'Hind Siliguri', sans-serif;
   --font-lora: 'Lora', Georgia, 'Tiro Bangla', serif;
 
-  --font-default: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Hind Siliguri', sans-serif;
-  --font-sans: 'Hind Siliguri', 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-default: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'SolaimanLipi', sans-serif;
+  --font-sans: 'SolaimanLipi', 'Kalpurush', 'Plus Jakarta Sans', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', monospace;
   /* Dynamic Bangla Font Variable */
-  --font-bangla-selected: 'Hind Siliguri', 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-bangla-selected: 'SolaimanLipi', 'Kalpurush', 'Noto Sans Bengali', sans-serif;
 }
 
 /* Dynamic Bangla Font Selection (Applied whenever user picks a Bangla font) */
+html[data-bangla-font="solaiman-lipi"] {
+  --font-bangla-selected: 'SolaimanLipi', 'Kalpurush', 'Noto Sans Bengali', sans-serif;
+}
+html[data-bangla-font="sutonnymj"] {
+  --font-bangla-selected: 'SutonnyMJ', 'SolaimanLipi', 'Kalpurush', 'Noto Sans Bengali', sans-serif;
+}
 html[data-bangla-font="hind-siliguri"] {
   --font-bangla-selected: 'Hind Siliguri', 'Plus Jakarta Sans', system-ui, sans-serif;
 }

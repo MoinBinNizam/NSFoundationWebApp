@@ -3,9 +3,10 @@ import { Language, translateText } from '../i18n/translations';
 
 export type Theme = 'dark' | 'light';
 export type BanglaFont =
+  | 'solaiman-lipi'
+  | 'sutonnymj'
   | 'hind-siliguri'
   | 'noto-sans-bengali'
-  | 'solaiman-lipi'
   | 'kalpurush'
   | 'tiro-bangla'
   | 'anek-bangla'
@@ -23,9 +24,10 @@ export type EnglishFont =
 export type FontSize = 'small' | 'medium' | 'large' | 'xlarge';
 
 export const BANGLA_PRIMARY_MAP: Record<BanglaFont, string> = {
+  'solaiman-lipi': "'SolaimanLipi', 'Kalpurush', 'Noto Sans Bengali'",
+  'sutonnymj': "'SutonnyMJ', 'SolaimanLipi', 'Kalpurush', 'Noto Sans Bengali'",
   'hind-siliguri': "'Hind Siliguri', 'Plus Jakarta Sans'",
   'noto-sans-bengali': "'Noto Sans Bengali', 'Plus Jakarta Sans'",
-  'solaiman-lipi': "'SolaimanLipi', 'Kalpurush', 'Noto Sans Bengali'",
   'kalpurush': "'Kalpurush', 'SolaimanLipi', 'Noto Sans Bengali'",
   'tiro-bangla': "'Tiro Bangla', 'Noto Serif Bengali'",
   'anek-bangla': "'Anek Bangla', 'Plus Jakarta Sans'",
@@ -43,9 +45,10 @@ export const ENGLISH_PRIMARY_MAP: Record<EnglishFont, string> = {
 };
 
 export const FONT_FAMILY_MAP: Record<BanglaFont, string> = {
+  'solaiman-lipi': "'SolaimanLipi', 'Kalpurush', 'Noto Sans Bengali', sans-serif",
+  'sutonnymj': "'SutonnyMJ', 'SolaimanLipi', 'Kalpurush', 'Noto Sans Bengali', sans-serif",
   'hind-siliguri': "'Hind Siliguri', 'Plus Jakarta Sans', system-ui, sans-serif",
   'noto-sans-bengali': "'Noto Sans Bengali', 'Plus Jakarta Sans', system-ui, sans-serif",
-  'solaiman-lipi': "'SolaimanLipi', 'Kalpurush', 'Noto Sans Bengali', sans-serif",
   'kalpurush': "'Kalpurush', 'SolaimanLipi', 'Noto Sans Bengali', sans-serif",
   'tiro-bangla': "'Tiro Bangla', 'Noto Serif Bengali', 'Plus Jakarta Sans', serif",
   'anek-bangla': "'Anek Bangla', 'Plus Jakarta Sans', system-ui, sans-serif",
@@ -101,13 +104,13 @@ export const PreferencesProvider: React.FC<{ children: React.ReactNode }> = ({ c
     const saved = localStorage.getItem('banglaFont') as BanglaFont | null;
     if (
       saved &&
-      ['hind-siliguri', 'noto-sans-bengali', 'solaiman-lipi', 'kalpurush', 'tiro-bangla', 'anek-bangla', 'default'].includes(
+      ['solaiman-lipi', 'sutonnymj', 'hind-siliguri', 'noto-sans-bengali', 'kalpurush', 'tiro-bangla', 'anek-bangla', 'default'].includes(
         saved
       )
     ) {
       return saved;
     }
-    return 'hind-siliguri';
+    return 'solaiman-lipi';
   });
   const [englishFont, setEnglishFont] = useState<EnglishFont>(() => {
     const saved = localStorage.getItem('englishFont') as EnglishFont | null;

@@ -5,6 +5,7 @@ import { usePreferences } from '../context/PreferencesContext';
 import { ModuleGuide } from '../components/ModuleGuide';
 import { ModuleHeader } from '../components/ModuleHeader';
 import { TableScrollControls } from '../components/TableScrollControls';
+import { localizeMemberName } from '../i18n/translations';
 import { formatMoney } from '../utils/formatters';
 import {
   Wallet,
@@ -649,7 +650,11 @@ export const CustodyPage: React.FC = () => {
           {(!isScopedAccountant || user?.accountantType === 'PRIMARY') && (
           <div className="glass-card p-5 border-l-4 border-l-purple-500 min-w-0 overflow-hidden">
             <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
-              <span>{t('Moin Custody (Primary)')}</span>
+              <span>
+                {groupedCustody.moin[0]?.holderId?.name
+                  ? `${localizeMemberName(groupedCustody.moin[0].holderId.name, language)} (${t('Primary')})`
+                  : t('Primary Accountant Custody')}
+              </span>
               <Shield size={18} className="text-purple-400 shrink-0" />
             </div>
             <p className="summary-card-value text-purple-400 mt-2">
@@ -665,7 +670,11 @@ export const CustodyPage: React.FC = () => {
           {(!isScopedAccountant || user?.accountantType === 'ASSISTANT') && (
           <div className="glass-card p-5 border-l-4 border-l-blue-500 min-w-0 overflow-hidden">
             <div className="flex items-center justify-between text-gray-400 text-xs font-semibold uppercase">
-              <span>{t('Samrat Custody (Assistant)')}</span>
+              <span>
+                {groupedCustody.samrat[0]?.holderId?.name
+                  ? `${localizeMemberName(groupedCustody.samrat[0].holderId.name, language)} (${t('Assistant')})`
+                  : t('Assistant Accountant Custody')}
+              </span>
               <Layers size={18} className="text-blue-400 shrink-0" />
             </div>
             <p className="summary-card-value text-blue-400 mt-2">
@@ -780,7 +789,7 @@ export const CustodyPage: React.FC = () => {
                           : 'bg-gray-800 text-gray-300 border-gray-700'
                       }`}
                     >
-                      {isMoin ? (language === 'bn' ? 'মঈন উদ্দীন' : 'Moin Uddin') : isSamrat ? (language === 'bn' ? 'নুরুল আমিন সম্রাট' : 'Samrat') : t(holder.name)} ({isMoin ? t('Primary') : isSamrat ? t('Assistant') : t('Custodian')})
+                      {localizeMemberName(holder.name, language)} ({isMoin ? t('Primary') : isSamrat ? t('Assistant') : t('Custodian')})
                     </span>
                   ) : (
                     <span className="text-xs text-gray-500 bg-gray-800/60 px-2 py-0.5 rounded border border-gray-700">
@@ -903,7 +912,9 @@ export const CustodyPage: React.FC = () => {
                   </div>
                   <div>
                     <h2 className="text-base font-bold text-white tracking-wide">
-                      {t("Accountant Moin's Custody")}
+                      {groupedAccounts.moin[0]?.holderId?.name
+                        ? `${localizeMemberName(groupedAccounts.moin[0].holderId.name, language)} — ${t('Custody')}`
+                        : t('Primary Accountant Custody')}
                     </h2>
                     <span className="text-xs text-purple-300/80">
                       {t('Primary Accountant')} — {groupedAccounts.moin.length} {t('accounts')}
@@ -913,7 +924,7 @@ export const CustodyPage: React.FC = () => {
                 <div className="flex items-center gap-2 bg-purple-500/10 border border-purple-500/20 px-3 py-1.5 rounded-xl">
                   <span className="text-xs text-gray-400">{t('Subtotal')}:</span>
                   <span className="text-base font-bold text-purple-300 font-mono">
-                    BDT {groupedAccounts.moinTotal.toLocaleString()}
+                    {formatMoney(groupedAccounts.moinTotal)}
                   </span>
                 </div>
               </div>
@@ -933,7 +944,9 @@ export const CustodyPage: React.FC = () => {
                   </div>
                   <div>
                     <h2 className="text-base font-bold text-white tracking-wide">
-                      {t("Accountant Samrat's Custody")}
+                      {groupedAccounts.samrat[0]?.holderId?.name
+                        ? `${localizeMemberName(groupedAccounts.samrat[0].holderId.name, language)} — ${t('Custody')}`
+                        : t('Assistant Accountant Custody')}
                     </h2>
                     <span className="text-xs text-blue-300/80">
                       {t('Assistant Accountant')} — {groupedAccounts.samrat.length} {t('accounts')}
@@ -943,7 +956,7 @@ export const CustodyPage: React.FC = () => {
                 <div className="flex items-center gap-2 bg-blue-500/10 border border-blue-500/20 px-3 py-1.5 rounded-xl">
                   <span className="text-xs text-gray-400">{t('Subtotal')}:</span>
                   <span className="text-base font-bold text-blue-300 font-mono">
-                    BDT {groupedAccounts.samratTotal.toLocaleString()}
+                    {formatMoney(groupedAccounts.samratTotal)}
                   </span>
                 </div>
               </div>

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
-import { Lock, Mail, ArrowRight, ShieldCheck, AlertCircle, Clock, Sparkles, Eye, EyeOff } from 'lucide-react';
+import { Lock, Mail, ArrowRight, AlertCircle, Clock, Eye, EyeOff } from 'lucide-react';
 import { BrandLogo } from '../components/BrandLogo';
 import { getInterruptedWork, clearInterruptedWork } from '../services/api';
 
@@ -11,8 +11,8 @@ export const LoginPage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const isTimeout = searchParams.get('reason') === 'idle_timeout';
 
-  const [email, setEmail] = useState('admin@nsfoundation.org');
-  const [password, setPassword] = useState('Admin@123456');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -41,39 +41,6 @@ export const LoginPage: React.FC = () => {
       navigate(resolveTargetRoute(stored), { replace: true });
     } catch (err: unknown) {
       setError((err as Error).message || t('Invalid credentials'));
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleQuickLogin = async (role: 'ADMIN' | 'ACCOUNTANT' | 'ASSISTANT' | 'INVESTOR' | 'MEMBER') => {
-    setError(null);
-    let targetEmail = 'admin@nsfoundation.org';
-    let targetPassword = 'Admin@123456';
-
-    if (role === 'ACCOUNTANT') {
-      targetEmail = 'accountant@nsfoundation.org';
-      targetPassword = 'Accountant@123456';
-    } else if (role === 'ASSISTANT') {
-      targetEmail = 'assistant@nsfoundation.org';
-      targetPassword = 'Assistant@123456';
-    } else if (role === 'INVESTOR') {
-      targetEmail = 'investor@nsfoundation.org';
-      targetPassword = 'Investor@123456';
-    } else if (role === 'MEMBER') {
-      targetEmail = 'member@nsfoundation.org';
-      targetPassword = 'Member@123456';
-    }
-
-    setEmail(targetEmail);
-    setPassword(targetPassword);
-    setSubmitting(true);
-    try {
-      await login(targetEmail, targetPassword);
-      const stored = JSON.parse(sessionStorage.getItem('user') || localStorage.getItem('user') || '{}');
-      navigate(resolveTargetRoute(stored), { replace: true });
-    } catch (err: unknown) {
-      setError((err as Error).message || t('Login failed'));
     } finally {
       setSubmitting(false);
     }
@@ -200,76 +167,6 @@ export const LoginPage: React.FC = () => {
               {t('Forgot password?')}
             </Link>
             <span className="text-slate-500">{t('Member access is issued by Admin')}</span>
-          </div>
-
-          {/* Quick 1-Click Instant Testing Access (Admin, Accountant, Member) */}
-          <div className="mt-7 pt-5 border-t border-slate-800">
-            <p className="text-[11px] font-semibold tracking-wider text-slate-400 uppercase mb-3 flex items-center justify-between">
-              <span className="flex items-center gap-1.5">
-                <Sparkles size={14} className="text-amber-400" />
-                <span>{language === 'bn' ? '১-ক্লিকে ইনস্ট্যান্ট টেস্ট এক্সেস:' : '1-Click Instant Test Access:'}</span>
-              </span>
-              <span className="text-[10px] text-slate-500">
-                {language === 'bn' ? 'টেস্টের জন্য উন্মুক্ত' : 'Instant Sign-In'}
-              </span>
-            </p>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-              <button
-                type="button"
-                disabled={submitting}
-                className="flex flex-col items-center justify-center p-2.5 bg-slate-800/80 hover:bg-slate-800 border border-slate-700/80 hover:border-blue-500/50 rounded-xl text-xs font-medium text-slate-200 transition-all hover:text-white"
-                onClick={() => handleQuickLogin('ADMIN')}
-                title="Log in as Admin User"
-              >
-                <ShieldCheck size={16} className="text-blue-400 mb-1" />
-                <span className="text-[11px] font-bold text-white truncate w-full text-center">{language === 'bn' ? 'অ্যাডমিন ইউজার' : 'Admin User'}</span>
-                <span className="text-[9px] text-slate-400 truncate w-full text-center">Full Access</span>
-              </button>
-              <button
-                type="button"
-                disabled={submitting}
-                className="flex flex-col items-center justify-center p-2.5 bg-slate-800/80 hover:bg-slate-800 border border-slate-700/80 hover:border-indigo-500/50 rounded-xl text-xs font-medium text-slate-200 transition-all hover:text-white"
-                onClick={() => handleQuickLogin('ACCOUNTANT')}
-                title="Log in as Primary Accountant User"
-              >
-                <ShieldCheck size={16} className="text-indigo-400 mb-1" />
-                <span className="text-[11px] font-bold text-white truncate w-full text-center">{language === 'bn' ? 'অ্যাকাউন্ট্যান্ট' : 'Accountant User'}</span>
-                <span className="text-[9px] text-slate-400 truncate w-full text-center">Primary</span>
-              </button>
-              <button
-                type="button"
-                disabled={submitting}
-                className="flex flex-col items-center justify-center p-2.5 bg-slate-800/80 hover:bg-slate-800 border border-slate-700/80 hover:border-emerald-500/50 rounded-xl text-xs font-medium text-slate-200 transition-all hover:text-white"
-                onClick={() => handleQuickLogin('ASSISTANT')}
-                title="Log in as Assistant Accountant User"
-              >
-                <ShieldCheck size={16} className="text-emerald-400 mb-1" />
-                <span className="text-[11px] font-bold text-white truncate w-full text-center">{language === 'bn' ? 'সহকারী অ্যাকাউন্ট্যান্ট' : 'Asst. Accountant'}</span>
-                <span className="text-[9px] text-slate-400 truncate w-full text-center">Assistant</span>
-              </button>
-              <button
-                type="button"
-                disabled={submitting}
-                className="flex flex-col items-center justify-center p-2.5 bg-slate-800/80 hover:bg-slate-800 border border-slate-700/80 hover:border-amber-500/50 rounded-xl text-xs font-medium text-slate-200 transition-all hover:text-white"
-                onClick={() => handleQuickLogin('INVESTOR')}
-                title="Log in as Investment Moderator"
-              >
-                <ShieldCheck size={16} className="text-amber-400 mb-1" />
-                <span className="text-[11px] font-bold text-white truncate w-full text-center">{language === 'bn' ? 'ইনভেস্টমেন্ট মডারেটর' : 'Investment Mod'}</span>
-                <span className="text-[9px] text-slate-400 truncate w-full text-center">Investments</span>
-              </button>
-              <button
-                type="button"
-                disabled={submitting}
-                className="col-span-2 sm:col-span-2 flex flex-col items-center justify-center p-2.5 bg-slate-800/80 hover:bg-slate-800 border border-slate-700/80 hover:border-violet-500/50 rounded-xl text-xs font-medium text-slate-200 transition-all hover:text-white"
-                onClick={() => handleQuickLogin('MEMBER')}
-                title="Log in as General Member"
-              >
-                <ShieldCheck size={16} className="text-violet-400 mb-1" />
-                <span className="text-[11px] font-bold text-white truncate w-full text-center">{language === 'bn' ? 'সাধারণ সদস্য' : 'General Member'}</span>
-                <span className="text-[9px] text-slate-400 truncate w-full text-center">Member Portal</span>
-              </button>
-            </div>
           </div>
         </div>
 

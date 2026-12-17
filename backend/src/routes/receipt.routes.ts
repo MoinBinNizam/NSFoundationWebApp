@@ -49,6 +49,7 @@ router.post(
 );
 
 // List receipts & queue
+router.get('/notifications', ReceiptController.notifications);
 router.get('/', ReceiptController.list);
 
 // Single receipt details and protected file streaming

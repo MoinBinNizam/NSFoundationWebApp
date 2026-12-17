@@ -553,14 +553,14 @@ export const ModuleGuide: React.FC<ModuleGuideProps> = ({ moduleKey, defaultOpen
             toggle();
           }
         }}
-        className="rounded-xl border border-blue-500/20 bg-gradient-to-r from-blue-950/30 via-slate-900/40 to-slate-950/60 hover:from-blue-950/40 hover:via-slate-900/60 hover:to-slate-950/80 px-4 py-2.5 shadow-sm backdrop-blur-md transition-all cursor-pointer flex items-center justify-between gap-3 mb-4 group"
+        className="rounded-xl border border-blue-500/20 bg-gradient-to-r from-blue-950/30 via-slate-900/40 to-slate-950/60 hover:from-blue-950/40 hover:via-slate-900/60 hover:to-slate-950/80 px-3.5 sm:px-4 py-2.5 shadow-sm backdrop-blur-md transition-all cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-4 group"
         title={isBn ? 'ব্যবহারবিধি ও নির্দেশিকা দেখতে ক্লিক করুন' : 'Click to show guide & instructions'}
       >
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="p-1.5 rounded-lg bg-blue-500/10 text-blue-400 border border-blue-500/20 group-hover:scale-105 transition-transform shrink-0">
+        <div className="flex items-start sm:items-center gap-2.5 min-w-0">
+          <div className="p-1.5 rounded-lg bg-blue-500/10 text-blue-400 border border-blue-500/20 group-hover:scale-105 transition-transform shrink-0 mt-0.5 sm:mt-0">
             <HelpCircle size={15} />
           </div>
-          <span className="text-xs font-bold text-slate-200 group-hover:text-white transition-colors truncate">
+          <span className="text-xs font-bold text-slate-200 group-hover:text-white transition-colors leading-snug break-words">
             {isBn ? guide.titleBn : guide.title}
           </span>
           <span className="hidden sm:inline-flex items-center justify-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/15 text-blue-300 border border-blue-500/25 uppercase tracking-wider shrink-0 whitespace-nowrap leading-none">
@@ -568,7 +568,7 @@ export const ModuleGuide: React.FC<ModuleGuideProps> = ({ moduleKey, defaultOpen
           </span>
         </div>
 
-        <div className="inline-flex items-center justify-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold text-blue-300 bg-blue-500/10 group-hover:bg-blue-500/20 border border-blue-500/30 transition shadow-sm shrink-0 whitespace-nowrap">
+        <div className="inline-flex items-center justify-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold text-blue-300 bg-blue-500/10 group-hover:bg-blue-500/20 border border-blue-500/30 transition shadow-sm shrink-0 whitespace-nowrap self-end sm:self-auto">
           <span>{isBn ? 'ব্যবহারবিধি ও নির্দেশিকা' : 'Show Guide'}</span>
           <ChevronDown size={14} className="group-hover:translate-y-0.5 transition-transform" />
         </div>

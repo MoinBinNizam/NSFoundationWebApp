@@ -1,6 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { apiRequest } from '../services/api';
+import { SystemTourModal } from './SystemTourModal';
+import { formatMoney } from '../utils/formatters';
 import {
   Users,
   PieChart,
@@ -21,6 +24,9 @@ import {
   X,
   Activity,
   Download,
+  Bell,
+  Compass,
+  Clock,
 } from 'lucide-react';
 
 import { BrandLogo } from './BrandLogo';
@@ -35,7 +41,83 @@ export const Layout: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [tourOpen, setTourOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [pendingReceipts, setPendingReceipts] = useState<Array<{
+    _id: string;
+    receiptId: string;
+    gateway: string;
+    status: string;
+    uploadedAt?: string;
+    createdAt?: string;
+    extractedData?: { amount?: number | null; memberName?: string | null };
+    reviewedData?: {
+      amount?: number;
+      memberId?: { memberId?: string; name?: string } | null;
+      custodyAccountId?: { name?: string; channel?: string } | null;
+    };
+    memberMatch?: { selectedMemberId?: { memberId?: string; name?: string } | null };
+    custodyMatch?: { selectedCustodyAccountId?: { name?: string; channel?: string } | null };
+  }>>([]);
+  const [pendingCount, setPendingCount] = useState(0);
+  const notifRef = useRef<HTMLDivElement>(null);
   const { language, setLanguage, t } = usePreferences();
+
+  const canReviewReceipts =
+    user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN' || user?.role === 'ACCOUNTANT';
+
+  const fetchPendingNotifications = useCallback(async () => {
+    if (!canReviewReceipts) return;
+    try {
+      const res = await apiRequest<typeof pendingReceipts>('/payments/receipts/notifications');
+      const items = Array.isArray(res.data) ? res.data : [];
+      setPendingReceipts(items);
+      setPendingCount(typeof (res as unknown as { total?: number }).total === 'number' ? (res as unknown as { total: number }).total : items.length);
+    } catch {
+      // Ignore transient notification fetch errors
+    }
+  }, [canReviewReceipts]);
+
+  useEffect(() => {
+    fetchPendingNotifications();
+    if (!canReviewReceipts) return;
+    const interval = setInterval(fetchPendingNotifications, 60000);
+    const onReceiptsUpdated = () => {
+      void fetchPendingNotifications();
+    };
+    window.addEventListener('receipts:updated', onReceiptsUpdated);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('receipts:updated', onReceiptsUpdated);
+    };
+  }, [canReviewReceipts, fetchPendingNotifications]);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (notifRef.current && !notifRef.current.contains(event.target as Node)) {
+        setNotifOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  useEffect(() => {
+    const userTourId = user?.id || user?.email;
+    if (!userTourId) return;
+    const tourKey = `ns_tour_completed_${userTourId}`;
+    if (!localStorage.getItem(tourKey)) {
+      setTourOpen(true);
+    }
+  }, [user?.id, user?.email]);
+
+  const handleCloseTour = (markCompleted = true) => {
+    const userTourId = user?.id || user?.email;
+    if (markCompleted && userTourId) {
+      localStorage.setItem(`ns_tour_completed_${userTourId}`, '1');
+    }
+    setTourOpen(false);
+  };
   const {
     isInstalled,
     hasNativePrompt,
@@ -123,12 +205,12 @@ export const Layout: React.FC = () => {
 
       {/* Sidebar - Desktop (fixed) & Mobile (drawer) */}
       <aside
-        className={`fixed lg:sticky top-0 h-screen z-50 shrink-0 w-[270px] bg-[#111827] border-r border-white/10 flex flex-col transition-transform duration-300 ease-in-out lg:translate-x-0 ${
+        className={`fixed lg:sticky top-0 h-[100dvh] max-h-[100dvh] z-50 shrink-0 w-[270px] bg-[#111827] border-r border-white/10 flex flex-col transition-transform duration-300 ease-in-out lg:translate-x-0 ${
           mobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         }`}
       >
         {/* Brand Header */}
-        <div className="p-5 border-b border-white/10 flex items-center justify-between">
+        <div className="p-5 border-b border-white/10 flex items-center justify-between shrink-0">
           <div className="flex min-w-0 items-center gap-3">
             <BrandLogo size="md" editable={user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN'} />
             <div>
@@ -152,7 +234,7 @@ export const Layout: React.FC = () => {
         </div>
 
         {/* Navigation Items */}
-        <nav className="p-3 flex-1 overflow-y-auto space-y-1">
+        <nav className="p-3 flex-1 min-h-0 overflow-y-auto space-y-1">
           <p className="text-[10px] font-bold uppercase tracking-wider text-gray-500 px-3 pt-2 pb-1.5">
             {t('Core Modules')}
           </p>
@@ -188,7 +270,7 @@ export const Layout: React.FC = () => {
         </nav>
 
         {/* User Card & Logout Footer */}
-        <div className="p-4 border-t border-white/10 bg-black/20">
+        <div className="p-4 border-t border-white/10 bg-[#0d1320] shrink-0">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5 overflow-hidden">
               <div className="w-9 h-9 rounded-full bg-gradient-to-br from-emerald-500 to-emerald-700 flex items-center justify-center text-white font-bold text-sm shrink-0 shadow-inner">
@@ -245,6 +327,112 @@ export const Layout: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            {canReviewReceipts && (
+              <div className="relative" ref={notifRef}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNotifOpen((prev) => !prev);
+                    void fetchPendingNotifications();
+                  }}
+                  className="relative btn btn-secondary btn-sm w-9 h-9 px-0 justify-center shrink-0 border-white/15 hover:border-blue-500/40"
+                  title={language === 'bn' ? 'অপেক্ষমাণ রিসিট নোটিফিকেশন' : 'Pending Receipt Notifications'}
+                  aria-label={language === 'bn' ? 'অপেক্ষমাণ রিসিট নোটিফিকেশন' : 'Pending Receipt Notifications'}
+                >
+                  <Bell size={16} className={pendingCount > 0 ? 'text-amber-300' : 'text-gray-300'} />
+                  {pendingCount > 0 && (
+                    <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-extrabold flex items-center justify-center shadow ring-2 ring-[#111827]">
+                      {pendingCount > 99 ? '99+' : pendingCount}
+                    </span>
+                  )}
+                </button>
+
+                {notifOpen && (
+                  <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl border border-white/15 bg-[#111827] shadow-2xl shadow-black/60 z-50 overflow-hidden">
+                    <div className="px-4 py-3 border-b border-white/10 flex items-center justify-between bg-slate-900/90">
+                      <div>
+                        <p className="text-xs font-bold text-white">
+                          {language === 'bn' ? 'রিসিট যাচাই নোটিফিকেশন' : 'Receipt Review Notifications'}
+                        </p>
+                        <p className="text-[11px] text-gray-400">
+                          {pendingCount > 0
+                            ? (language === 'bn' ? `${pendingCount}টি অপেক্ষমাণ রিসিট রয়েছে` : `${pendingCount} pending receipt(s) awaiting review`)
+                            : (language === 'bn' ? 'কোনো অপেক্ষমাণ রিসিট নেই' : 'No pending receipts')}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setNotifOpen(false);
+                          navigate('/payments?tab=ocr');
+                        }}
+                        className="text-[11px] font-bold text-blue-400 hover:text-blue-300"
+                      >
+                        {language === 'bn' ? 'সব দেখুন' : 'View All'}
+                      </button>
+                    </div>
+                    <div className="max-h-80 overflow-y-auto divide-y divide-white/5">
+                      {pendingReceipts.length > 0 ? (
+                        pendingReceipts.map((item) => {
+                          const memberObj = item.reviewedData?.memberId || item.memberMatch?.selectedMemberId;
+                          const memberLabel = memberObj?.name
+                            ? localizeMemberName(memberObj.name, language)
+                            : item.extractedData?.memberName || (language === 'bn' ? 'অজানা সদস্য' : 'Unmatched Member');
+                          const amt = item.reviewedData?.amount ?? item.extractedData?.amount ?? 0;
+                          const custodyObj = item.reviewedData?.custodyAccountId || item.custodyMatch?.selectedCustodyAccountId;
+                          const createdAt = item.uploadedAt || item.createdAt;
+                          return (
+                            <button
+                              key={item._id}
+                              type="button"
+                              onClick={() => {
+                                setNotifOpen(false);
+                                navigate(`/payments?tab=ocr&receiptId=${encodeURIComponent(item.receiptId)}`);
+                              }}
+                              className="w-full text-left px-4 py-3 hover:bg-white/5 transition-colors flex items-start justify-between gap-3"
+                            >
+                              <div className="min-w-0">
+                                <p className="text-xs font-bold text-white truncate">
+                                  {memberLabel} {memberObj?.memberId ? `(${memberObj.memberId})` : ''}
+                                </p>
+                                <p className="text-[11px] text-gray-400 truncate mt-0.5">
+                                  {custodyObj?.name || item.gateway} · <span className="font-mono text-emerald-300">{formatMoney(Number(amt) || 0)}</span>
+                                </p>
+                                {createdAt && (
+                                  <p className="text-[10px] text-gray-500 flex items-center gap-1 mt-1">
+                                    <Clock size={10} />
+                                    {new Date(createdAt).toLocaleString()}
+                                  </p>
+                                )}
+                              </div>
+                              <span className="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                                {language === 'bn' ? 'যাচাই বাকি' : 'Pending'}
+                              </span>
+                            </button>
+                          );
+                        })
+                      ) : (
+                        <div className="px-4 py-6 text-center text-xs text-gray-400">
+                          {language === 'bn' ? 'সকল পেমেন্ট রিসিট নিষ্পন্ন হয়েছে।' : 'All submitted receipts have been processed.'}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={() => setTourOpen(true)}
+              className="btn btn-secondary btn-sm gap-1 px-2 sm:px-2.5 h-9 justify-center shrink-0 text-blue-300 border-blue-500/25 hover:bg-blue-500/10"
+              title={language === 'bn' ? 'সিস্টেম গাইড ট্যুর' : 'System Tour'}
+              aria-label={language === 'bn' ? 'সিস্টেম গাইড ট্যুর' : 'System Tour'}
+            >
+              <Compass size={15} className="shrink-0" />
+              <span className="hidden md:inline text-xs font-bold">
+                {language === 'bn' ? 'ট্যুর' : 'Tour'}
+              </span>
+            </button>
             <button
               onClick={triggerInstall}
               className={`btn btn-secondary btn-sm gap-1 sm:gap-1.5 px-2 sm:px-2.5 w-9 sm:w-auto sm:min-w-[108px] h-9 justify-center transition-all shrink-0 ${
@@ -289,6 +477,11 @@ export const Layout: React.FC = () => {
           onNativeInstall={triggerInstall}
           isInstalled={isInstalled}
           initialPlatform={platform}
+        />
+
+        <SystemTourModal
+          isOpen={tourOpen}
+          onClose={handleCloseTour}
         />
 
         {/* Page Outlet */}

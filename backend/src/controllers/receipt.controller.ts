@@ -1,5 +1,5 @@
 import { Response, NextFunction } from 'express';
-import { AuthRequest } from '../middlewares/auth.js';
+import { AuthRequest, getScopedAccountantHolderIds } from '../middlewares/auth.js';
 import { ReceiptService } from '../services/ocr/receipt.service.js';
 import { ReceiptStatus, ReceiptGateway } from '../types/receipt.js';
 import { createError } from '../middlewares/error.js';
@@ -46,6 +46,23 @@ export class ReceiptController {
         success: true,
         message: `${results.length} receipt(s) uploaded and processed.`,
         data: results.length === 1 ? results[0] : results,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * GET /api/payments/receipts/notifications
+   */
+  static async notifications(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const holderIds = req.user ? await getScopedAccountantHolderIds(req.user) : undefined;
+      const result = await ReceiptService.listPendingNotifications(holderIds);
+      res.status(200).json({
+        success: true,
+        data: result.notifications,
+        total: result.total,
       });
     } catch (error) {
       next(error);
