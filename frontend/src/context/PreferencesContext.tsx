@@ -91,44 +91,86 @@ interface PreferencesContextValue {
 
 const PreferencesContext = createContext<PreferencesContextValue | undefined>(undefined);
 
+const VALID_BANGLA_FONTS: BanglaFont[] = [
+  'solaiman-lipi',
+  'sutonnymj',
+  'hind-siliguri',
+  'noto-sans-bengali',
+  'kalpurush',
+  'tiro-bangla',
+  'anek-bangla',
+  'default',
+];
+const VALID_ENGLISH_FONTS: EnglishFont[] = [
+  'plus-jakarta-sans',
+  'inter',
+  'outfit',
+  'roboto',
+  'poppins',
+  'lora',
+  'default',
+];
+const VALID_FONT_SIZES: FontSize[] = ['small', 'medium', 'large', 'xlarge'];
+
+function getActiveUserScope(): string {
+  try {
+    const raw = sessionStorage.getItem('user') || localStorage.getItem('user');
+    if (raw) {
+      const parsed = JSON.parse(raw) as { id?: string; _id?: string; email?: string };
+      return parsed.id || parsed._id || parsed.email || 'guest';
+    }
+  } catch {
+    // Ignore malformed storage
+  }
+  return 'guest';
+}
+
+function readScopedLanguage(scope: string): Language {
+  const saved = (localStorage.getItem(`language:${scope}`) || (scope === 'guest' ? localStorage.getItem('language') : null)) as Language | null;
+  return saved === 'en' || saved === 'bn' ? saved : 'bn';
+}
+
+function readScopedBanglaFont(scope: string): BanglaFont {
+  const saved = (localStorage.getItem(`banglaFont:${scope}`) || (scope === 'guest' ? localStorage.getItem('banglaFont') : null)) as BanglaFont | null;
+  return saved && VALID_BANGLA_FONTS.includes(saved) ? saved : 'solaiman-lipi';
+}
+
+function readScopedEnglishFont(scope: string): EnglishFont {
+  const saved = (localStorage.getItem(`englishFont:${scope}`) || (scope === 'guest' ? localStorage.getItem('englishFont') : null)) as EnglishFont | null;
+  return saved && VALID_ENGLISH_FONTS.includes(saved) ? saved : 'plus-jakarta-sans';
+}
+
+function readScopedFontSize(scope: string): FontSize {
+  const saved = (localStorage.getItem(`fontSize:${scope}`) || (scope === 'guest' ? localStorage.getItem('fontSize') : null)) as FontSize | null;
+  return saved && VALID_FONT_SIZES.includes(saved) ? saved : 'medium';
+}
+
 export const PreferencesProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   // Color theme switching is disabled; enforce default Dark Mode across all devices
   const theme: Theme = 'dark';
   const setTheme = (_next: Theme) => {};
-  const [language, setLanguage] = useState<Language>(() => {
-    const saved = localStorage.getItem('language') as Language | null;
-    if (saved === 'en' || saved === 'bn') return saved;
-    return 'bn';
-  });
-  const [banglaFont, setBanglaFont] = useState<BanglaFont>(() => {
-    const saved = localStorage.getItem('banglaFont') as BanglaFont | null;
-    if (
-      saved &&
-      ['solaiman-lipi', 'sutonnymj', 'hind-siliguri', 'noto-sans-bengali', 'kalpurush', 'tiro-bangla', 'anek-bangla', 'default'].includes(
-        saved
-      )
-    ) {
-      return saved;
-    }
-    return 'solaiman-lipi';
-  });
-  const [englishFont, setEnglishFont] = useState<EnglishFont>(() => {
-    const saved = localStorage.getItem('englishFont') as EnglishFont | null;
-    if (
-      saved &&
-      ['plus-jakarta-sans', 'inter', 'outfit', 'roboto', 'poppins', 'lora', 'default'].includes(saved)
-    ) {
-      return saved;
-    }
-    return 'plus-jakarta-sans';
-  });
-  const [fontSize, setFontSize] = useState<FontSize>(() => {
-    const saved = localStorage.getItem('fontSize') as FontSize | null;
-    if (saved && ['small', 'medium', 'large', 'xlarge'].includes(saved)) {
-      return saved;
-    }
-    return 'medium';
-  });
+  const [userScope, setUserScope] = useState<string>(() => getActiveUserScope());
+  const [language, setLanguage] = useState<Language>(() => readScopedLanguage(getActiveUserScope()));
+  const [banglaFont, setBanglaFont] = useState<BanglaFont>(() => readScopedBanglaFont(getActiveUserScope()));
+  const [englishFont, setEnglishFont] = useState<EnglishFont>(() => readScopedEnglishFont(getActiveUserScope()));
+  const [fontSize, setFontSize] = useState<FontSize>(() => readScopedFontSize(getActiveUserScope()));
+
+  useEffect(() => {
+    const syncScopeFromAuth = () => {
+      const nextScope = getActiveUserScope();
+      setUserScope(nextScope);
+      setLanguage(readScopedLanguage(nextScope));
+      setBanglaFont(readScopedBanglaFont(nextScope));
+      setEnglishFont(readScopedEnglishFont(nextScope));
+      setFontSize(readScopedFontSize(nextScope));
+    };
+    window.addEventListener('auth:user-changed', syncScopeFromAuth);
+    window.addEventListener('auth:unauthorized', syncScopeFromAuth);
+    return () => {
+      window.removeEventListener('auth:user-changed', syncScopeFromAuth);
+      window.removeEventListener('auth:unauthorized', syncScopeFromAuth);
+    };
+  }, []);
 
   useEffect(() => {
     document.documentElement.classList.add('dark');
@@ -137,8 +179,9 @@ export const PreferencesProvider: React.FC<{ children: React.ReactNode }> = ({ c
   }, [language]);
 
   useEffect(() => {
+    localStorage.setItem(`language:${userScope}`, language);
     localStorage.setItem('language', language);
-  }, [language]);
+  }, [language, userScope]);
 
   // Dynamically apply selected font to root and body based on current language
   // Ensures user's selected Bangla font is ALWAYS the fallback for Bengali text, even in English mode!
@@ -147,7 +190,7 @@ export const PreferencesProvider: React.FC<{ children: React.ReactNode }> = ({ c
     document.documentElement.setAttribute('data-bangla-font', banglaFont);
     document.documentElement.setAttribute('data-english-font', englishFont);
 
-    const banglaPrimary = BANGLA_PRIMARY_MAP[banglaFont] || BANGLA_PRIMARY_MAP['hind-siliguri'];
+    const banglaPrimary = BANGLA_PRIMARY_MAP[banglaFont] || BANGLA_PRIMARY_MAP['solaiman-lipi'];
     const englishPrimary = ENGLISH_PRIMARY_MAP[englishFont] || ENGLISH_PRIMARY_MAP['plus-jakarta-sans'];
 
     const activeFont =
@@ -159,17 +202,20 @@ export const PreferencesProvider: React.FC<{ children: React.ReactNode }> = ({ c
     document.documentElement.style.setProperty('--font-sans', activeFont);
     document.body.style.setProperty('font-family', activeFont, 'important');
 
+    localStorage.setItem(`banglaFont:${userScope}`, banglaFont);
+    localStorage.setItem(`englishFont:${userScope}`, englishFont);
     localStorage.setItem('banglaFont', banglaFont);
     localStorage.setItem('englishFont', englishFont);
-  }, [language, banglaFont, englishFont]);
+  }, [language, banglaFont, englishFont, userScope]);
 
   // Dynamically apply selected font size to root html
   useEffect(() => {
     document.documentElement.setAttribute('data-font-size', fontSize);
     const chosenSize = FONT_SIZE_MAP[fontSize] || '16px';
     document.documentElement.style.setProperty('font-size', chosenSize, 'important');
+    localStorage.setItem(`fontSize:${userScope}`, fontSize);
     localStorage.setItem('fontSize', fontSize);
-  }, [fontSize]);
+  }, [fontSize, userScope]);
 
   const locale = language === 'bn' ? 'bn-BD' : 'en-BD';
   // Financial and reference numbers remain in Latin digits in every language

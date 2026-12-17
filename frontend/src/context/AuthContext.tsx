@@ -84,6 +84,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           setUser(res.data);
           sessionStorage.setItem('user', JSON.stringify(res.data));
           localStorage.setItem('user', JSON.stringify(res.data));
+          window.dispatchEvent(new CustomEvent('auth:user-changed', { detail: res.data }));
           await fetchPermissions();
         } catch {
           logout(true);
@@ -146,6 +147,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setToken(newToken);
     setUser(newUser);
     setAuthSession(newToken, newUser);
+    window.dispatchEvent(new CustomEvent('auth:user-changed', { detail: newUser }));
     await fetchPermissions();
   };
 
