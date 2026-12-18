@@ -25,7 +25,7 @@ async function seed() {
       },
       {
         name: 'Moin Bin Nizam',
-        email: 'moinuddinpkt@gmail.com',
+        email: 'nsfbd12@gmail.com',
         password: process.env.SEED_ADMIN_PASSWORD || 'Admin@123456',
         phone: '+8801700000001',
         role: UserRole.ADMIN,
@@ -43,7 +43,7 @@ async function seed() {
       },
       {
         name: 'Moin Uddin',
-        email: 'moinuddinpkt+accountant@gmail.com',
+        email: 'moinuddinpkt@gmail.com',
         password: process.env.SEED_ACCOUNTANT_PASSWORD || 'Accountant@123456',
         phone: '+8801700000003',
         role: UserRole.ACCOUNTANT,

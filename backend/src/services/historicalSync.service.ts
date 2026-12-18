@@ -151,7 +151,8 @@ export class HistoricalSyncService {
   private static async ensureCoreActorsAndCustody(actor?: any) {
     let moinUser = await User.findOne({
       $or: [
-        { email: /moinuddinpkt(\+accountant)?@gmail\.com/i },
+        { email: 'moinuddinpkt@gmail.com' },
+        { email: 'nsfbd12@gmail.com' },
         { email: /admin@nsfoundation\.org/i },
         { name: /moin/i },
         { role: 'SUPER_ADMIN' },
