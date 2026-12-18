@@ -686,13 +686,13 @@ export const DashboardPage: React.FC = () => {
                 </div>
 
                 {dashboard?.monthlyPulse && (
-                  <div className="flex items-center gap-3">
-                    <div>
+                  <div className="flex items-center gap-3 w-full sm:w-auto">
+                    <div className="w-full sm:w-44">
                       <div className="flex items-center justify-between text-[11px] gap-2">
                         <span className="text-gray-400">{t('Collection Recovery Rate')}:</span>
                         <b className="text-emerald-400 font-bold">{dashboard.monthlyPulse.recoveryRate}%</b>
                       </div>
-                      <div className="w-36 bg-slate-800 rounded-full h-1.5 overflow-hidden mt-1 border border-white/5">
+                      <div className="w-full bg-slate-800 rounded-full h-1.5 overflow-hidden mt-1 border border-white/5">
                         <div
                           className="h-full rounded-full bg-gradient-to-r from-blue-500 to-emerald-400 transition-all duration-500"
                           style={{ width: `${Math.min(100, Math.max(dashboard.monthlyPulse.recoveryRate, 4))}%` }}

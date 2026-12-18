@@ -335,11 +335,11 @@ export const Layout: React.FC = () => {
                     setNotifOpen((prev) => !prev);
                     void fetchPendingNotifications();
                   }}
-                  className="relative btn btn-secondary btn-sm w-9 h-9 px-0 justify-center shrink-0 border-white/15 hover:border-blue-500/40"
+                  className="relative btn btn-secondary btn-sm !px-0 w-9 h-9 justify-center shrink-0 border-white/15 hover:border-blue-500/40"
                   title={language === 'bn' ? 'অপেক্ষমাণ রিসিট নোটিফিকেশন' : 'Pending Receipt Notifications'}
                   aria-label={language === 'bn' ? 'অপেক্ষমাণ রিসিট নোটিফিকেশন' : 'Pending Receipt Notifications'}
                 >
-                  <Bell size={16} className={pendingCount > 0 ? 'text-amber-300' : 'text-gray-300'} />
+                  <Bell size={18} className={pendingCount > 0 ? 'text-amber-300' : 'text-gray-300'} />
                   {pendingCount > 0 && (
                     <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-extrabold flex items-center justify-center shadow ring-2 ring-[#111827]">
                       {pendingCount > 99 ? '99+' : pendingCount}
@@ -348,7 +348,7 @@ export const Layout: React.FC = () => {
                 </button>
 
                 {notifOpen && (
-                  <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl border border-white/15 bg-[#111827] shadow-2xl shadow-black/60 z-50 overflow-hidden">
+                  <div className="fixed left-3 right-3 top-[68px] sm:left-auto sm:top-auto sm:absolute sm:right-0 sm:mt-2 sm:w-96 rounded-2xl border border-white/15 bg-[#111827] shadow-2xl shadow-black/60 z-50 overflow-hidden">
                     <div className="px-4 py-3 border-b border-white/10 flex items-center justify-between bg-slate-900/90">
                       <div>
                         <p className="text-xs font-bold text-white">
@@ -424,18 +424,18 @@ export const Layout: React.FC = () => {
             <button
               type="button"
               onClick={() => setTourOpen(true)}
-              className="btn btn-secondary btn-sm gap-1 px-2 sm:px-2.5 h-9 justify-center shrink-0 text-blue-300 border-blue-500/25 hover:bg-blue-500/10"
+              className="btn btn-secondary btn-sm gap-1 !px-0 sm:!px-2.5 w-9 sm:w-auto h-9 justify-center shrink-0 text-blue-300 border-blue-500/25 hover:bg-blue-500/10"
               title={language === 'bn' ? 'সিস্টেম গাইড ট্যুর' : 'System Tour'}
               aria-label={language === 'bn' ? 'সিস্টেম গাইড ট্যুর' : 'System Tour'}
             >
-              <Compass size={15} className="shrink-0" />
+              <Compass size={17} className="shrink-0" />
               <span className="hidden md:inline text-xs font-bold">
                 {language === 'bn' ? 'ট্যুর' : 'Tour'}
               </span>
             </button>
             <button
               onClick={triggerInstall}
-              className={`btn btn-secondary btn-sm gap-1 sm:gap-1.5 px-2 sm:px-2.5 w-9 sm:w-auto sm:min-w-[108px] h-9 justify-center transition-all shrink-0 ${
+              className={`btn btn-secondary btn-sm gap-1 sm:gap-1.5 !px-0 sm:!px-2.5 w-9 sm:w-auto sm:min-w-[108px] h-9 justify-center transition-all shrink-0 ${
                 isInstalled
                   ? 'text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/10'
                   : 'text-amber-300 border-amber-500/30 hover:bg-amber-500/10 shadow-sm'
