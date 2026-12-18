@@ -34,11 +34,16 @@ import { PaymentService } from './payment.service.js';
 import { InvestmentService } from './investment.service.js';
 
 function getDocsPath(subPath: string): string {
-  const p1 = path.resolve(process.cwd(), '..', 'docs', subPath);
-  if (fs.existsSync(p1)) return p1;
-  const p2 = path.resolve(process.cwd(), 'docs', subPath);
-  if (fs.existsSync(p2)) return p2;
-  return p1;
+  const candidates = [
+    path.resolve(process.cwd(), 'assets', 'historical-data', subPath),
+    path.resolve(process.cwd(), 'backend', 'assets', 'historical-data', subPath),
+    path.resolve(process.cwd(), '..', 'docs', subPath),
+    path.resolve(process.cwd(), 'docs', subPath),
+  ];
+  for (const candidate of candidates) {
+    if (fs.existsSync(candidate)) return candidate;
+  }
+  return candidates[0];
 }
 
 function excelSerialToDate(serial: any, fallbackDate: string): Date {
@@ -145,7 +150,12 @@ export class HistoricalSyncService {
    */
   private static async ensureCoreActorsAndCustody(actor?: any) {
     let moinUser = await User.findOne({
-      $or: [{ name: /moin/i }, { email: /admin@nsfoundation\.org/i }, { role: 'SUPER_ADMIN' }],
+      $or: [
+        { email: /moinuddinpkt(\+accountant)?@gmail\.com/i },
+        { email: /admin@nsfoundation\.org/i },
+        { name: /moin/i },
+        { role: 'SUPER_ADMIN' },
+      ],
     });
     if (!moinUser && actor) {
       moinUser = actor;
@@ -300,12 +310,15 @@ export class HistoricalSyncService {
 
     for (const r of memberData) {
       const code = String(r[0]).trim();
-      const isDropped = code === 'NSF007' || code === 'NSF032';
+      const statusStr = String(r[7] || '').trim().toLowerCase();
+      const isDropped = statusStr === 'dropped' || code === 'NSF007' || code === 'NSF032';
       const rawName = String(r[1] || code).trim();
       const cleanName = rawName.replace(/\s*-[A-Za-z0-9.\s]+$/, '').trim();
-      let phone = String(r[3] || '01700000000').trim();
-      if (phone && !phone.startsWith('+')) phone = '+' + phone;
-      const shares = Number(r[2] || 1);
+      // Sorted Members columns: [0]=MemberID, [1]=Name, [2]=Phone, [3]=JoinDate, [4]=Shares, [5]=No, [6]=MonthlyAmount, [7]=Status
+      const rawPhone = String(r[2] || '8801700000000').replace(/[^\d+]/g, '').trim();
+      const phone = rawPhone ? (rawPhone.startsWith('+') ? rawPhone : `+${rawPhone}`) : '+8801700000000';
+      const joinDate = excelSerialToDate(r[3], '2024-01-01');
+      const shares = Math.max(1, Number(r[4] || 1));
 
       let m = await Member.findOne({ memberId: code });
       if (!m) {
@@ -317,7 +330,7 @@ export class HistoricalSyncService {
             phone,
             email: `${code.toLowerCase()}@nsfoundation.org`,
             status: isDropped ? MemberStatus.DROPPED : MemberStatus.ACTIVE,
-            joinDate: new Date('2024-01-01'),
+            joinDate,
             cashoutDue: 0,
           });
         }
@@ -326,6 +339,7 @@ export class HistoricalSyncService {
         if (!dryRun) {
           m.name = cleanName;
           m.phone = phone;
+          m.joinDate = joinDate;
           m.status = isDropped ? MemberStatus.DROPPED : MemberStatus.ACTIVE;
           await m.save();
         }

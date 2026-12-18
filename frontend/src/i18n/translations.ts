@@ -2055,7 +2055,7 @@ export const bangla: Record<string, string> = {
   'Step 5 of 5': 'ধাপ ৫ / ৫',
 
   '1. Member Profiles & Baseline Shares': '১. সদস্য প্রোফাইল ও বেসলাইন শেয়ার',
-  'Synchronizes all 35 official members, initializes member numbers (MEM-001 to MEM-035), assigns phone numbers, sets 2024 baseline share allocations, and provisions accountant permissions for Moin Uddin & Salah Uddin.': 'সকল ৩৫ জন সদস্যকে সিঙ্ক করে, সদস্য নম্বর (MEM-001 থেকে MEM-035) নির্ধারণ করে, ফোন নম্বর সেট করে, ২০২৪ সালের প্রারম্ভিক শেয়ার বরাদ্দ নিশ্চিত করে এবং মঈন উদ্দিন ও সালাউদ্দিনের হিসাবরক্ষক পারমিশন তৈরি করে।',
+  'Synchronizes all 35 official members, initializes member numbers (MEM-001 to MEM-035), assigns phone numbers, sets 2024 baseline share allocations, and provisions dynamic accountant roles (Moin Uddin & Samrat).': 'সকল ৩৫ জন সদস্যকে সিঙ্ক করে, সদস্য নম্বর (MEM-001 থেকে MEM-035) নির্ধারণ করে, ফোন নম্বর সেট করে, ২০২৪ সালের প্রারম্ভিক শেয়ার বরাদ্দ নিশ্চিত করে এবং হিসাবরক্ষকদের (মঈন উদ্দিন ও সম্রাট) অনুমোদন ও ভূমিকা সমন্বয় করে।',
   'Dry Run only (Preview count)': 'শুধুমাত্র ড্রাই রান (কাউন্ট প্রিভিউ)',
   'Sync Members': 'সদস্য তথ্য সিঙ্ক করুন',
   'Purge and delete imported members': 'আমদানিকৃত সদস্যদের তথ্য নিরাপদে মুছে ফেলুন',

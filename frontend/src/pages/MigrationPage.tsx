@@ -752,7 +752,7 @@ export const MigrationPage: React.FC = () => {
                 </div>
                 <p className="text-xs text-gray-300 leading-relaxed pt-1">
                   {t(
-                    'Synchronizes all 35 official members, initializes member numbers (MEM-001 to MEM-035), assigns phone numbers, sets 2024 baseline share allocations, and provisions accountant permissions for Moin Uddin & Salah Uddin.'
+                    'Synchronizes all 35 official members, initializes member numbers (MEM-001 to MEM-035), assigns phone numbers, sets 2024 baseline share allocations, and provisions dynamic accountant roles (Moin Uddin & Samrat).'
                   )}
                 </p>
               </div>

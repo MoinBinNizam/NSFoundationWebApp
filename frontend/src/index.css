@@ -219,6 +219,14 @@ textarea {
   color-scheme: dark;
 }
 
+html.dark select,
+html.dark select option,
+html.dark select optgroup {
+  background-color: #111827;
+  color: #F9FAFB;
+  color-scheme: dark;
+}
+
 button {
   -webkit-tap-highlight-color: transparent;
 }

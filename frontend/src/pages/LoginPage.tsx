@@ -98,7 +98,7 @@ export const LoginPage: React.FC = () => {
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-                {t('Mobile number or email')}
+                {t('Email Address')}
               </label>
               <div className="relative">
                 <Mail
@@ -106,11 +106,11 @@ export const LoginPage: React.FC = () => {
                   className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none"
                 />
                 <input
-                  type="text"
+                  type="email"
                   autoComplete="username"
                   required
                   className="w-full pl-10 pr-4 py-2.5 bg-slate-950/60 border border-slate-700/60 rounded-xl text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all"
-                  placeholder={t('01712345678 or name@example.org')}
+                  placeholder="name@gmail.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                 />

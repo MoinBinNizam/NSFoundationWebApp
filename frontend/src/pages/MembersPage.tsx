@@ -1527,19 +1527,21 @@ export const MembersPage: React.FC = () => {
       />
 
       {/* 2. TAB NAVIGATION (ROSTER vs GOVERNING BODY vs DROPPED EXITS) */}
-      <div className="flex items-center gap-2 border-b border-white/10 pb-1 overflow-x-auto">
+      <div className="grid grid-cols-1 sm:flex sm:flex-wrap sm:items-center gap-2 border-b border-white/10 pb-3">
         <button
           type="button"
           onClick={() => handleTabChange('ROSTER')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap ${
+          className={`flex items-center justify-between sm:justify-start gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all text-left ${
             activeTab === 'ROSTER'
               ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/25 border border-blue-400/40'
-              : 'text-gray-400 hover:text-white bg-slate-900/50 hover:bg-slate-800/60 border border-white/5'
+              : 'text-gray-300 hover:text-white bg-slate-900/60 hover:bg-slate-800/70 border border-white/10'
           }`}
         >
-          <Users size={16} />
-          <span>{isBn ? 'সদস্য তালিকা ও প্রোফাইল' : 'Member Directory'}</span>
-          <span className="ml-1 px-2 py-0.5 rounded-full text-[10px] bg-white/20 text-white font-mono">
+          <span className="flex items-center gap-2 min-w-0">
+            <Users size={16} className="shrink-0" />
+            <span className="leading-snug">{isBn ? 'সদস্য তালিকা ও প্রোফাইল' : 'Member Directory'}</span>
+          </span>
+          <span className="ml-1 px-2 py-0.5 rounded-full text-[10px] bg-white/20 text-white font-mono shrink-0">
             {stats.total}
           </span>
         </button>
@@ -1547,15 +1549,17 @@ export const MembersPage: React.FC = () => {
         <button
           type="button"
           onClick={() => handleTabChange('GOVERNING_BODY')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap ${
+          className={`flex items-center justify-between sm:justify-start gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all text-left ${
             activeTab === 'GOVERNING_BODY'
               ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-500/25 border border-indigo-400/40'
-              : 'text-gray-400 hover:text-white bg-slate-900/50 hover:bg-slate-800/60 border border-white/5'
+              : 'text-gray-300 hover:text-white bg-slate-900/60 hover:bg-slate-800/70 border border-white/10'
           }`}
         >
-          <Award size={16} className={activeTab === 'GOVERNING_BODY' ? 'text-white' : 'text-indigo-400'} />
-          <span>{isBn ? 'কার্যনির্বাহী পরিচালনা পর্ষদ ও দায়িত্ব' : 'Governing Body & Structure'}</span>
-          <span className="ml-1 px-2 py-0.5 rounded-full text-[10px] bg-indigo-500/30 text-indigo-200 border border-indigo-500/40 font-mono">
+          <span className="flex items-center gap-2 min-w-0">
+            <Award size={16} className={`shrink-0 ${activeTab === 'GOVERNING_BODY' ? 'text-white' : 'text-indigo-400'}`} />
+            <span className="leading-snug">{isBn ? 'কার্যনির্বাহী পরিচালনা পর্ষদ ও দায়িত্ব' : 'Governing Body & Structure'}</span>
+          </span>
+          <span className="ml-1 px-2 py-0.5 rounded-full text-[10px] bg-indigo-500/30 text-indigo-200 border border-indigo-500/40 font-mono shrink-0">
             {governingBody.filter((g) => g.status === 'ACTIVE').length || 6}
           </span>
         </button>
@@ -1563,15 +1567,17 @@ export const MembersPage: React.FC = () => {
         <button
           type="button"
           onClick={() => handleTabChange('EXITS')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap ${
+          className={`flex items-center justify-between sm:justify-start gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all text-left ${
             activeTab === 'EXITS'
               ? 'bg-rose-600 text-white shadow-lg shadow-rose-500/25 border border-rose-400/40'
-              : 'text-gray-400 hover:text-white bg-slate-900/50 hover:bg-slate-800/60 border border-white/5'
+              : 'text-gray-300 hover:text-white bg-slate-900/60 hover:bg-slate-800/70 border border-white/10'
           }`}
         >
-          <UserRoundX size={16} className={activeTab === 'EXITS' ? 'text-white' : 'text-rose-400'} />
-          <span>{isBn ? 'বাতিলকৃত সদস্য ও রিফান্ড সেটেলমেন্ট' : 'Dropped Members & Exit Settlements'}</span>
-          <span className="ml-1 px-2 py-0.5 rounded-full text-[10px] bg-rose-500/30 text-rose-200 border border-rose-500/40 font-mono">
+          <span className="flex items-center gap-2 min-w-0">
+            <UserRoundX size={16} className={`shrink-0 ${activeTab === 'EXITS' ? 'text-white' : 'text-rose-400'}`} />
+            <span className="leading-snug">{isBn ? 'বাতিলকৃত সদস্য ও রিফান্ড সেটেলমেন্ট' : 'Dropped Members & Exit Settlements'}</span>
+          </span>
+          <span className="ml-1 px-2 py-0.5 rounded-full text-[10px] bg-rose-500/30 text-rose-200 border border-rose-500/40 font-mono shrink-0">
             {exits.length || stats.dropped}
           </span>
         </button>

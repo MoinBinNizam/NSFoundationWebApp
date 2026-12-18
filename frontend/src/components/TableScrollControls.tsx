@@ -61,7 +61,7 @@ export const TableScrollControls: React.FC<TableScrollControlsProps> = ({
 
   return (
     <div
-      className={`inline-flex items-center gap-1.5 bg-slate-900/90 border border-slate-700/80 rounded-xl p-1 shadow-md text-xs backdrop-blur-md ${className}`}
+      className={`inline-flex items-center gap-1.5 ml-auto self-end sm:self-auto bg-slate-900/90 border border-slate-700/80 rounded-xl p-1 shadow-md text-xs backdrop-blur-md ${className}`}
       title={isBn ? 'টেবিলের ডাটা ডানে-বামে স্ক্রল করুন' : 'Scroll table columns horizontally'}
     >
       <div className="flex items-center gap-1 px-2 text-slate-400 font-medium text-[11px] select-none">

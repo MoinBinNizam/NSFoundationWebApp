@@ -41,7 +41,6 @@ const userSchema = new Schema<IUser>(
     memberId: {
       type: Schema.Types.ObjectId,
       ref: 'Member',
-      default: null,
     },
     accountantType: {
       type: String,
