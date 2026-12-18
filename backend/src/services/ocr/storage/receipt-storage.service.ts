@@ -12,8 +12,18 @@ export interface StoragePutResult {
   mimeType: string;
 }
 
+export type ReceiptStorageCategory = 'payment-receipts' | 'investment-receipts' | 'receipts';
+
 export class ReceiptStorageService {
-  private static baseDir: string = process.env.RECEIPT_STORAGE_DIR || path.resolve(process.cwd(), 'output', 'receipts');
+  private static get storageRoot(): string {
+    const configured = process.env.RECEIPT_STORAGE_DIR;
+    if (configured) {
+      const resolved = path.resolve(configured);
+      // Support legacy configs ending in /receipts while keeping category subfolders inside storageRoot
+      return path.basename(resolved) === 'receipts' ? path.dirname(resolved) : resolved;
+    }
+    return path.resolve(process.cwd(), 'output');
+  }
 
   private static ensureDirExists(dirPath: string): void {
     if (!fs.existsSync(dirPath)) {
@@ -24,12 +34,13 @@ export class ReceiptStorageService {
   /**
    * Saves a buffer or stream to private local storage.
    * Compresses image buffers (JPEG, PNG, WebP) to save storage and memory.
-   * Generates a date-partitioned UUID key: receipts/YYYY/MM/<uuid>.<ext>
+   * Generates a date-partitioned UUID key: <category>/YYYY/MM/<uuid>.<ext>
    */
   static async putBuffer(
     buffer: Buffer,
     originalFilename: string,
-    mimeType: string
+    mimeType: string,
+    category: ReceiptStorageCategory = 'payment-receipts'
   ): Promise<StoragePutResult> {
     const now = new Date();
     const year = now.getFullYear();
@@ -67,11 +78,11 @@ export class ReceiptStorageService {
       }
     }
 
-    const relativeKey = `receipts/${year}/${month}/${uuid}${ext}`;
-    const targetDir = path.join(this.baseDir, String(year), month);
+    const relativeKey = `${category}/${year}/${month}/${uuid}${ext}`;
+    const targetDir = path.join(this.storageRoot, category, String(year), month);
     this.ensureDirExists(targetDir);
 
-    const fullPath = path.join(this.baseDir, String(year), month, `${uuid}${ext}`);
+    const fullPath = path.join(targetDir, `${uuid}${ext}`);
 
     await fs.promises.writeFile(fullPath, finalBuffer);
 
@@ -88,13 +99,21 @@ export class ReceiptStorageService {
     };
   }
 
+  private static resolveSafePath(storageKey: string): string {
+    const safeKey = storageKey.replace(/^\/+/, '').replace(/\.\./g, '');
+    const root = path.resolve(this.storageRoot);
+    const fullPath = path.resolve(root, safeKey);
+    if (!fullPath.startsWith(root + path.sep)) {
+      throw new Error(`Invalid receipt storage path: ${storageKey}`);
+    }
+    return fullPath;
+  }
+
   /**
    * Returns a readable stream to stream protected files to authorized staff.
    */
   static async getReadStream(storageKey: string): Promise<{ stream: Readable; fullPath: string }> {
-    // Sanitize storage key to avoid path traversal
-    const safeKey = storageKey.replace(/\.\./g, '');
-    const fullPath = path.resolve(this.baseDir, '..', safeKey);
+    const fullPath = this.resolveSafePath(storageKey);
 
     if (!fs.existsSync(fullPath)) {
       throw new Error(`Receipt file not found on disk: ${storageKey}`);
@@ -113,8 +132,7 @@ export class ReceiptStorageService {
    * Deletes a receipt file from storage.
    */
   static async deleteFile(storageKey: string): Promise<void> {
-    const safeKey = storageKey.replace(/\.\./g, '');
-    const fullPath = path.resolve(this.baseDir, '..', safeKey);
+    const fullPath = this.resolveSafePath(storageKey);
     if (fs.existsSync(fullPath)) {
       await fs.promises.unlink(fullPath);
     }

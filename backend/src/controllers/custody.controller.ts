@@ -14,7 +14,7 @@ export class CustodyController {
       if (!req.user) return next(createError('Authentication required', 401));
       const file = req.file;
       if (!file) return next(createError('Please attach an invoice or receipt file', 400));
-      const stored = await ReceiptStorageService.putBuffer(file.buffer, file.originalname, file.mimetype);
+      const stored = await ReceiptStorageService.putBuffer(file.buffer, file.originalname, file.mimetype, 'investment-receipts');
       res.status(201).json({ success: true, data: { invoiceUrl: `/api/custody/transfer-invoices/file?key=${encodeURIComponent(stored.storageKey)}`, ...stored } });
     } catch (error) { next(error); }
   }

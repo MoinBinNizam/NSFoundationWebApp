@@ -4,7 +4,10 @@ import app from './app.js';
 import { connectDatabase } from './config/db.js';
 import { JobWorkerService } from './services/jobs/job-worker.service.js';
 
-const PORT = parseInt(process.env.PORT ?? '5000', 10);
+const rawPort = process.env.PORT ?? '5000';
+const parsedPort = Number(rawPort);
+// cPanel Phusion Passenger may provide a Unix socket/named pipe string instead of a numeric port.
+const PORT: number | string = Number.isInteger(parsedPort) && parsedPort > 0 ? parsedPort : rawPort;
 
 async function startServer(): Promise<void> {
   try {

@@ -259,7 +259,7 @@ export async function submitDepositRequest(req: AuthRequest, res: Response, next
     const safeBaseName = (rawName || `slip-${member.memberId}-${receiptId}`).replace(/[^a-zA-Z0-9._-]/g, '_').replace(/\.(jpg|jpeg|png)$/i, '');
     const originalFilename = `${safeBaseName}${ext}`;
 
-    const storageResult = await ReceiptStorageService.putBuffer(buffer, originalFilename, verifiedMime);
+    const storageResult = await ReceiptStorageService.putBuffer(buffer, originalFilename, verifiedMime, 'payment-receipts');
 
     // Pre-match an active CustodyAccount belonging to the selected Accountant
     const channelHint = cleanMethod === 'BANK_TRANSFER' ? 'BANK' : cleanMethod;
