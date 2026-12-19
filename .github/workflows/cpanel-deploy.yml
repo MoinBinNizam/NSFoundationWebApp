@@ -1,0 +1,77 @@
+name: Deploy to Alpha Net cPanel (FTPS)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-cpanel:
+    if: ${{ vars.CPANEL_DEPLOY_ENABLED == 'true' || github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+
+      - name: Install dependencies
+        run: |
+          npm ci --include=dev --prefix backend
+          npm ci --prefix frontend
+
+      - name: Typecheck & build backend + frontend
+        env:
+          VITE_API_URL: ${{ vars.CPANEL_VITE_API_URL || '/api' }}
+        run: |
+          npm run typecheck --prefix backend
+          npm run build --prefix backend
+          npm run build --prefix frontend
+
+      - name: Stage cPanel upload bundle & Passenger restart trigger
+        run: |
+          mkdir -p cpanel-backend/tmp
+          cp -r backend/dist cpanel-backend/dist
+          cp -r backend/assets cpanel-backend/assets
+          cp backend/package.json cpanel-backend/package.json
+          cp backend/package-lock.json cpanel-backend/package-lock.json
+          cp backend/app.cjs cpanel-backend/app.cjs
+          date -u +"%Y-%m-%dT%H:%M:%SZ" > cpanel-backend/tmp/restart.txt
+
+      - name: Deploy Backend to cPanel via FTPS
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.CPANEL_FTP_SERVER }}
+          username: ${{ secrets.CPANEL_FTP_USERNAME }}
+          password: ${{ secrets.CPANEL_FTP_PASSWORD }}
+          protocol: ftps
+          local-dir: ./cpanel-backend/
+          server-dir: ${{ vars.CPANEL_BACKEND_DIR || '/nsfoundation-backend/' }}
+          exclude: |
+            **/.git*
+            node_modules/**
+            .env
+
+      - name: Deploy Frontend to cPanel via FTPS
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.CPANEL_FTP_SERVER }}
+          username: ${{ secrets.CPANEL_FTP_USERNAME }}
+          password: ${{ secrets.CPANEL_FTP_PASSWORD }}
+          protocol: ftps
+          local-dir: ./frontend/dist/
+          server-dir: ${{ vars.CPANEL_FRONTEND_DIR || '/nsf.moinuddinbd.com/' }}
+          exclude: |
+            **/.git*
