@@ -69,6 +69,19 @@ app.use(sanitizeRequest);
 
 // ─── HEALTH & READINESS ENDPOINTS ───────────────────────────────────────────
 /**
+ * GET / and GET /api
+ * Lightweight 200 OK root response for platform availability checks (e.g. cPanel Passenger).
+ */
+app.get(['/', '/api'], (_req: Request, res: Response) => {
+  res.status(200).json({
+    status: 'ok',
+    service: 'ns-foundation-api',
+    database: getDatabaseStatus(),
+    timestamp: new Date().toISOString(),
+  });
+});
+
+/**
  * GET /api/health
  * Returns actual database connection status.
  * Does NOT expose secrets, URIs, or credentials.
