@@ -2,7 +2,6 @@ import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 import { Readable } from 'stream';
-import sharp from 'sharp';
 import { logger } from '../../../utils/logger.js';
 
 export interface StoragePutResult {
@@ -54,9 +53,10 @@ export class ReceiptStorageService {
     let finalBuffer = buffer;
     let finalMime = mimeType;
 
-    // Compress image uploads to save memory and disk storage
+    // Compress image uploads to save memory and disk storage (lazy-loaded to avoid native binary crash on shared hosting boot)
     if (mimeType.startsWith('image/') && !mimeType.includes('pdf')) {
       try {
+        const { default: sharp } = await import('sharp');
         const optimized = await sharp(buffer)
           .resize({ width: 1600, height: 1600, fit: 'inside', withoutEnlargement: true })
           .webp({ quality: 80 })
