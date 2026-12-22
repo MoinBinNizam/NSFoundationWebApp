@@ -158,7 +158,9 @@ export async function apiRequest<T = unknown>(
             'Ensure the backend server is running on port 5000 and MongoDB is available.'
         );
       }
-      throw new Error(localizeApiMessage(message || `Request failed with status ${response.status}`));
+      const isAuthEndpoint = endpoint.startsWith('/auth/') || endpoint.startsWith('/api/auth/');
+      const finalMessage = message || `Request failed with status ${response.status}`;
+      throw new Error(isAuthEndpoint ? finalMessage : localizeApiMessage(finalMessage));
     }
 
     if (!data) {

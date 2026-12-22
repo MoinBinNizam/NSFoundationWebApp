@@ -53,7 +53,7 @@ export const LoginPage: React.FC = () => {
             const stored = JSON.parse(sessionStorage.getItem('user') || '{}');
             navigate(resolveTargetRoute(stored), { replace: true });
           } catch (err: unknown) {
-            setError((err as Error).message || t('Google sign-in failed'));
+            setError((err as Error).message || 'Google sign-in failed.');
           } finally {
             setSubmitting(false);
           }
@@ -111,7 +111,7 @@ export const LoginPage: React.FC = () => {
       const stored = JSON.parse(sessionStorage.getItem('user') || '{}');
       navigate(resolveTargetRoute(stored), { replace: true });
     } catch (err: unknown) {
-      setError((err as Error).message || t('Invalid credentials'));
+      setError((err as Error).message || 'Invalid email or password.');
     } finally {
       setSubmitting(false);
     }
@@ -149,18 +149,22 @@ export const LoginPage: React.FC = () => {
           </div>
 
           {isTimeout && (
-            <div className="flex items-start gap-3 p-3.5 bg-amber-500/10 border border-amber-500/25 rounded-xl text-amber-300 text-xs font-medium mb-5 animate-fadeIn">
+            <div
+              data-localization-skip
+              className="flex items-start gap-3 p-3.5 bg-amber-500/10 border border-amber-500/25 rounded-xl text-amber-300 text-xs font-medium mb-5 animate-fadeIn"
+            >
               <Clock size={18} className="shrink-0 mt-0.5 text-amber-400" />
               <span>
-                {language === 'bn'
-                  ? 'নিরাপত্তার স্বার্থে ৫ মিনিট নিষ্ক্রিয় থাকায় সেশন সমাপ্ত হয়েছে। লগইন করলে আপনার পূর্বের কাজের পেজে স্বয়ংক্রিয়ভাবে ফিরিয়ে নেওয়া হবে।'
-                  : 'For security, your session ended after 5 minutes of inactivity. Logging in will automatically resume your previous work page.'}
+                For security, your session ended after 5 minutes of inactivity. Logging in will automatically resume your previous work page.
               </span>
             </div>
           )}
 
           {error && (
-            <div className="flex items-start gap-3 p-3.5 bg-red-500/10 border border-red-500/20 rounded-xl text-red-400 text-xs font-medium mb-5 animate-fadeIn">
+            <div
+              data-localization-skip
+              className="flex items-start gap-3 p-3.5 bg-red-500/10 border border-red-500/20 rounded-xl text-red-400 text-xs font-medium mb-5 animate-fadeIn"
+            >
               <AlertCircle size={18} className="shrink-0 mt-0.5" />
               <span>{error}</span>
             </div>
