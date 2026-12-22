@@ -11,7 +11,29 @@ import { UserRole, AccountantType, UserStatus, AccountType } from '../types/mode
 import { normalizePhone } from '../middlewares/sanitize.js';
 import { CustodyChannel } from '../types/models.js';
 import { CustodyService } from '../services/custody.service.js';
+import { sendPasswordResetEmail } from '../utils/mailer.js';
 import crypto from 'crypto';
+
+function setAuthCookie(res: Response, token: string): void {
+  const isProd = process.env.NODE_ENV === 'production';
+  res.cookie('nsf_token', token, {
+    httpOnly: true,
+    secure: isProd,
+    sameSite: isProd ? 'none' : 'lax',
+    maxAge: 7 * 24 * 60 * 60 * 1000,
+    path: '/',
+  });
+}
+
+function clearAuthCookie(res: Response): void {
+  const isProd = process.env.NODE_ENV === 'production';
+  res.clearCookie('nsf_token', {
+    httpOnly: true,
+    secure: isProd,
+    sameSite: isProd ? 'none' : 'lax',
+    path: '/',
+  });
+}
 
 function validatePassword(password: unknown): string {
   if (typeof password !== 'string' || password.length < 8) throw createError('Password must contain at least 8 characters.', 400);
@@ -53,6 +75,9 @@ export async function publicRegister(_req: AuthRequest, _res: Response, next: Ne
 export async function requestPasswordReset(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
   try {
     const rawInput = String(req.body.email || req.body.identifier || '').trim();
+    if (!rawInput) {
+      return next(createError('Email or mobile number is required.', 400));
+    }
     let normalizedPhone: string | undefined;
     try { normalizedPhone = normalizePhone(rawInput); } catch { normalizedPhone = undefined; }
     const user = await User.findOne({
@@ -63,16 +88,29 @@ export async function requestPasswordReset(req: AuthRequest, res: Response, next
     }).select('+passwordResetTokenHash +passwordResetExpiresAt');
 
     let resetToken: string | undefined;
-    if (user) {
+    let emailSent = false;
+    if (user && user.status === UserStatus.ACTIVE) {
       resetToken = crypto.randomBytes(32).toString('hex');
       user.passwordResetTokenHash = hashResetToken(resetToken);
-      user.passwordResetExpiresAt = new Date(Date.now() + 30 * 60 * 1000); // 30 min validity
+      user.passwordResetExpiresAt = new Date(Date.now() + 15 * 60 * 1000); // 15 min validity
       await user.save();
+
+      const frontendBase = (process.env.FRONTEND_URL || process.env.CORS_ORIGIN || 'https://nsf.moinuddinbd.com').split(',')[0].trim().replace(/\/$/, '');
+      const resetUrl = `${frontendBase}/forgot-password?token=${encodeURIComponent(resetToken)}`;
+      if (user.email && !user.email.endsWith('@member.local')) {
+        try {
+          emailSent = await sendPasswordResetEmail(user.email, user.name, resetUrl, resetToken);
+        } catch {
+          emailSent = false;
+        }
+      }
     }
-    const data = resetToken ? { resetToken, developmentResetToken: resetToken } : undefined;
+
+    const exposeDevToken = process.env.NODE_ENV !== 'production' && !emailSent && resetToken;
+    const data = exposeDevToken ? { resetToken, developmentResetToken: resetToken } : { emailSent };
     res.json({
       success: true,
-      message: 'If an account exists, password recovery instructions and a secure reset token have been issued.',
+      message: 'If an active account exists, password recovery instructions have been sent to the registered email.',
       data
     });
   } catch (error) { next(error); }
@@ -84,7 +122,16 @@ export async function resetPassword(req: AuthRequest, res: Response, next: NextF
     if (!token) return next(createError('Reset token is required.', 400));
     const user = await User.findOne({ passwordResetTokenHash: hashResetToken(token), passwordResetExpiresAt: { $gt: new Date() } }).select('+passwordResetTokenHash +passwordResetExpiresAt');
     if (!user) return next(createError('Reset token is invalid or expired.', 400));
-    user.passwordHash = await hashPassword(safePassword); user.passwordResetTokenHash = null; user.passwordResetExpiresAt = null; user.sessionVersion = Number(user.sessionVersion || 0) + 1; await user.save();
+    user.passwordHash = await hashPassword(safePassword);
+    user.passwordResetTokenHash = null;
+    user.passwordResetExpiresAt = null;
+    user.mustChangePassword = false;
+    user.temporaryPasswordExpiresAt = null;
+    user.passwordChangedAt = new Date();
+    user.failedLoginAttempts = 0;
+    user.lockoutUntil = null;
+    user.sessionVersion = Number(user.sessionVersion || 0) + 1;
+    await user.save();
     await AuditLog.create({ performedBy: user._id, action: 'PASSWORD_RESET', entityName: 'User', entityId: user._id, reason: 'Password reset token redeemed.', ipAddress: req.ip, userAgent: req.headers['user-agent'] });
     res.json({ success: true, message: 'Password reset successful. Please sign in again.' });
   } catch (error) { next(error); }
@@ -92,7 +139,7 @@ export async function resetPassword(req: AuthRequest, res: Response, next: NextF
 
 /**
  * POST /api/auth/login
- * Public endpoint for user login.
+ * Public endpoint for user login with lockout & anti-bot protections.
  */
 export async function login(
   req: AuthRequest,
@@ -100,7 +147,18 @@ export async function login(
   next: NextFunction
 ): Promise<void> {
   try {
-    const { email, password } = req.body;
+    const { email, password, website, hp, formStartedAt } = req.body;
+
+    // Anti-bot honeypot & instant-submit guard
+    if (website || hp) {
+      return next(createError('Automated submission rejected.', 403));
+    }
+    if (typeof formStartedAt === 'number' && Number.isFinite(formStartedAt)) {
+      const elapsedMs = Date.now() - formStartedAt;
+      if (elapsedMs >= 0 && elapsedMs < 400) {
+        return next(createError('Please wait a moment before submitting.', 429));
+      }
+    }
 
     if (!email || !password) {
       return next(createError('Email and password are required.', 400));
@@ -122,12 +180,64 @@ export async function login(
       return next(createError(`Account is ${user.status.toLowerCase()}. Please contact administrator.`, 403));
     }
 
-    const isMatch = await comparePassword(password, user.passwordHash);
-    if (!isMatch) {
-      return next(createError('Invalid email or password.', 401));
+    if (user.isLoginLocked) {
+      return next(createError('This account is locked due to multiple failed login attempts. Please contact an Administrator to unlock it.', 423));
     }
 
-    user.lastLoginAt = new Date(); await user.save();
+    if (user.lockoutUntil && user.lockoutUntil > new Date()) {
+      const minsLeft = Math.max(1, Math.ceil((user.lockoutUntil.getTime() - Date.now()) / 60000));
+      return next(createError(`Too many failed login attempts. Please try again in ${minsLeft} minute(s).`, 429));
+    }
+
+    const isMatch = await comparePassword(password, user.passwordHash);
+    if (!isMatch) {
+      const nextAttempts = Number(user.failedLoginAttempts || 0) + 1;
+      user.failedLoginAttempts = nextAttempts;
+
+      if (nextAttempts >= 5) {
+        if (user.role === UserRole.SUPER_ADMIN) {
+          // Guard against permanent Super Admin self-lockout DoS: apply 60-min cooldown instead
+          user.lockoutUntil = new Date(Date.now() + 60 * 60 * 1000);
+        } else {
+          user.isLoginLocked = true;
+          user.lockedAt = new Date();
+          user.lockReason = 'Locked automatically after 5 failed login attempts.';
+          user.sessionVersion = Number(user.sessionVersion || 0) + 1;
+        }
+        await user.save();
+        await AuditLog.create({
+          performedBy: user._id,
+          action: 'ACCOUNT_LOGIN_LOCKED',
+          entityName: 'User',
+          entityId: user._id,
+          reason: `Account locked/throttled after ${nextAttempts} consecutive failed login attempts.`,
+          ipAddress: req.ip,
+          userAgent: req.headers['user-agent'],
+        });
+        return next(createError(
+          user.role === UserRole.SUPER_ADMIN
+            ? 'Too many failed attempts. Account temporarily throttled for 60 minutes.'
+            : 'Account locked after 5 failed login attempts. Please contact an Administrator to unlock your account.',
+          423
+        ));
+      }
+
+      if (nextAttempts >= 3) {
+        user.lockoutUntil = new Date(Date.now() + 15 * 60 * 1000);
+        await user.save();
+        return next(createError('Too many failed login attempts. Temporarily blocked for 15 minutes.', 429));
+      }
+
+      await user.save();
+      const remaining = 3 - nextAttempts;
+      return next(createError(`Invalid email or password. (${remaining} attempt(s) before temporary block)`, 401));
+    }
+
+    user.failedLoginAttempts = 0;
+    user.lockoutUntil = null;
+    user.lastLoginAt = new Date();
+    await user.save();
+
     const token = generateToken({
       userId: user._id.toString(),
       email: user.email,
@@ -135,6 +245,7 @@ export async function login(
       accountantType: user.accountantType,
       sessionVersion: user.sessionVersion || 0,
     });
+    setAuthCookie(res, token);
 
     // Audit log login event
     await AuditLog.create({
@@ -170,6 +281,115 @@ export async function login(
   } catch (error) {
     next(error);
   }
+}
+
+/**
+ * POST /api/auth/google
+ * Verifies a Google ID Token and signs in only pre-registered active users matching the verified email.
+ */
+export async function googleLogin(
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const googleClientId = (process.env.GOOGLE_CLIENT_ID || '').trim();
+    if (!googleClientId) {
+      return next(createError('Google Sign-In is not configured on the server yet.', 503));
+    }
+
+    const idToken = String(req.body?.idToken || req.body?.credential || '').trim();
+    if (!idToken) {
+      return next(createError('Google credential token is required.', 400));
+    }
+
+    const verifyRes = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`);
+    if (!verifyRes.ok) {
+      return next(createError('Invalid or expired Google sign-in token.', 401));
+    }
+
+    const payload = (await verifyRes.json()) as {
+      aud?: string;
+      sub?: string;
+      email?: string;
+      email_verified?: string | boolean;
+    };
+
+    const isVerified = payload.email_verified === true || payload.email_verified === 'true';
+    if (!isVerified || !payload.email || payload.aud !== googleClientId) {
+      return next(createError('Google token verification failed.', 401));
+    }
+
+    const normalizedEmail = payload.email.toLowerCase().trim();
+    const user = await User.findOne({ email: normalizedEmail });
+    if (!user) {
+      return next(createError('No approved NS Foundation account matches this Google email. Please contact an Administrator.', 403));
+    }
+    if (user.status !== UserStatus.ACTIVE) {
+      return next(createError(`Account is ${user.status.toLowerCase()}. Please contact administrator.`, 403));
+    }
+    if (user.isLoginLocked) {
+      return next(createError('This account is locked. Please contact an Administrator to unlock it.', 423));
+    }
+
+    user.googleId = payload.sub || user.googleId || null;
+    user.emailVerifiedAt = user.emailVerifiedAt || new Date();
+    user.failedLoginAttempts = 0;
+    user.lockoutUntil = null;
+    user.lastLoginAt = new Date();
+    await user.save();
+
+    const token = generateToken({
+      userId: user._id.toString(),
+      email: user.email,
+      role: user.role,
+      accountantType: user.accountantType,
+      sessionVersion: user.sessionVersion || 0,
+    });
+    setAuthCookie(res, token);
+
+    await AuditLog.create({
+      performedBy: user._id,
+      action: 'LOGIN_GOOGLE',
+      entityName: 'User',
+      entityId: user._id,
+      reason: 'User signed in via verified Google account',
+      ipAddress: req.ip,
+      userAgent: req.headers['user-agent'],
+    });
+
+    res.status(200).json({
+      success: true,
+      message: 'Google sign-in successful.',
+      data: {
+        token,
+        user: {
+          id: user._id,
+          name: user.name,
+          email: user.email,
+          phone: user.phone,
+          role: user.role,
+          designation: user.designation || null,
+          memberId: user.memberId || null,
+          accountantType: user.accountantType,
+          status: user.status,
+          mustChangePassword: Boolean(user.mustChangePassword),
+          signatureImage: user.signatureImage || null,
+        },
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
+ * POST /api/auth/logout
+ * Clears auth cookie so browser session state is cleanly purged.
+ */
+export async function logoutUser(_req: AuthRequest, res: Response): Promise<void> {
+  clearAuthCookie(res);
+  res.status(200).json({ success: true, message: 'Signed out.' });
 }
 
 /** First-login activation: only available to the authenticated account itself. */
@@ -528,4 +748,151 @@ export async function register(
   } catch (error) {
     next(error);
   }
+}
+
+/**
+ * GET /api/auth/users
+ * Lists all users with their role, member link, and login lockout state for Admin/Super Admin.
+ */
+export async function listManagedUsers(_req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const users = await User.find()
+      .populate('memberId', 'memberId name phone email')
+      .select('name email phone role designation accountantType memberId status isLoginLocked lockoutUntil failedLoginAttempts lockedAt lockReason lastLoginAt')
+      .sort({ role: 1, name: 1 })
+      .lean();
+    res.json({ success: true, data: users });
+  } catch (error) { next(error); }
+}
+
+/**
+ * PATCH /api/auth/users/:id/role
+ * Dynamically assigns or revokes operational roles (Accountant, Assistant Accountant, Investment Manager, Admin, or Member)
+ * and increments sessionVersion so RBAC permissions update immediately.
+ */
+export async function updateUserRole(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
+  try {
+    if (!req.user) return next(createError('Authentication required.', 401));
+    const target = await User.findById(req.params.id).select('+gatewayAccessKeyHash');
+    if (!target) return next(createError('User not found.', 404));
+    if (String(target._id) === String(req.user._id)) {
+      return next(createError('You cannot modify your own active role.', 400));
+    }
+    if (target.role === UserRole.SUPER_ADMIN) {
+      return next(createError('Super Admin role cannot be modified here.', 403));
+    }
+
+    const { role, accountantType = null, email, reason } = req.body as {
+      role?: UserRole;
+      accountantType?: AccountantType | null;
+      email?: string;
+      reason?: string;
+    };
+
+    if (role && !Object.values(UserRole).includes(role)) {
+      return next(createError('Invalid role selected.', 400));
+    }
+    if (role === UserRole.SUPER_ADMIN) {
+      return next(createError('Cannot assign SUPER_ADMIN via role switcher.', 403));
+    }
+    if (role === UserRole.ADMIN && req.user.role !== UserRole.SUPER_ADMIN) {
+      return next(createError('Only Super Admin can assign or revoke ADMIN access.', 403));
+    }
+    if (target.role === UserRole.ADMIN && req.user.role !== UserRole.SUPER_ADMIN) {
+      return next(createError('Only Super Admin can modify an ADMIN account.', 403));
+    }
+    if (role === UserRole.ACCOUNTANT && (!accountantType || !Object.values(AccountantType).includes(accountantType))) {
+      return next(createError('Accountant role requires PRIMARY or ASSISTANT type.', 400));
+    }
+
+    const beforeState = {
+      role: target.role,
+      accountantType: target.accountantType,
+      email: target.email,
+    };
+
+    // If removing accountant responsibility, ensure custody balances are reconciled first
+    if (target.accountantType && (role !== UserRole.ACCOUNTANT || target.accountantType !== accountantType)) {
+      const accounts = await assertCustodyHandoverReady(String(target._id));
+      await deactivateCustodyAccounts(accounts);
+      target.linkedGatewayChannels = [];
+      target.gatewayAccessKeyHash = null;
+      target.gatewayAccessKeyPrefix = null;
+    }
+
+    if (role) {
+      target.role = role;
+      target.accountantType = role === UserRole.ACCOUNTANT ? accountantType : null;
+    }
+
+    if (email && typeof email === 'string' && email.trim()) {
+      const normalizedEmail = email.trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+        return next(createError('Valid email address is required.', 400));
+      }
+      const dup = await User.exists({ email: normalizedEmail, _id: { $ne: target._id } });
+      if (dup) {
+        return next(createError('Another user already uses this email address.', 409));
+      }
+      target.email = normalizedEmail;
+    }
+
+    target.sessionVersion = Number(target.sessionVersion || 0) + 1;
+    await target.save();
+
+    await AuditLog.create({
+      performedBy: req.user._id,
+      action: 'UPDATE_USER_ROLE',
+      entityName: 'User',
+      entityId: target._id,
+      beforeState,
+      afterState: { role: target.role, accountantType: target.accountantType, email: target.email },
+      reason: (reason && String(reason).trim()) || `Role updated to ${target.role}${target.accountantType ? ` (${target.accountantType})` : ''}.`,
+      ipAddress: req.ip,
+      userAgent: req.headers['user-agent'],
+    });
+
+    res.json({
+      success: true,
+      message: 'User role and access updated successfully.',
+      data: {
+        id: target._id,
+        name: target.name,
+        email: target.email,
+        role: target.role,
+        accountantType: target.accountantType,
+      },
+    });
+  } catch (error) { next(error); }
+}
+
+/**
+ * PATCH /api/auth/users/:id/unlock
+ * Manually unlocks a user account locked due to 5+ failed login attempts.
+ */
+export async function unlockUserAccount(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
+  try {
+    if (!req.user) return next(createError('Authentication required.', 401));
+    const target = await User.findById(req.params.id);
+    if (!target) return next(createError('User not found.', 404));
+
+    target.isLoginLocked = false;
+    target.failedLoginAttempts = 0;
+    target.lockoutUntil = null;
+    target.lockedAt = null;
+    target.lockReason = null;
+    await target.save();
+
+    await AuditLog.create({
+      performedBy: req.user._id,
+      action: 'UNLOCK_USER_ACCOUNT',
+      entityName: 'User',
+      entityId: target._id,
+      reason: 'Administrator manually unlocked user login access.',
+      ipAddress: req.ip,
+      userAgent: req.headers['user-agent'],
+    });
+
+    res.json({ success: true, message: `${target.name} has been unlocked and can now sign in.` });
+  } catch (error) { next(error); }
 }

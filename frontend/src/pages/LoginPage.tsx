@@ -1,10 +1,23 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
-import { Lock, Mail, ArrowRight, AlertCircle, Clock, Eye, EyeOff } from 'lucide-react';
+import { Lock, Mail, ArrowRight, AlertCircle, Clock, Eye, EyeOff, ShieldCheck } from 'lucide-react';
 import { BrandLogo } from '../components/BrandLogo';
 import { getInterruptedWork, clearInterruptedWork } from '../services/api';
+
+declare global {
+  interface Window {
+    google?: {
+      accounts?: {
+        id?: {
+          initialize: (cfg: { client_id: string; callback: (resp: { credential?: string }) => void }) => void;
+          renderButton: (el: HTMLElement, opts: Record<string, unknown>) => void;
+        };
+      };
+    };
+  }
+}
 
 export const LoginPage: React.FC = () => {
   const { t, language } = usePreferences();
@@ -13,12 +26,67 @@ export const LoginPage: React.FC = () => {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [honeypot, setHoneypot] = useState('');
+  const formStartedAtRef = useRef<number>(Date.now());
+  const googleBtnRef = useRef<HTMLDivElement>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const { login } = useAuth();
+  const { login, loginWithGoogle } = useAuth();
   const navigate = useNavigate();
+  const googleClientId = (import.meta.env.VITE_GOOGLE_CLIENT_ID || '').trim();
+
+  useEffect(() => {
+    if (!googleClientId || !googleBtnRef.current) return;
+    let active = true;
+    const initGoogleButton = () => {
+      if (!active || !googleBtnRef.current || !window.google?.accounts?.id) return;
+      window.google.accounts.id.initialize({
+        client_id: googleClientId,
+        callback: async (response) => {
+          if (!response.credential) return;
+          setError(null);
+          setSubmitting(true);
+          try {
+            await loginWithGoogle(response.credential);
+            const stored = JSON.parse(sessionStorage.getItem('user') || '{}');
+            navigate(resolveTargetRoute(stored), { replace: true });
+          } catch (err: unknown) {
+            setError((err as Error).message || t('Google sign-in failed'));
+          } finally {
+            setSubmitting(false);
+          }
+        },
+      });
+      googleBtnRef.current.innerHTML = '';
+      window.google.accounts.id.renderButton(googleBtnRef.current, {
+        theme: 'filled_black',
+        size: 'large',
+        width: '100%',
+        shape: 'pill',
+        text: 'signin_with',
+      });
+    };
+
+    if (window.google?.accounts?.id) {
+      initGoogleButton();
+    } else {
+      const existing = document.getElementById('google-gsi-client');
+      if (!existing) {
+        const script = document.createElement('script');
+        script.id = 'google-gsi-client';
+        script.src = 'https://accounts.google.com/gsi/client';
+        script.async = true;
+        script.defer = true;
+        script.onload = initGoogleButton;
+        document.head.appendChild(script);
+      } else {
+        existing.addEventListener('load', initGoogleButton);
+      }
+    }
+    return () => { active = false; };
+  }, [googleClientId]);
 
   const resolveTargetRoute = (userProfile: { mustChangePassword?: boolean; role?: string }) => {
     if (userProfile?.mustChangePassword) return '/change-password';
@@ -36,8 +104,11 @@ export const LoginPage: React.FC = () => {
     setSubmitting(true);
 
     try {
-      await login(email, password);
-      const stored = JSON.parse(sessionStorage.getItem('user') || localStorage.getItem('user') || '{}');
+      await login(email, password, {
+        website: honeypot,
+        formStartedAt: formStartedAtRef.current,
+      });
+      const stored = JSON.parse(sessionStorage.getItem('user') || '{}');
       navigate(resolveTargetRoute(stored), { replace: true });
     } catch (err: unknown) {
       setError((err as Error).message || t('Invalid credentials'));
@@ -96,6 +167,19 @@ export const LoginPage: React.FC = () => {
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
+            {/* Hidden anti-bot honeypot field */}
+            <div className="hidden" aria-hidden="true">
+              <label htmlFor="nsf-website">Website</label>
+              <input
+                id="nsf-website"
+                name="website"
+                type="text"
+                tabIndex={-1}
+                autoComplete="off"
+                value={honeypot}
+                onChange={(e) => setHoneypot(e.target.value)}
+              />
+            </div>
             <div>
               <label className="block text-xs font-semibold text-slate-300 mb-1.5">
                 {t('Email Address')}
@@ -168,6 +252,20 @@ export const LoginPage: React.FC = () => {
             </Link>
             <span className="text-slate-500">{t('Member access is issued by Admin')}</span>
           </div>
+
+          {googleClientId ? (
+            <div className="mt-5 pt-5 border-t border-slate-800 space-y-2.5">
+              <p className="text-[11px] font-semibold text-center text-slate-400">
+                {language === 'bn' ? 'অথবা অনুমোদিত Google অ্যাকাউন্ট দিয়ে প্রবেশ করুন' : 'Or sign in with your registered Google account'}
+              </p>
+              <div ref={googleBtnRef} className="flex justify-center" />
+            </div>
+          ) : (
+            <div className="mt-5 pt-4 border-t border-slate-800/80 flex items-center justify-center gap-1.5 text-[11px] text-slate-500">
+              <ShieldCheck size={13} className="text-emerald-400 shrink-0" />
+              <span>{language === 'bn' ? 'সুরক্ষিত প্রি-অনুমোদিত সদস্য লগইন' : 'Protected pre-approved member sign-in'}</span>
+            </div>
+          )}
         </div>
 
         {/* Footer */}

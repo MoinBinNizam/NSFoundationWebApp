@@ -167,7 +167,7 @@ export const Layout: React.FC = () => {
     : 'Member Management';
 
   const navItems = [
-    ...(user?.role === 'MEMBER' ? [{ label: 'My Member Account', path: '/member-portal', icon: Users }] : []),
+    ...((user?.role === 'MEMBER' || Boolean(user?.memberId)) ? [{ label: 'My Member Account', path: '/member-portal', icon: Users }] : []),
     ...(user?.role !== 'MEMBER' && canAccess('DASHBOARD', 'view') ? [{ label: 'Dashboard & Reports', path: '/dashboard', icon: BarChart3 }] : []),
     ...(canAccess('DOCUMENTS', 'view') ? [{ label: 'Statements & Reports', path: '/documents', icon: FileText }] : []),
     ...(canAccess('MEMBERS', 'view') ? [{ label: 'Member Management', path: '/members', icon: Users }] : []),

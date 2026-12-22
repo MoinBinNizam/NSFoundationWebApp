@@ -40,7 +40,8 @@ interface AuthContextType {
   canAccess: (moduleKey: string, action?: 'view' | 'edit') => boolean;
   refreshPermissions: () => Promise<void>;
   updateUser: (data: Partial<UserProfile>) => void;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string, antiBot?: { website?: string; formStartedAt?: number }) => Promise<void>;
+  loginWithGoogle: (idToken: string) => Promise<void>;
   logout: (voluntary?: boolean) => void;
 }
 
@@ -69,11 +70,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const logout = useCallback((voluntary: boolean = true) => {
     if (voluntary) {
       clearInterruptedWork();
+      void apiRequest('/auth/logout', { method: 'POST' }).catch(() => {});
     }
     setToken(null);
     setUser(null);
     setPermissions({});
     clearAuthSession();
+    window.dispatchEvent(new Event('auth:user-changed'));
   }, []);
 
   useEffect(() => {
@@ -137,10 +140,33 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, [token, user, logout]);
 
-  const login = async (email: string, password: string) => {
+  const login = async (
+    email: string,
+    password: string,
+    antiBot?: { website?: string; formStartedAt?: number }
+  ) => {
     const res = await apiRequest<{ token: string; user: UserProfile }>('/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify({
+        email,
+        password,
+        ...(antiBot?.website ? { website: antiBot.website } : {}),
+        ...(antiBot?.formStartedAt ? { formStartedAt: antiBot.formStartedAt } : {}),
+      }),
+    });
+
+    const { token: newToken, user: newUser } = res.data;
+    setToken(newToken);
+    setUser(newUser);
+    setAuthSession(newToken, newUser);
+    window.dispatchEvent(new CustomEvent('auth:user-changed', { detail: newUser }));
+    await fetchPermissions();
+  };
+
+  const loginWithGoogle = async (idToken: string) => {
+    const res = await apiRequest<{ token: string; user: UserProfile }>('/auth/google', {
+      method: 'POST',
+      body: JSON.stringify({ idToken }),
     });
 
     const { token: newToken, user: newUser } = res.data;
@@ -189,6 +215,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         refreshPermissions: fetchPermissions,
         updateUser,
         login,
+        loginWithGoogle,
         logout,
       }}
     >

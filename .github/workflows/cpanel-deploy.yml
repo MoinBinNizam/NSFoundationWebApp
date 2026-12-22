@@ -35,6 +35,7 @@ jobs:
       - name: Typecheck & build backend + frontend
         env:
           VITE_API_URL: ${{ vars.CPANEL_VITE_API_URL || '/api' }}
+          VITE_GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID || '' }}
         run: |
           npm run typecheck --prefix backend
           npm run build --prefix backend

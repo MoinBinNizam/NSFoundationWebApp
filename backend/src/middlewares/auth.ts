@@ -30,6 +30,14 @@ export async function authenticate(
       token = authHeader.split(' ')[1];
     } else if (typeof req.query.token === 'string' && req.query.token.trim()) {
       token = req.query.token.trim();
+    } else if (typeof req.headers.cookie === 'string') {
+      const match = req.headers.cookie
+        .split(';')
+        .map((c) => c.trim())
+        .find((c) => c.startsWith('nsf_token='));
+      if (match) {
+        token = decodeURIComponent(match.slice('nsf_token='.length));
+      }
     }
 
     if (!token) {
@@ -50,6 +58,9 @@ export async function authenticate(
 
     if (user.status !== UserStatus.ACTIVE) {
       return next(createError(`User account is ${user.status.toLowerCase()}. Access denied.`, 403));
+    }
+    if (user.isLoginLocked) {
+      return next(createError('This account is locked. Please contact an Administrator to unlock it.', 423));
     }
     if (Number(decoded.sessionVersion || 0) !== Number(user.sessionVersion || 0)) {
       return next(createError('This session has been revoked. Please sign in again.', 401));

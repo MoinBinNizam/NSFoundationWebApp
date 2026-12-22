@@ -446,6 +446,26 @@ export const SettingsPage: React.FC = () => {
     member: StaffMember;
   } | null>(null);
   const [staffCandidates, setStaffCandidates] = useState<StaffCandidate[]>([]);
+  const [managedUsers, setManagedUsers] = useState<Array<{
+    _id: string;
+    name: string;
+    email: string;
+    phone?: string;
+    role: string;
+    accountantType?: "PRIMARY" | "ASSISTANT" | null;
+    status: string;
+    isLoginLocked?: boolean;
+    failedLoginAttempts?: number;
+    memberId?: { memberId?: string; name?: string } | null;
+  }>>([]);
+  const [editingUserRole, setEditingUserRole] = useState<{
+    _id: string;
+    name: string;
+    email: string;
+    role: string;
+    accountantType: string;
+    reason: string;
+  } | null>(null);
   const [memberList, setMemberList] = useState<Array<{ _id: string; memberId: string; name: string; phone?: string; email?: string }>>([]);
   const [custodyAccounts, setCustodyAccounts] = useState<
     CustodyAccountOption[]
@@ -501,6 +521,7 @@ export const SettingsPage: React.FC = () => {
         transparencyRes,
         membersRes,
         migrationRes,
+        managedUsersRes,
       ] = await Promise.all([
         apiRequest<ShareSetting>("/settings/share-amount"),
         apiRequest<PenaltyRule[]>("/settings/penalty-rules"),
@@ -530,6 +551,9 @@ export const SettingsPage: React.FC = () => {
         apiRequest<{ enabled: boolean }>("/settings/migration-module-visibility").catch(
           () => ({ data: { enabled: true } }),
         ),
+        isAdminUser
+          ? apiRequest<typeof managedUsers>("/auth/users").catch(() => ({ data: [] as typeof managedUsers }))
+          : Promise.resolve({ data: [] as typeof managedUsers }),
       ]);
       const loadedSetting = shareRes.data;
       setSetting(loadedSetting);
@@ -545,6 +569,7 @@ export const SettingsPage: React.FC = () => {
       setPermissionsList(permRes.data || []);
       setMemberTransparency(transparencyRes.data);
       setMigrationModuleEnabled(migrationRes.data?.enabled ?? true);
+      setManagedUsers(managedUsersRes.data || []);
     } catch (requestError) {
       setError((requestError as Error).message);
     } finally {
@@ -555,6 +580,45 @@ export const SettingsPage: React.FC = () => {
   useEffect(() => {
     loadSettings();
   }, [loadSettings]);
+
+  const handleUnlockUser = async (userId: string) => {
+    setSaving(true);
+    setError(null);
+    try {
+      const res = await apiRequest(`/auth/users/${userId}/unlock`, { method: "PATCH" });
+      setNotice(res.message || t("User account unlocked."));
+      await loadSettings();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSaveUserRole = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!editingUserRole) return;
+    setSaving(true);
+    setError(null);
+    try {
+      const res = await apiRequest(`/auth/users/${editingUserRole._id}/role`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          role: editingUserRole.role,
+          accountantType: editingUserRole.role === "ACCOUNTANT" ? (editingUserRole.accountantType || "ASSISTANT") : null,
+          email: editingUserRole.email,
+          reason: editingUserRole.reason || "Updated user role/email from Settings.",
+        }),
+      });
+      setNotice(res.message || t("User role and email updated."));
+      setEditingUserRole(null);
+      await loadSettings();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const saveShareAmount = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -1661,6 +1725,164 @@ export const SettingsPage: React.FC = () => {
           )}
         </p>
       </section>
+
+      {isAdminUser && (
+        <section className="glass-card p-5 sm:p-6 border-l-4 border-l-blue-500">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 className="font-bold text-white">{t("User Access, Roles & Lockout Control")}</h2>
+              <p className="text-sm text-gray-400 mt-1">
+                {t("Assign or revoke Accountant, Assistant Accountant, and Investment Manager roles, update login emails, and unlock accounts locked after failed attempts.")}
+              </p>
+            </div>
+          </div>
+
+          <div className="table-container mt-4 max-h-96 overflow-y-auto">
+            <table className="data-table min-w-[740px]">
+              <thead>
+                <tr>
+                  <th>{t("User")}</th>
+                  <th>{t("Login Email")}</th>
+                  <th>{t("Role")}</th>
+                  <th>{t("Security Status")}</th>
+                  <th className="text-right">{t("Actions")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {managedUsers.map((u) => (
+                  <tr key={u._id}>
+                    <td>
+                      <div className="font-semibold text-white">{u.name}</div>
+                      {u.memberId?.memberId && (
+                        <div className="text-[11px] font-mono text-gray-400">{u.memberId.memberId}</div>
+                      )}
+                    </td>
+                    <td className="font-mono text-xs text-blue-300">{u.email}</td>
+                    <td>
+                      <span className="badge badge-role">
+                        {u.role}
+                        {u.accountantType ? ` (${u.accountantType})` : ""}
+                      </span>
+                    </td>
+                    <td>
+                      {u.isLoginLocked ? (
+                        <span className="badge badge-dropped">{t("Locked (5+ Failed)")}</span>
+                      ) : (
+                        <span className="badge badge-active">{t("Active")}</span>
+                      )}
+                    </td>
+                    <td>
+                      <div className="flex items-center justify-end gap-1.5">
+                        {u.isLoginLocked && (
+                          <button
+                            type="button"
+                            disabled={saving}
+                            onClick={() => void handleUnlockUser(u._id)}
+                            className="btn btn-primary btn-sm"
+                          >
+                            {t("Unlock")}
+                          </button>
+                        )}
+                        {u.role !== "SUPER_ADMIN" && (
+                          <button
+                            type="button"
+                            disabled={saving}
+                            onClick={() =>
+                              setEditingUserRole({
+                                _id: u._id,
+                                name: u.name,
+                                email: u.email,
+                                role: u.role,
+                                accountantType: u.accountantType || "ASSISTANT",
+                                reason: "",
+                              })
+                            }
+                            className="btn btn-secondary btn-sm"
+                          >
+                            {t("Manage Role / Email")}
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {editingUserRole && (
+            <div className="modal-overlay">
+              <div className="modal-content max-w-md">
+                <div className="p-5 border-b border-white/10 flex items-center justify-between">
+                  <div>
+                    <h3 className="font-bold text-white">{t("Manage User Role & Email")}</h3>
+                    <p className="text-xs text-blue-300 mt-0.5">{editingUserRole.name}</p>
+                  </div>
+                  <button type="button" onClick={() => setEditingUserRole(null)} className="text-gray-400 hover:text-white p-1">
+                    <X size={19} />
+                  </button>
+                </div>
+                <form onSubmit={handleSaveUserRole} className="p-5 space-y-4">
+                  <div className="form-group mb-0">
+                    <label className="form-label">{t("Login Email")}</label>
+                    <input
+                      type="email"
+                      required
+                      className="form-input"
+                      value={editingUserRole.email}
+                      onChange={(e) => setEditingUserRole({ ...editingUserRole, email: e.target.value })}
+                    />
+                  </div>
+                  <div className="form-group mb-0">
+                    <label className="form-label">{t("Assigned Role")}</label>
+                    <select
+                      className="form-select"
+                      value={editingUserRole.role}
+                      onChange={(e) => setEditingUserRole({ ...editingUserRole, role: e.target.value })}
+                    >
+                      <option value="MEMBER">{t("MEMBER (Revoke Staff Access)")}</option>
+                      <option value="ACCOUNTANT">{t("ACCOUNTANT")}</option>
+                      <option value="INVESTMENT_MANAGER">{t("INVESTMENT_MANAGER")}</option>
+                      {isSuperAdmin && <option value="ADMIN">{t("ADMIN")}</option>}
+                    </select>
+                  </div>
+                  {editingUserRole.role === "ACCOUNTANT" && (
+                    <div className="form-group mb-0">
+                      <label className="form-label">{t("Accountant Type")}</label>
+                      <select
+                        className="form-select"
+                        value={editingUserRole.accountantType}
+                        onChange={(e) => setEditingUserRole({ ...editingUserRole, accountantType: e.target.value })}
+                      >
+                        <option value="PRIMARY">{t("PRIMARY")}</option>
+                        <option value="ASSISTANT">{t("ASSISTANT")}</option>
+                      </select>
+                    </div>
+                  )}
+                  <div className="form-group mb-0">
+                    <label className="form-label">{t("Audit Reason")}</label>
+                    <input
+                      type="text"
+                      className="form-input"
+                      placeholder={t("Reason for role or email update")}
+                      value={editingUserRole.reason}
+                      onChange={(e) => setEditingUserRole({ ...editingUserRole, reason: e.target.value })}
+                    />
+                  </div>
+                  <div className="flex justify-end gap-2 pt-2">
+                    <button type="button" className="btn btn-secondary" onClick={() => setEditingUserRole(null)} disabled={saving}>
+                      {t("Cancel")}
+                    </button>
+                    <button type="submit" className="btn btn-primary" disabled={saving}>
+                      {saving ? t("Saving...") : t("Save Changes")}
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          )}
+        </section>
+      )}
 
       <section className="glass-card p-5 sm:p-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">

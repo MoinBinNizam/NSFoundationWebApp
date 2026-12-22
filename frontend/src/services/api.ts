@@ -40,11 +40,10 @@ export function getAuthToken(): string | null {
 }
 
 export function setAuthSession(token: string, user: unknown): void {
-  // Session storage: auto-terminates when browser/tab is closed
+  // Store active session strictly in sessionStorage so closing the browser/tab clears session state
   sessionStorage.setItem('token', token);
   sessionStorage.setItem('user', JSON.stringify(user));
-  // Keep user profile in local storage for instant hydration, but remove persistent token
-  localStorage.setItem('user', JSON.stringify(user));
+  localStorage.removeItem('user');
   localStorage.removeItem('token');
 }
 
@@ -53,6 +52,15 @@ export function clearAuthSession(): void {
   sessionStorage.removeItem('user');
   localStorage.removeItem('token');
   localStorage.removeItem('user');
+  if (typeof caches !== 'undefined') {
+    void caches.keys().then((keys) => {
+      keys.forEach((k) => {
+        if (k.includes('api') || k.includes('runtime')) {
+          void caches.delete(k);
+        }
+      });
+    });
+  }
 }
 
 export function saveInterruptedWork(path: string): void {
@@ -117,6 +125,7 @@ export async function apiRequest<T = unknown>(
   try {
     const response = await fetch(url, {
       ...options,
+      credentials: 'include',
       headers,
     });
 

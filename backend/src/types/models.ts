@@ -179,6 +179,12 @@ export interface IUser {
   passwordChangedAt?: Date | null;
   lastLoginAt?: Date | null;
   emailVerifiedAt?: Date | null;
+  googleId?: string | null;
+  failedLoginAttempts?: number;
+  lockoutUntil?: Date | null;
+  isLoginLocked?: boolean;
+  lockedAt?: Date | null;
+  lockReason?: string | null;
   offboardedAt?: Date | null;
   offboardedBy?: Types.ObjectId | null;
   signatureImage?: string | null;
