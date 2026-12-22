@@ -36,7 +36,12 @@ function clearAuthCookie(res: Response): void {
 }
 
 function validatePassword(password: unknown): string {
-  if (typeof password !== 'string' || password.length < 8) throw createError('Password must contain at least 8 characters.', 400);
+  if (typeof password !== 'string' || password.length < 8) {
+    throw createError('Password must contain at least 8 characters.', 400);
+  }
+  if (!/[a-z]/.test(password) || !/[A-Z]/.test(password) || !/\d/.test(password)) {
+    throw createError('Password must include at least one uppercase letter, one lowercase letter, and one number.', 400);
+  }
   return password;
 }
 
@@ -392,17 +397,72 @@ export async function logoutUser(_req: AuthRequest, res: Response): Promise<void
   res.status(200).json({ success: true, message: 'Signed out.' });
 }
 
-/** First-login activation: only available to the authenticated account itself. */
+/** Password change: supports both first-login activation and voluntary self-service change with currentPassword verification. */
 export async function changePassword(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
   try {
     if (!req.user) return next(createError('Authentication required.', 401));
-    const password = validatePassword(req.body.password);
-    if (req.user.temporaryPasswordExpiresAt && req.user.temporaryPasswordExpiresAt < new Date()) return next(createError('Your temporary activation password has expired. Please contact an administrator for recovery.', 403));
-    req.user.passwordHash = await hashPassword(password);
-    req.user.mustChangePassword = false; req.user.temporaryPasswordExpiresAt = null; req.user.passwordChangedAt = new Date();
-    await req.user.save();
-    await AuditLog.create({ performedBy: req.user._id, action: 'MEMBER_ACTIVATED_PASSWORD_CHANGED', entityName: 'User', entityId: req.user._id, reason: 'Temporary activation password replaced.', ipAddress: req.ip, userAgent: req.headers['user-agent'] });
-    res.json({ success: true, message: 'Password changed. Your member account is now active.' });
+    const isFirstLoginActivation = Boolean(req.user.mustChangePassword);
+    if (isFirstLoginActivation && req.user.temporaryPasswordExpiresAt && req.user.temporaryPasswordExpiresAt < new Date()) {
+      return next(createError('Your temporary activation password has expired. Please contact an administrator for recovery.', 403));
+    }
+
+    const storedUser = await User.findById(req.user._id).select('+passwordHash');
+    if (!storedUser) return next(createError('User account not found.', 404));
+
+    if (!isFirstLoginActivation) {
+      const currentPassword = String(req.body?.currentPassword || '');
+      if (!currentPassword) {
+        return next(createError('Current password is required.', 400));
+      }
+      const isCurrentValid = await comparePassword(currentPassword, storedUser.passwordHash);
+      if (!isCurrentValid) {
+        return next(createError('Current password is incorrect.', 401));
+      }
+    }
+
+    const password = validatePassword(req.body?.password);
+    const isSameAsCurrent = await comparePassword(password, storedUser.passwordHash);
+    if (isSameAsCurrent) {
+      return next(createError('New password must be different from your current password.', 400));
+    }
+
+    storedUser.passwordHash = await hashPassword(password);
+    storedUser.mustChangePassword = false;
+    storedUser.temporaryPasswordExpiresAt = null;
+    storedUser.passwordChangedAt = new Date();
+    storedUser.failedLoginAttempts = 0;
+    storedUser.lockoutUntil = null;
+    storedUser.sessionVersion = Number(storedUser.sessionVersion || 0) + 1;
+    await storedUser.save();
+
+    const freshToken = generateToken({
+      userId: storedUser._id.toString(),
+      email: storedUser.email,
+      role: storedUser.role,
+      accountantType: storedUser.accountantType,
+      sessionVersion: storedUser.sessionVersion || 0,
+    });
+    setAuthCookie(res, freshToken);
+
+    await AuditLog.create({
+      performedBy: storedUser._id,
+      action: isFirstLoginActivation ? 'MEMBER_ACTIVATED_PASSWORD_CHANGED' : 'SELF_SERVICE_PASSWORD_CHANGED',
+      entityName: 'User',
+      entityId: storedUser._id,
+      reason: isFirstLoginActivation
+        ? 'Temporary activation password replaced.'
+        : 'User changed their own password after verifying current password.',
+      ipAddress: req.ip,
+      userAgent: req.headers['user-agent'],
+    });
+
+    res.json({
+      success: true,
+      message: isFirstLoginActivation
+        ? 'Password changed. Your account is now active.'
+        : 'Password updated successfully. All other active sessions have been signed out.',
+      data: { token: freshToken },
+    });
   } catch (error) { next(error); }
 }
 

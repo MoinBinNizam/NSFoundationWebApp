@@ -3,6 +3,7 @@ import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { apiRequest } from '../services/api';
 import { SystemTourModal } from './SystemTourModal';
+import { ChangePasswordModal } from './ChangePasswordModal';
 import { formatMoney } from '../utils/formatters';
 import {
   Users,
@@ -27,6 +28,7 @@ import {
   Bell,
   Compass,
   Clock,
+  KeyRound,
 } from 'lucide-react';
 
 import { BrandLogo } from './BrandLogo';
@@ -42,6 +44,7 @@ export const Layout: React.FC = () => {
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
+  const [changePwdOpen, setChangePwdOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [pendingReceipts, setPendingReceipts] = useState<Array<{
     _id: string;
@@ -295,13 +298,28 @@ export const Layout: React.FC = () => {
               </div>
             </div>
 
-            <button
-              onClick={handleLogout}
-              title={t('Sign Out')}
-              className="text-gray-400 hover:text-red-400 p-2 rounded-md hover:bg-white/5 transition-colors"
-            >
-              <LogOut size={18} />
-            </button>
+            <div className="flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileOpen(false);
+                  setChangePwdOpen(true);
+                }}
+                title={t('Change Password')}
+                aria-label={t('Change Password')}
+                className="text-gray-400 hover:text-blue-400 p-2 rounded-md hover:bg-white/5 transition-colors"
+              >
+                <KeyRound size={17} />
+              </button>
+              <button
+                onClick={handleLogout}
+                title={t('Sign Out')}
+                aria-label={t('Sign Out')}
+                className="text-gray-400 hover:text-red-400 p-2 rounded-md hover:bg-white/5 transition-colors"
+              >
+                <LogOut size={18} />
+              </button>
+            </div>
           </div>
         </div>
       </aside>
@@ -482,6 +500,11 @@ export const Layout: React.FC = () => {
         <SystemTourModal
           isOpen={tourOpen}
           onClose={handleCloseTour}
+        />
+
+        <ChangePasswordModal
+          isOpen={changePwdOpen}
+          onClose={() => setChangePwdOpen(false)}
         />
 
         {/* Page Outlet */}

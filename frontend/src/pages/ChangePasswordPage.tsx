@@ -14,13 +14,16 @@ export const ChangePasswordPage: React.FC = () => {
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     setError('');
-    if (password.length < 12) return setError(t('Use at least 12 characters.'));
-    if (password !== confirm) return setError(t('Passwords do not match.'));
+    if (password.length < 8) return setError('Password must contain at least 8 characters.');
+    if (!/[a-z]/.test(password) || !/[A-Z]/.test(password) || !/\d/.test(password)) {
+      return setError('Password must include at least one uppercase letter, one lowercase letter, and one number.');
+    }
+    if (password !== confirm) return setError('Passwords do not match.');
     setSaving(true);
     try {
       await apiRequest('/auth/change-password', { method: 'POST', body: JSON.stringify({ password }) });
       const profile = await apiRequest('/auth/me');
-      localStorage.setItem('user', JSON.stringify(profile.data));
+      sessionStorage.setItem('user', JSON.stringify(profile.data));
       window.location.assign('/member-portal');
     } catch (cause) {
       setError((cause as Error).message);
@@ -34,9 +37,9 @@ export const ChangePasswordPage: React.FC = () => {
       <form onSubmit={submit} className="glass-card w-full max-w-md p-6 space-y-4">
         <h1 className="text-2xl font-bold text-white">{t('Welcome,')} {user?.name}</h1>
         <p className="text-sm text-gray-400">{t('You signed in successfully. Create a personal password before viewing your member account.')}</p>
-        {error && <div className="alert alert-error">{error}</div>}
-        <input className="form-input" type="password" autoComplete="new-password" minLength={12} placeholder={t('New password (12+ characters)')} value={password} onChange={(event) => setPassword(event.target.value)} required />
-        <input className="form-input" type="password" autoComplete="new-password" minLength={12} placeholder={t('Confirm new password')} value={confirm} onChange={(event) => setConfirm(event.target.value)} required />
+        {error && <div data-localization-skip className="alert alert-error">{error}</div>}
+        <input className="form-input" type="password" autoComplete="new-password" minLength={8} placeholder="New password (8+ chars, A-Z, a-z, 0-9)" value={password} onChange={(event) => setPassword(event.target.value)} required />
+        <input className="form-input" type="password" autoComplete="new-password" minLength={8} placeholder="Confirm new password" value={confirm} onChange={(event) => setConfirm(event.target.value)} required />
         <button className="btn btn-primary w-full" disabled={saving}>{saving ? t('Saving…') : t('Activate my account')}</button>
       </form>
     </div>
